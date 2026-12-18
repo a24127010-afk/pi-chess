@@ -26,6 +26,25 @@
 
 6. Set the frontend build variable `VITE_CHESS_API_URL` to the deployed Worker origin, for example `https://pi-chess-multiplayer.<your-subdomain>.workers.dev`, then rebuild and deploy the frontend.
 
+## Global database setup (required for rankings, profiles, ELO, and tournaments)
+
+1. Create a D1 database:
+
+   ```sh
+   npm run db:create
+   ```
+
+2. Copy the returned database ID into `server/wrangler.toml`, then uncomment the `[[d1_databases]]` block and keep `binding = "DB"`.
+3. Apply the schema:
+
+   ```sh
+   npm run db:migrate:remote
+   ```
+
+4. Redeploy the Worker after adding the D1 binding.
+
+The migration creates Pioneer profiles, rating/statistics, completed-game records, idempotent rating events, and free tournament registration. ELO uses a K=32 update and is applied once per completed game. The leaderboard and tournament directory become available after D1 is connected.
+
 ## Pi Developer configuration
 
 - Load the official Pi SDK from `https://sdk.minepi.com/pi-sdk.js` (already included in the frontend).
@@ -38,6 +57,6 @@
 
 - Online rooms support two authenticated Pi users and server-side legal-move validation.
 - Stockfish runs in the browser; no server-side engine analysis is performed.
-- No Pi payments, wagering, paid entry, cash prizes, matchmaking rating, persistent player profile, or tournament prize pool is enabled.
-- Room state is temporary Durable Object storage and expires after 24 hours.
+- Pi payments, wagering, paid entry, and cash prizes are disabled. Free tournament registration is supported; bracket generation and tournament rounds are not yet implemented.
+- Room state is temporary Durable Object storage and expires after 24 hours. Completed game summaries and ELO updates are persisted in D1 when the database binding is enabled.
 - Configure production origins and secrets before exposing the Worker publicly.
