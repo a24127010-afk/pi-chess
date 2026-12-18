@@ -21,10 +21,8 @@ new_sqlite_classes = ["ChessRoom"]
 tag = "v2"
 new_sqlite_classes = ["MatchmakingHub"]
 
-# Create the database with: npx wrangler d1 create pi-chess-db
-# Then replace the placeholder ID and uncomment this binding before deploying:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "pi-chess-db"
-# database_id = "REPLACE_WITH_REAL_DATABASE_ID"
-# migrations_dir = "migrations"
+[[d1_databases]]
+binding = "DB"
+database_name = "pi-chess-db"
+database_id = "11df0d3a-b8d6-4b3a-b96b-bae8ff0889e6"
+migrations_dir = "migrations"
