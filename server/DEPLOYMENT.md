@@ -3,7 +3,7 @@
 ## Required configuration
 
 1. Create a Cloudflare Worker deployment environment for `server/`.
-2. Add a `[vars]` section to `server/wrangler.toml` and set `ALLOWED_ORIGIN = "https://your-real-frontend-domain"` to the exact public frontend origin, including scheme and host. Do not use a wildcard. The Worker intentionally returns 503 until this is configured.
+2. Under the existing `[vars]` section in `server/wrangler.toml`, add `ALLOWED_ORIGIN = "https://your-real-frontend-domain"` to the exact public frontend origin, including scheme and host. Do not use a wildcard. The Worker intentionally returns 503 until this is configured.
 3. Install the worker dependencies:
 
    ```sh
@@ -24,7 +24,7 @@
    npx wrangler deploy
    ```
 
-6. Set the frontend build variable `VITE_CHESS_API_URL` to the deployed Worker origin, for example `https://pi-chess-multiplayer.<your-subdomain>.workers.dev`, then rebuild and deploy the frontend.
+6. Set the frontend build variable `VITE_CHESS_API_URL` to the deployed Worker origin, for example `https://pi-chess-world-api.<your-subdomain>.workers.dev`, then rebuild and deploy the frontend.
 
 ## Global database setup (required for rankings, profiles, ELO, and tournaments)
 
@@ -43,7 +43,7 @@
 
 4. Redeploy the Worker after adding the D1 binding.
 
-The migration creates Pioneer profiles, rating/statistics, completed-game records, idempotent rating events, and free tournament registration. ELO uses a K=32 update and is applied once per completed game. The leaderboard and tournament directory become available after D1 is connected.
+The migration creates Pioneer profiles, rating/statistics, completed-game records, idempotent rating events, and free tournament registration. ELO uses a K=32 update and is applied once per completed game. Rating-aware quick matchmaking, the leaderboard, player profiles, and tournament registration become available after D1 is connected. Matchmaking starts with a 150-point rating window and expands while players wait.
 
 ## Pi Developer configuration
 
@@ -55,7 +55,7 @@ The migration creates Pioneer profiles, rating/statistics, completed-game record
 
 ## Current release boundaries
 
-- Online rooms support two authenticated Pi users and server-side legal-move validation.
+- Online rooms support two authenticated Pi users and server-side legal-move validation. Rating-aware global quick matchmaking is backed by a singleton Durable Object and requires D1 player ratings.
 - Stockfish runs in the browser; no server-side engine analysis is performed.
 - Pi payments, wagering, paid entry, and cash prizes are disabled. Free tournament registration is supported; bracket generation and tournament rounds are not yet implemented.
 - Room state is temporary Durable Object storage and expires after 24 hours. Completed game summaries and ELO updates are persisted in D1 when the database binding is enabled.
