@@ -517,7 +517,7 @@ export default function App() {
     requestedFenRef.current = fen;
     busyRef.current = true;
     setEngineThinking(true);
-    workerRef.current.postMessage("setoption name Skill Level value " + skillLevel[difficulty]);
+    workerRef.current.postMessage("setoption name Skill Level value " + trainingSkill[difficulty]);
     workerRef.current.postMessage("position fen " + fen);
     workerRef.current.postMessage("go depth " + trainingDepth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
