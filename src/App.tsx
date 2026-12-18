@@ -79,6 +79,7 @@ export default function App() {
   const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
   const board = useMemo(() => game.board(), [game]);
+  const legalTargets = useMemo(() => new Set<Square>(selected ? game.moves({ square: selected, verbose: true }).map(move => move.to) : []), [game, selected]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
   const status = onlineResult || (resigned
     ? "انتهت المباراة بالاستسلام"
@@ -310,6 +311,9 @@ export default function App() {
     const socket = new WebSocket(`${wsBase}/api/rooms/${room}?session=${encodeURIComponent(token)}`);
     socketRef.current = socket;
     setActiveRoom(room);
+    setOnlineColor(null);
+    setOnlinePlayers(0);
+    setOnlineResult("");
     setOnlineStatus("جارٍ الاتصال…");
     socket.onopen = () => setOnlineStatus("متصل بالغرفة");
     socket.onmessage = (event) => {
@@ -342,7 +346,7 @@ export default function App() {
       }
     };
     socket.onerror = () => setOnlineStatus("تعذر الاتصال بالخادم");
-    socket.onclose = () => { stopVoice(); setOnlineStatus("انقطع الاتصال"); };
+    socket.onclose = () => { stopVoice(); setOnlineStatus("انقطع الاتصال"); setOnlinePlayers(0); setOnlineColor(null); };
   }
 
   async function loginPi() {
@@ -488,7 +492,11 @@ export default function App() {
         }
       };
       worker.onerror = () => {
+        pendingHintRef.current = false;
+        pendingHintInfoRef.current = [];
+        busyRef.current = false;
         if (active) {
+          setEngineThinking(false);
           setOfflineEngine(true);
           setEngineReady(true);
           setEngineError("تعمل نسخة الكمبيوتر المحلية الاحتياطية دون اتصال.");
@@ -694,13 +702,12 @@ export default function App() {
             {board.map((rank, rowIndex) => rank.map((piece, colIndex) => {
               const square = `${files[colIndex]}${8 - rowIndex}` as Square;
               const isDark = (rowIndex + colIndex) % 2 === 1;
-              const legalTargets = selected ? game.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
               return <button key={square} type="button" role="gridcell"
                 aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
                 className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""}`}
                 onClick={() => playSquare(square)}>
                 {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
-                {legalTargets.includes(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
+                {legalTargets.has(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
                 {colIndex === 0 && <span className="coordinate rank">{8 - rowIndex}</span>}
                 {rowIndex === 7 && <span className="coordinate file">{files[colIndex]}</span>}
               </button>;
