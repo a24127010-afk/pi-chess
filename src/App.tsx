@@ -22,6 +22,8 @@ function cloneGame(source: Chess): Chess {
   }
   return copy;
 }
+const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
+
 function createEngineWorker() {
   return new Worker("/engine/stockfish-19-lite-single.js");
 }
