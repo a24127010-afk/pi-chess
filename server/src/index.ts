@@ -242,6 +242,7 @@ export default {
 
 export class ChessRoom {
   private env: Env;
+  private chatRate = new Map<string, number[]>();
   constructor(private ctx: DurableObjectState, env: Env) { this.env = env; }
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -300,6 +301,11 @@ export class ChessRoom {
     if (message.type === "chat") {
       const text = typeof message.text === "string" ? message.text.trim() : "";
       if (!text || text.length > 500) { socket.send(JSON.stringify({ type: "error", message: "رسالة الدردشة يجب أن تكون بين حرف واحد و500 حرف." })); return; }
+      const now = Date.now();
+      const recent = (this.chatRate.get(player.playerId) || []).filter(timestamp => now - timestamp < 10000);
+      if (recent.length >= 8) { socket.send(JSON.stringify({ type: "error", message: "أرسلت رسائل كثيرة. انتظر قليلاً." })); return; }
+      recent.push(now);
+      this.chatRate.set(player.playerId, recent);
       this.broadcastExcept(socket, { type: "chat", username: player.username, text, sentAt: Date.now() });
       return;
     }
