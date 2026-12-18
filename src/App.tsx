@@ -470,7 +470,7 @@ export default function App() {
             pendingHintRef.current = false;
             const hint = parseEngineHint(pendingHintInfoRef.current, line);
             pendingHintInfoRef.current = [];
-            if (active && hint) setNotice(describeEngineHint(hint) + " — قارن الخط المقترح بخطتك.");
+            if (active && hint) setNotice(describeEngineHint(hint, gameRef.current.fen()) + " — قارن الخط المقترح بخطتك.");
             else if (active) setNotice("لم يعثر المحرك على نقلة مقترحة في هذا الوضع.");
             return;
           }
