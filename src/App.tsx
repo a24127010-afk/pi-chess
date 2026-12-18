@@ -11,7 +11,8 @@ const unicodePieces: Record<string, string> = {
 type Mode = "computer" | "local" | "online";
 type Difficulty = "easy" | "medium" | "hard";
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
-type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };\ntype PlayerProfile = { rating: number; games_played: number; wins: number };
+type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
+type PlayerProfile = { rating: number; games_played: number; wins: number };
 const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
 const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
@@ -57,7 +58,8 @@ export default function App() {
   const [globalError, setGlobalError] = useState("");
   const [tournamentName, setTournamentName] = useState("");
   const [tournamentCapacity, setTournamentCapacity] = useState("32");
-  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");\n  const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
+  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
+  const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
