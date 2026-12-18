@@ -35,4 +35,21 @@ describe("chess rules", () => {
     game.undo();
     expect(game.fen()).toBe(start);
   });
+
+  it("allows the player to choose any legal promotion piece", () => {
+    for (const promotion of ["q", "r", "b", "n"] as const) {
+      const game = new Chess("4k3/P7/8/8/8/8/7p/7K w - - 0 1");
+      const move = game.move({ from: "a7", to: "a8", promotion });
+      expect(move.promotion).toBe(promotion);
+      expect(game.get("a8")?.type).toBe(promotion);
+    }
+  });
+
+  it("supports underpromotion instead of forcing a queen", () => {
+    const game = new Chess("4k3/P7/8/8/8/8/7p/7K w - - 0 1");
+    game.move({ from: "a7", to: "a8", promotion: "n" });
+    expect(game.get("a8")?.type).toBe("n");
+    expect(game.history()).toContain("a8=N");
+  });
+
 });
