@@ -2,7 +2,8 @@ import { Chess } from "chess.js";
 interface Env {
   CHESS_ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
-  SESSION_SECRET: string;\n  DB?: D1Database;
+  SESSION_SECRET: string;
+  DB?: D1Database;
 }
 
 interface RoomPlayer { playerId: string; username: string; color: "w" | "b" }
@@ -14,6 +15,8 @@ interface RoomState {
   drawOfferBy?: string;
   result?: string;
   rematchVotes?: string[];
+  gameNumber: number;
+  ratingApplied?: boolean;
   updatedAt: number;
 }
 type Session = { uid: string; username: string; exp: number };
@@ -207,8 +210,8 @@ export class ChessRoom {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/create") {
-      const body = await request.json() as { playerId?: string };
-      if (!body.playerId) return json({ error: "playerId required" }, 400);
+      const body = await request.json() as { playerId?: string; username?: string };
+      if (!body.playerId || !body.username) return json({ error: "playerId and username required" }, 400);
       const existing = await this.ctx.storage.get<RoomState>("room");
       if (existing) return json({ error: "Room already exists" }, 409);
       const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: [{ playerId: body.playerId, username: body.username, color: "w" }], status: "waiting", gameNumber: 1, updatedAt: Date.now() };
