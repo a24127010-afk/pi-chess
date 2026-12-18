@@ -9,11 +9,20 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
-type Difficulty = "easy" | "medium" | "hard";
+type Difficulty = "beginner" | "novice" | "intermediate" | "advanced" | "expert" | "professional";
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 type PlayerProfile = { rating: number; games_played: number; wins: number };
-const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
+const depth: Record<Difficulty, number> = { beginner: 4, novice: 6, intermediate: 9, advanced: 12, expert: 15, professional: 18 };
+const skillLevel: Record<Difficulty, number> = { beginner: 0, novice: 3, intermediate: 7, advanced: 12, expert: 17, professional: 20 };
+const trainingGoal: Record<Difficulty, string> = {
+ beginner: "تعلّم حماية القطع وتطويرها والسيطرة على الوسط.",
+ novice: "تدرّب على رؤية تهديد الخصم وحساب نقلة واحدة للأمام.",
+ intermediate: "اكتشف الشوكة والتثبيت والهجوم المكتشف والقطع غير المحمية.",
+ advanced: "خطّط لعدة نقلات وحسّن وضع القطع ونهايات اللعب.",
+ expert: "وازن بين المبادرة والبنية البيدقية واحسب الخطوط المرشحة.",
+ professional: "تدرّب على الحساب العميق وتحويل التفوق والدفاع الدقيق."
+};
 
 function cloneGame(source: Chess): Chess {
   const copy = new Chess();
@@ -37,6 +46,7 @@ export default function App() {
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
+  const pendingHintRef = useRef(false);
   const [engineError, setEngineError] = useState("");
   const [offlineEngine, setOfflineEngine] = useState(false);
   const [savedGameReady, setSavedGameReady] = useState(false);
@@ -427,12 +437,20 @@ export default function App() {
       workerRef.current = worker;
       worker.onmessage = (event: MessageEvent<string>) => {
         const line = String(event.data);
-        if (line === "uciok") worker.postMessage("isready");
+        if (line === "uciok") {
+          worker.postMessage("setoption name Skill Level value " + skillLevel[difficulty]);
+          worker.postMessage("isready");
+        }
         if (line === "readyok" && active) setEngineReady(true);
         if (line.startsWith("bestmove ")) {
           busyRef.current = false;
           if (active) setEngineThinking(false);
           const uci = line.split(/\s+/)[1];
+          if (pendingHintRef.current) {
+            pendingHintRef.current = false;
+            if (active && uci && uci !== "(none)") setNotice("اقتراح تدريبي: " + uci.slice(0, 2) + " ← " + uci.slice(2, 4) + ". حاول فهم سبب قوة النقلة.");
+            return;
+          }
           const current = gameRef.current;
           if (active && uci && uci !== "(none)" && current.turn() === "b" && !current.isGameOver()) {
             const next = cloneGame(current);
@@ -497,6 +515,7 @@ export default function App() {
     requestedFenRef.current = fen;
     busyRef.current = true;
     setEngineThinking(true);
+    workerRef.current.postMessage("setoption name Skill Level value " + skillLevel[difficulty]);
     workerRef.current.postMessage("position fen " + fen);
     workerRef.current.postMessage("go depth " + depth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
@@ -570,6 +589,20 @@ export default function App() {
     const piece = game.get(square);
     if (piece && piece.color === game.turn()) setSelected(square);
     else setSelected(null);
+  }
+
+  function requestTrainingHint() {
+    if (mode !== "computer" || !engineReady || offlineEngine || !workerRef.current || busyRef.current || game.turn() !== "w" || game.isGameOver()) {
+      setEngineError("التلميح يحتاج محرك Stockfish جاهزاً، وفي دورك ضد الكمبيوتر.");
+      return;
+    }
+    pendingHintRef.current = true;
+    busyRef.current = true;
+    setEngineThinking(true);
+    workerRef.current.postMessage("setoption name Skill Level value 20");
+    workerRef.current.postMessage("position fen " + game.fen());
+    workerRef.current.postMessage("go depth 13");
+    setNotice("المساعد التدريبي يحلل أفضل نقلة…");
   }
 
   function undoMove() {
@@ -672,8 +705,11 @@ export default function App() {
               <label htmlFor="difficulty">مستوى الكمبيوتر</label>
               {offlineEngine && <small className="offline-engine-note">وضع الكمبيوتر الاحتياطي يعمل دون إنترنت (مستوى أساسي).</small>}
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
-                <option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option>
-              </select><small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
+                <option value="beginner">مبتدئ</option><option value="novice">مبتدئ متقدم</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option><option value="expert">خبير</option><option value="professional">محترف</option>
+              </select>
+              <small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
+              <small>{trainingGoal[difficulty]}</small>
+              <button className="action-button" onClick={requestTrainingHint} disabled={!engineReady || offlineEngine || engineThinking}>احصل على تلميح تدريبي</button>
             </div>}
             {mode === "online" && <div className="online-controls">
               {matchmakingState === "waiting" ? <button className="action-button primary" onClick={cancelQuickMatch}>إلغاء البحث عن لاعب</button> : <button className="action-button primary" onClick={startQuickMatch}>مطابقة عالمية سريعة</button>}
