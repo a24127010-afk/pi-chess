@@ -9,7 +9,7 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
-type Difficulty = "easy" | "medium" | "hard";
+type Difficulty = "easy" | "medium" | "hard";\ntype LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };\ntype TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
 const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
@@ -48,7 +48,7 @@ export default function App() {
   const [onlineResult, setOnlineResult] = useState("");
   const [piUser, setPiUser] = useState<{ uid: string; username: string } | null>(null);
   const [sessionToken, setSessionToken] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);\n  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);\n  const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);\n  const [globalReady, setGlobalReady] = useState(false);\n  const [globalError, setGlobalError] = useState("");\n  const [tournamentName, setTournamentName] = useState("");\n  const [tournamentCapacity, setTournamentCapacity] = useState("32");
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
@@ -62,6 +62,64 @@ export default function App() {
         : game.isCheck()
           ? `كش على ${turnLabel}`
           : `الدور على ${turnLabel}`);
+
+  async function loadGlobalData() {
+    if (!apiBase) return;
+    try {
+      const [leadersResponse, tournamentsResponse] = await Promise.all([
+        fetch(apiBase + "/api/leaderboard?limit=10"),
+        fetch(apiBase + "/api/tournaments")
+      ]);
+      if (leadersResponse.status === 503 || tournamentsResponse.status === 503) {
+        setGlobalReady(false);
+        setGlobalError("قاعدة البيانات العالمية لم تُربط بعد على Cloudflare D1.");
+        return;
+      }
+      if (!leadersResponse.ok || !tournamentsResponse.ok) throw new Error("تعذر تحميل بيانات الساحة العالمية");
+      const leaders = await leadersResponse.json() as { players: LeaderboardEntry[] };
+      const events = await tournamentsResponse.json() as { tournaments: TournamentEntry[] };
+      setLeaderboard(leaders.players || []);
+      setTournaments(events.tournaments || []);
+      setGlobalReady(true);
+      setGlobalError("");
+    } catch (error) {
+      setGlobalError(error instanceof Error ? error.message : "تعذر الاتصال بالساحة العالمية");
+    }
+  }
+
+  async function createTournament() {
+    if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi لإنشاء بطولة."); return; }
+    const name = tournamentName.trim();
+    if (name.length < 3) { setEngineError("اسم البطولة يجب أن يتكون من 3 أحرف على الأقل."); return; }
+    try {
+      const response = await fetch(apiBase + "/api/tournaments", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: "Bearer " + sessionToken },
+        body: JSON.stringify({ name, maxPlayers: Number(tournamentCapacity) })
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "تعذر إنشاء البطولة");
+      setTournamentName("");
+      await loadGlobalData();
+      setEngineError("");
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "تعذر إنشاء البطولة");
+    }
+  }
+
+  async function joinTournament(id: string) {
+    if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi للانضمام إلى البطولة."); return; }
+    try {
+      const response = await fetch(apiBase + "/api/tournaments/" + id + "/join", {
+        method: "POST", headers: { Authorization: "Bearer " + sessionToken }
+      });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "تعذر الانضمام إلى البطولة");
+      await loadGlobalData();
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "تعذر الانضمام إلى البطولة");
+    }
+  }
 
   function disconnectOnline() {
     socketRef.current?.close();
@@ -237,7 +295,7 @@ export default function App() {
     workerRef.current.postMessage("go depth " + depth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
 
-  useEffect(() => () => socketRef.current?.close(), []);
+  useEffect(() => { void loadGlobalData(); }, []);\n  useEffect(() => () => socketRef.current?.close(), []);
 
   function resetGame() {
     if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
@@ -312,6 +370,35 @@ export default function App() {
         <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
         <p>منصة شطرنج عالمية بهوية Pi، ومباريات مباشرة بين اللاعبين حول العالم.</p>
+      </section>
+      <section className="global-hub">
+        <div className="hub-heading">
+          <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
+          <span className={globalReady ? "hub-status ready" : "hub-status"}>{globalReady ? "متصل" : "قيد الإعداد"}</span>
+        </div>
+        {globalError && <div className="hub-message">{globalError}</div>}
+        <div className="hub-grid">
+          <div className="hub-card">
+            <div className="hub-card-heading"><b>أفضل اللاعبين</b><span>TOP 10</span></div>
+            {leaderboard.length ? leaderboard.map((player, index) => <div className="leader-row" key={player.username}>
+              <span className="leader-rank">{index + 1}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
+            </div>) : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تفعيل قاعدة البيانات وبدء تسجيل النتائج.</div>}
+          </div>
+          <div className="hub-card">
+            <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
+            {tournaments.length ? tournaments.map(event => <div className="tournament-row" key={event.id}>
+              <div><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small></div>
+              <button onClick={() => joinTournament(event.id)} disabled={event.status !== "open"}>انضم</button>
+            </div>) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. يمكنك إنشاء أول بطولة بعد ربط D1.</div>}
+            <div className="tournament-create">
+              <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" />
+              <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)}>
+                <option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option>
+              </select>
+              <button onClick={createTournament}>إنشاء بطولة مجانية</button>
+            </div>
+          </div>
+        </div>
       </section>
       <section className="game-layout">
         <div className="board-card">
