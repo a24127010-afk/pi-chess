@@ -499,7 +499,9 @@ export default function App() {
               </select><small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
             </div>}
             {mode === "online" && <div className="online-controls">
-              <button className="action-button primary" onClick={createOnlineRoom}>إنشاء غرفة جديدة</button>
+              {matchmakingState === "waiting" ? <button className="action-button primary" onClick={cancelQuickMatch}>إلغاء البحث عن لاعب</button> : <button className="action-button primary" onClick={startQuickMatch}>مطابقة عالمية سريعة</button>}
+              {matchmakingState === "waiting" && <small className="connection-status">نبحث عن لاعب قريب من تقييمك…</small>}
+              <button className="action-button" onClick={createOnlineRoom}>إنشاء غرفة خاصة</button>
               <label htmlFor="room-code">رمز الغرفة</label>
               <input id="room-code" value={roomCode} maxLength={12} onChange={(event) => setRoomCode(event.target.value.toUpperCase())} placeholder="مثال: A1B2C3D4E5F6" />
               <button className="action-button" onClick={joinOnlineRoom}>انضم إلى الغرفة</button>
