@@ -1,3 +1,5 @@
+import { Chess } from "chess.js";
+
 export interface EngineHint {
   bestMove: string;
   depth: number | null;
@@ -34,12 +36,27 @@ export function parseEngineHint(infoLines: string[], bestMoveLine: string): Engi
   return { bestMove, depth, evaluation, principalVariation };
 }
 
-export function describeEngineHint(hint: EngineHint): string {
-  const [from, to] = [hint.bestMove.slice(0, 2), hint.bestMove.slice(2, 4)];
+export function describeEngineHint(hint: EngineHint, fen: string): string {
+  const from = hint.bestMove.slice(0, 2);
+  const to = hint.bestMove.slice(2, 4);
   const promotionNames: Record<string, string> = { q: "وزير", r: "قلعة", b: "فيل", n: "حصان" };
   const promotion = hint.bestMove[4] ? " مع ترقية إلى " + (promotionNames[hint.bestMove[4]] || "قطعة") : "";
   const score = hint.evaluation ? " · التقييم " + hint.evaluation : "";
   const depth = hint.depth ? " · عمق التحليل " + hint.depth : "";
-  const line = hint.principalVariation.length > 1 ? " · الخط المتوقع: " + hint.principalVariation.join("، ") : "";
-  return "أفضل نقلة مقترحة: " + from + " ← " + to + promotion + score + depth + line;
+
+  const game = new Chess(fen);
+  const sanLine: string[] = [];
+  for (const uci of hint.principalVariation) {
+    try {
+      const move = game.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        ...(uci[4] ? { promotion: uci[4] } : {})
+      });
+      sanLine.push(move.san);
+    } catch { break; }
+  }
+  const bestSan = sanLine[0] || "";
+  const line = sanLine.length > 1 ? " · الخط المتوقع: " + sanLine.join("، ") : "";
+  return "أفضل نقلة مقترحة: " + from + " ← " + to + (bestSan ? " (" + bestSan + ")" : "") + promotion + score + depth + line;
 }
