@@ -223,7 +223,10 @@ export default {
       const wsSession = await verifySession(token, env.SESSION_SECRET);
       if (!wsSession) return json({ error: "Valid Pi session required" }, 401, headers);
       const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(match[1].toUpperCase()));
-      const internal = new Request("https://room.internal/join?playerId=" + encodeURIComponent(wsSession.uid) + "&username=" + encodeURIComponent(wsSession.username), request);
+      const internal = new Request("https://room.internal/join?playerId=" + encodeURIComponent(wsSession.uid) + "&username=" + encodeURIComponent(wsSession.username), {
+        method: "GET",
+        headers: request.headers
+      });
       return room.fetch(internal);
     }
     if (match && request.method === "GET") {
