@@ -78,6 +78,11 @@ function bearer(request: Request): string | null {
   const value = request.headers.get("Authorization");
   return value?.startsWith("Bearer ") ? value.slice(7).trim() : null;
 }
+function withCors(response: Response, headers: Headers): Response {
+  const merged = new Headers(response.headers);
+  headers.forEach((value, key) => merged.set(key, value));
+  return new Response(response.body, { status: response.status, headers: merged });
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -181,20 +186,23 @@ export default {
       if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
       const profile = await env.DB.prepare("SELECT rating FROM players WHERE uid = ?").bind(session.uid).first<{ rating: number }>();
       const hub = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("global"));
-      return hub.fetch("https://matchmaking.internal/join", {
+      const response = await hub.fetch("https://matchmaking.internal/join", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ uid: session.uid, username: session.username, rating: profile?.rating ?? 1200 })
       });
+      return withCors(response, headers);
     }
     if (url.pathname === "/api/matchmaking/status" && request.method === "GET") {
       if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
       const hub = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("global"));
-      return hub.fetch("https://matchmaking.internal/status?uid=" + encodeURIComponent(session.uid));
+      const response = await hub.fetch("https://matchmaking.internal/status?uid=" + encodeURIComponent(session.uid));
+      return withCors(response, headers);
     }
     if (url.pathname === "/api/matchmaking/leave" && request.method === "POST") {
       if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
       const hub = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("global"));
-      return hub.fetch("https://matchmaking.internal/leave?uid=" + encodeURIComponent(session.uid), { method: "POST" });
+      const response = await hub.fetch("https://matchmaking.internal/leave?uid=" + encodeURIComponent(session.uid), { method: "POST" });
+      return withCors(response, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/api/rooms") {
