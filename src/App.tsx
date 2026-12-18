@@ -14,6 +14,14 @@ type LeaderboardEntry = { username: string; rating: number; games_played: number
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 type PlayerProfile = { rating: number; games_played: number; wins: number };
 const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
+
+function cloneGame(source: Chess): Chess {
+  const copy = new Chess();
+  for (const move of source.history({ verbose: true })) {
+    copy.move({ from: move.from, to: move.to, promotion: move.promotion });
+  }
+  return copy;
+}
 const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
 
@@ -283,8 +291,14 @@ export default function App() {
     try {
       const saved = localStorage.getItem("pi-chess-local-game-v1");
       if (saved) {
-        const parsed = JSON.parse(saved) as { fen?: string; mode?: Mode; difficulty?: Difficulty; savedAt?: number };
-        if (parsed.fen) setGame(new Chess(parsed.fen));
+        const parsed = JSON.parse(saved) as { fen?: string; pgn?: string; mode?: Mode; difficulty?: Difficulty; savedAt?: number };
+        if (parsed.pgn) {
+          const restored = new Chess();
+          restored.loadPgn(parsed.pgn);
+          setGame(restored);
+        } else if (parsed.fen) {
+          setGame(new Chess(parsed.fen));
+        }
         if (parsed.mode === "computer" || parsed.mode === "local") setMode(parsed.mode);
         if (parsed.difficulty && parsed.difficulty in depth) setDifficulty(parsed.difficulty);
         setSavedGameReady(true);
@@ -318,7 +332,7 @@ export default function App() {
           const uci = line.split(/\s+/)[1];
           const current = gameRef.current;
           if (active && uci && uci !== "(none)" && current.turn() === "b" && !current.isGameOver()) {
-            const next = new Chess(current.fen());
+            const next = cloneGame(current);
             try {
               next.move({
                 from: uci.slice(0, 2) as Square,
@@ -357,7 +371,7 @@ export default function App() {
     const timer = window.setTimeout(() => {
       const moves = game.moves({ verbose: true });
       if (!moves.length) return;
-      const next = new Chess(game.fen());
+      const next = cloneGame(game);
       const move = moves[Math.floor(Math.random() * moves.length)];
       next.move({ from: move.from, to: move.to, promotion: "q" });
       setGame(next);
@@ -368,7 +382,7 @@ export default function App() {
 
   useEffect(() => {
     if (mode === "online") return;
-    try { localStorage.setItem("pi-chess-local-game-v1", JSON.stringify({ fen: game.fen(), mode, difficulty, savedAt: Date.now() })); }
+    try { localStorage.setItem("pi-chess-local-game-v1", JSON.stringify({ fen: game.fen(), pgn: game.pgn(), mode, difficulty, savedAt: Date.now() })); }
     catch { setNotice("تعذر حفظ المباراة محلياً؛ مساحة التخزين ممتلئة."); }
   }, [game, mode, difficulty]);
 
