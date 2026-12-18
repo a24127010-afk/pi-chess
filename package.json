@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "npm run prepare:engine",
     "build": "tsc -b && vite build",
+    "prebuild": "npm run prepare:engine",
+    "prepare:engine": "node scripts/fetch-stockfish.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
