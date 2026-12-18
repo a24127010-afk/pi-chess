@@ -9,7 +9,9 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
-type Difficulty = "easy" | "medium" | "hard";\ntype LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };\ntype TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
+type Difficulty = "easy" | "medium" | "hard";
+type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
+type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
 const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
@@ -48,7 +50,14 @@ export default function App() {
   const [onlineResult, setOnlineResult] = useState("");
   const [piUser, setPiUser] = useState<{ uid: string; username: string } | null>(null);
   const [sessionToken, setSessionToken] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);\n  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);\n  const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);\n  const [globalReady, setGlobalReady] = useState(false);\n  const [globalError, setGlobalError] = useState("");\n  const [tournamentName, setTournamentName] = useState("");\n  const [tournamentCapacity, setTournamentCapacity] = useState("32");\n  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);
+  const [globalReady, setGlobalReady] = useState(false);
+  const [globalError, setGlobalError] = useState("");
+  const [tournamentName, setTournamentName] = useState("");
+  const [tournamentCapacity, setTournamentCapacity] = useState("32");
+  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
@@ -327,7 +336,25 @@ export default function App() {
     workerRef.current.postMessage("go depth " + depth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
 
-  useEffect(() => { void loadGlobalData(); }, []);\n  useEffect(() => {\n    if (matchmakingState !== "waiting" || !sessionToken || !apiBase) return;\n    const poll = window.setInterval(async () => {\n      try {\n        const response = await fetch(apiBase + "/api/matchmaking/status", { headers: { Authorization: "Bearer " + sessionToken } });\n        const data = await response.json() as { status?: string; roomId?: string };\n        if (data.status === "matched" && data.roomId) {\n          window.clearInterval(poll);\n          setMatchmakingState("matched");\n          setRoomCode(data.roomId);\n          setMode("online");\n          connectOnline(data.roomId, sessionToken);\n        }\n      } catch { /* retry on next poll */ }\n    }, 3000);\n    return () => window.clearInterval(poll);\n  }, [matchmakingState, sessionToken]);\n  useEffect(() => () => socketRef.current?.close(), []);
+  useEffect(() => { void loadGlobalData(); }, []);
+  useEffect(() => {
+    if (matchmakingState !== "waiting" || !sessionToken || !apiBase) return;
+    const poll = window.setInterval(async () => {
+      try {
+        const response = await fetch(apiBase + "/api/matchmaking/status", { headers: { Authorization: "Bearer " + sessionToken } });
+        const data = await response.json() as { status?: string; roomId?: string };
+        if (data.status === "matched" && data.roomId) {
+          window.clearInterval(poll);
+          setMatchmakingState("matched");
+          setRoomCode(data.roomId);
+          setMode("online");
+          connectOnline(data.roomId, sessionToken);
+        }
+      } catch { /* retry on next poll */ }
+    }, 3000);
+    return () => window.clearInterval(poll);
+  }, [matchmakingState, sessionToken]);
+  useEffect(() => () => socketRef.current?.close(), []);
 
   function resetGame() {
     if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
