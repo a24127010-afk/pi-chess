@@ -1,5 +1,3 @@
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS players (
   uid TEXT PRIMARY KEY,
   username TEXT NOT NULL,
