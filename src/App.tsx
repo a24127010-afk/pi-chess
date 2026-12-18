@@ -20,7 +20,7 @@ function createEngineWorker() {
   `;
   const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const worker = new Worker(blobUrl);
-  URL.revokeObjectURL(blobUrl);
+  worker.addEventListener("message", () => URL.revokeObjectURL(blobUrl), { once: true });
   return worker;
 }
 
@@ -202,6 +202,10 @@ export default function App() {
   useEffect(() => () => socketRef.current?.close(), []);
 
   function resetGame() {
+    if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type: "rematch" }));
+      return;
+    }
     setGame(new Chess());
     setSelected(null);
     setResigned(false);
