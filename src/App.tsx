@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi } from "lucide-react";
+import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck } from "lucide-react";
+import { authenticateWithPi } from "./pi-sdk";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -45,6 +46,9 @@ export default function App() {
   const [onlineStatus, setOnlineStatus] = useState("غير متصل");
   const [onlinePlayers, setOnlinePlayers] = useState(0);
   const [onlineResult, setOnlineResult] = useState("");
+  const [piUser, setPiUser] = useState<{ uid: string; username: string } | null>(null);
+  const [sessionToken, setSessionToken] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
@@ -68,14 +72,14 @@ export default function App() {
     setOnlineStatus("غير متصل");
   }
 
-  function connectOnline(room: string, playerId: string) {
+  function connectOnline(room: string, token: string) {
     if (!apiBase) {
       setEngineError("لم يتم ضبط VITE_CHESS_API_URL لخادم المباريات. انشر Worker ثم أضف عنوانه إلى إعدادات البناء.");
       return;
     }
     disconnectOnline();
     const wsBase = apiBase.replace(/^http/, "ws");
-    const socket = new WebSocket(`${wsBase}/api/rooms/${room}?playerId=${encodeURIComponent(playerId)}`);
+    const socket = new WebSocket(`${wsBase}/api/rooms/${room}?session=${encodeURIComponent(token)}`);
     socketRef.current = socket;
     setActiveRoom(room);
     setOnlineStatus("جارٍ الاتصال…");
@@ -106,6 +110,30 @@ export default function App() {
     socket.onclose = () => setOnlineStatus("انقطع الاتصال");
   }
 
+  async function loginPi() {
+    if (authBusy) return;
+    setAuthBusy(true);
+    setEngineError("");
+    try {
+      const auth = await authenticateWithPi();
+      if (!apiBase) throw new Error("عنوان خادم Pi Chess غير مضبوط بعد.");
+      const response = await fetch(apiBase + "/api/auth/pi", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accessToken: auth.accessToken })
+      });
+      const data = await response.json() as { user?: { uid: string; username: string }; sessionToken?: string; error?: string };
+      if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
+      setPiUser(data.user);
+      setSessionToken(data.sessionToken);
+      setNotice("تم التحقق من حساب Pi بنجاح");
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "فشل تسجيل الدخول عبر Pi");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
   async function createOnlineRoom() {
     setEngineError("");
     if (!apiBase) {
@@ -113,7 +141,7 @@ export default function App() {
       return;
     }
     try {
-      const response = await fetch(apiBase + "/api/rooms", { method: "POST" });
+      const response = await fetch(apiBase + "/api/rooms", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } });
       const data = await response.json() as { roomId?: string; playerId?: string; error?: string };
       if (!response.ok || !data.roomId || !data.playerId) throw new Error(data.error || "تعذر إنشاء الغرفة");
       setRoomCode(data.roomId);
@@ -269,7 +297,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess</b></span></a>
-        <div className="language"><Globe2 size={16} /> العربية</div>
+        <div className="topbar-actions"><div className="language"><Globe2 size={16} /> العربية</div>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <section className="hero">
         <div className="eyebrow">PI NETWORK · CHESS</div>
