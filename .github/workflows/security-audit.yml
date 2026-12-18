@@ -1,0 +1,55 @@
+name: Dependency Security Audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: frontend
+            directory: .
+          - project: cloudflare-worker
+            directory: server
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+      - name: Generate npm audit report
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+            const counts = report.metadata?.vulnerabilities ?? {};
+            console.log("Vulnerability summary:", JSON.stringify(counts));
+            if (Number(counts.high ?? 0) + Number(counts.critical ?? 0) > 0) {
+              console.error("High or critical dependency vulnerabilities detected.");
+              process.exitCode = 1;
+            }
+          '
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-${{ matrix.project }}
+          path: ${{ matrix.directory }}/npm-audit.json
+          if-no-files-found: ignore
+          retention-days: 14
