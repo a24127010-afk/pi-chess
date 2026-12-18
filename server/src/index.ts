@@ -165,7 +165,12 @@ export class ChessRoom {
     }
 
     const room = await this.ctx.storage.get<RoomState>("room");
-    if (!room || room.status === "finished") return;
+    if (!room) return;
+    if (!message || typeof message !== "object" || typeof message.type !== "string") {
+      socket.send(JSON.stringify({ type: "error", message: "Invalid message" }));
+      return;
+    }
+    if (room.status === "finished" && message.type !== "rematch") return;
     const player = room.players.find((entry) => entry.playerId === attachment.playerId);
     if (!player) return;
 
