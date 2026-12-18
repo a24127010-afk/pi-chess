@@ -5,7 +5,7 @@ interface Env {
   SESSION_SECRET: string;\n  DB?: D1Database;
 }
 
-interface RoomPlayer { playerId: string; color: "w" | "b" }
+interface RoomPlayer { playerId: string; username: string; color: "w" | "b" }
 interface RoomState {
   fen: string;
   moves: string[];
@@ -178,7 +178,7 @@ export default {
       const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(roomId));
       const response = await room.fetch("https://room.internal/create", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ playerId: session.uid })
+        body: JSON.stringify({ playerId: session.uid, username: session.username })
       });
       if (!response.ok) return json({ error: "Could not create room" }, 500, headers);
       return json({ roomId }, 201, headers);
@@ -190,7 +190,7 @@ export default {
       const wsSession = await verifySession(token, env.SESSION_SECRET);
       if (!wsSession) return json({ error: "Valid Pi session required" }, 401, headers);
       const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(match[1].toUpperCase()));
-      const internal = new Request("https://room.internal/join?playerId=" + encodeURIComponent(wsSession.uid), request);
+      const internal = new Request("https://room.internal/join?playerId=" + encodeURIComponent(wsSession.uid) + "&username=" + encodeURIComponent(wsSession.username), request);
       return room.fetch(internal);
     }
     if (match && request.method === "GET") {
@@ -203,7 +203,7 @@ export default {
 };
 
 export class ChessRoom {
-  constructor(private ctx: DurableObjectState, _env: Env) {}
+  private env: Env;\n  constructor(private ctx: DurableObjectState, env: Env) { this.env = env; }
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/create") {
@@ -211,7 +211,7 @@ export class ChessRoom {
       if (!body.playerId) return json({ error: "playerId required" }, 400);
       const existing = await this.ctx.storage.get<RoomState>("room");
       if (existing) return json({ error: "Room already exists" }, 409);
-      const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: [{ playerId: body.playerId, color: "w" }], status: "waiting", updatedAt: Date.now() };
+      const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: [{ playerId: body.playerId, username: body.username, color: "w" }], status: "waiting", gameNumber: 1, updatedAt: Date.now() };
       await this.ctx.storage.put("room", room);
       await this.scheduleExpiry();
       return json({ color: "w" });
@@ -228,7 +228,7 @@ export class ChessRoom {
       let player = room.players.find(entry => entry.playerId === playerId);
       if (!player) {
         if (room.players.length >= 2 || room.status !== "waiting") return json({ error: "Room is full" }, 409);
-        player = { playerId, color: "b" };
+        player = { playerId, username: url.searchParams.get("username") || "Pioneer", color: "b" };
         room.players.push(player);
         room.status = "playing";
         room.updatedAt = Date.now();
@@ -307,7 +307,41 @@ export class ChessRoom {
     if (room && Date.now() - room.updatedAt >= 86400000) await this.ctx.storage.deleteAll();
     else if (room) await this.scheduleExpiry();
   }
-  private statePayload(room: RoomState, you?: "w" | "b") {\n    return { type: "state", fen: room.fen, moves: room.moves, status: room.status, players: room.players.length, result: room.result, drawOffered: Boolean(room.drawOfferBy), ...(you ? { you } : {}) };\n  }\n  private broadcast(message: unknown): void {
+  private statePayload(room: RoomState, you?: "w" | "b") {
+    return { type: "state", fen: room.fen, moves: room.moves, status: room.status, players: room.players.length,
+      playerNames: room.players.map(player => player.username), result: room.result,
+      drawOffered: Boolean(room.drawOfferBy), ...(you ? { you } : {}) };
+  }
+  private async applyRatings(room: RoomState): Promise<void> {
+    if (!this.env.DB || room.players.length !== 2 || !room.result) return;
+    const [white, black] = room.players;
+    const [whiteRecord, blackRecord] = await Promise.all([
+      this.env.DB.prepare("SELECT rating FROM players WHERE uid = ?").bind(white.playerId).first<{ rating: number }>(),
+      this.env.DB.prepare("SELECT rating FROM players WHERE uid = ?").bind(black.playerId).first<{ rating: number }>()
+    ]);
+    if (!whiteRecord || !blackRecord) throw new Error("Player profile missing");
+    const expectedWhite = 1 / (1 + Math.pow(10, (blackRecord.rating - whiteRecord.rating) / 400));
+    const whiteScore = room.result === "white-wins" ? 1 : room.result === "black-wins" ? 0 : 0.5;
+    const delta = Math.round(32 * (whiteScore - expectedWhite));
+    const whiteNew = whiteRecord.rating + delta;
+    const blackNew = blackRecord.rating - delta;
+    const gameId = this.ctx.id.toString() + "-" + room.gameNumber;
+    const whiteStats = room.result === "white-wins" ? [1, 0, 0] : room.result === "draw" ? [0, 1, 0] : [0, 0, 1];
+    const blackStats = room.result === "black-wins" ? [1, 0, 0] : room.result === "draw" ? [0, 1, 0] : [0, 0, 1];
+    await this.env.DB.batch([
+      this.env.DB.prepare("INSERT OR IGNORE INTO games (id, white_uid, black_uid, result, moves_json) VALUES (?, ?, ?, ?, ?)")
+        .bind(gameId, white.playerId, black.playerId, room.result, JSON.stringify(room.moves)),
+      this.env.DB.prepare("INSERT OR IGNORE INTO rating_events (id, game_id, uid, old_rating, new_rating, delta) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(gameId + ":" + white.playerId, gameId, white.playerId, whiteRecord.rating, whiteNew, delta),
+      this.env.DB.prepare("INSERT OR IGNORE INTO rating_events (id, game_id, uid, old_rating, new_rating, delta) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(gameId + ":" + black.playerId, gameId, black.playerId, blackRecord.rating, blackNew, -delta),
+      this.env.DB.prepare("UPDATE players SET rating = rating + ?, games_played = games_played + 1, wins = wins + ?, draws = draws + ?, losses = losses + ?, updated_at = CURRENT_TIMESTAMP WHERE uid = ? AND EXISTS (SELECT 1 FROM rating_events WHERE game_id = ? AND uid = ? AND applied = 0)")
+        .bind(delta, ...whiteStats, white.playerId, gameId, white.playerId),
+      this.env.DB.prepare("UPDATE players SET rating = rating - ?, games_played = games_played + 1, wins = wins + ?, draws = draws + ?, losses = losses + ?, updated_at = CURRENT_TIMESTAMP WHERE uid = ? AND EXISTS (SELECT 1 FROM rating_events WHERE game_id = ? AND uid = ? AND applied = 0)")
+        .bind(delta, ...blackStats, black.playerId, gameId, black.playerId),
+      this.env.DB.prepare("UPDATE rating_events SET applied = 1 WHERE game_id = ? AND applied = 0").bind(gameId)
+    ]);
+  }\n  private broadcast(message: unknown): void {
     const payload = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) { try { socket.send(payload); } catch { /* closed */ } }
   }
