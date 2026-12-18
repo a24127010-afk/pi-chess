@@ -24,6 +24,7 @@ function cloneGame(source: Chess): Chess {
   return copy;
 }
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
+const SAVED_ROOM_KEY = "pi-chess-room-code-v1";
 
 function createEngineWorker() {
   return new Worker("/engine/stockfish-19-lite-single.js");
@@ -149,6 +150,7 @@ export default function App() {
       if (data.status === "matched" && data.roomId) {
         setMatchmakingState("matched");
         setRoomCode(data.roomId);
+        try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
         setMode("online");
         connectOnline(data.roomId, sessionToken);
       } else {
@@ -371,7 +373,13 @@ export default function App() {
       }
     };
     socket.onerror = () => setOnlineStatus("تعذر الاتصال بالخادم");
-    socket.onclose = () => { stopVoice(); setOnlineStatus("انقطع الاتصال"); setOnlinePlayers(0); setOnlineColor(null); };
+    socket.onclose = () => {
+      if (socketRef.current !== socket) return;
+      stopVoice();
+      setOnlineStatus("انقطع الاتصال؛ يمكنك إعادة الاتصال برمز الغرفة بعد تسجيل الدخول.");
+      setOnlinePlayers(0);
+      setOnlineColor(null);
+    };
   }
 
   async function loginPi() {
@@ -396,6 +404,14 @@ export default function App() {
         setPlayerProfile(profileData.profile);
       }
       setNotice("تم التحقق من حساب Pi بنجاح");
+      let savedRoom = "";
+      try { savedRoom = localStorage.getItem(SAVED_ROOM_KEY) || ""; } catch { /* storage may be unavailable */ }
+      if (/^[A-Z0-9]{12}$/.test(savedRoom)) {
+        setRoomCode(savedRoom);
+        setMode("online");
+        connectOnline(savedRoom, data.sessionToken);
+        setNotice("تم تسجيل الدخول؛ جارٍ استعادة اتصال الغرفة المحفوظة…");
+      }
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "فشل تسجيل الدخول عبر Pi");
     } finally {
@@ -418,6 +434,7 @@ export default function App() {
       const data = await response.json() as { roomId?: string; error?: string };
       if (!response.ok || !data.roomId) throw new Error(data.error || "تعذر إنشاء الغرفة");
       setRoomCode(data.roomId);
+      try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
       connectOnline(data.roomId, sessionToken);
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر إنشاء الغرفة");
@@ -435,11 +452,14 @@ export default function App() {
       setEngineError("سجّل الدخول بحساب Pi أولاً للانضمام إلى غرفة.");
       return;
     }
+    try { localStorage.setItem(SAVED_ROOM_KEY, room); } catch { /* storage may be unavailable */ }
     connectOnline(room, sessionToken);
   }
 
   useEffect(() => {
     try {
+      const savedRoom = localStorage.getItem(SAVED_ROOM_KEY);
+      if (savedRoom && /^[A-Z0-9]{12}$/.test(savedRoom)) setRoomCode(savedRoom);
       const saved = localStorage.getItem("pi-chess-local-game-v1");
       if (saved) {
         const parsed = JSON.parse(saved) as { fen?: string; pgn?: string; mode?: Mode; difficulty?: string; savedAt?: number };
@@ -626,6 +646,10 @@ export default function App() {
 
   function switchMode(nextMode: Mode) {
     disconnectOnline();
+    if (nextMode !== "online") {
+      try { localStorage.removeItem(SAVED_ROOM_KEY); } catch { /* storage may be unavailable */ }
+      setRoomCode("");
+    }
     setMode(nextMode);
     setGame(new Chess());
     setSelected(null);
