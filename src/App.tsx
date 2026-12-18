@@ -403,7 +403,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem("pi-chess-local-game-v1");
       if (saved) {
-        const parsed = JSON.parse(saved) as { fen?: string; pgn?: string; mode?: Mode; difficulty?: Difficulty; savedAt?: number };
+        const parsed = JSON.parse(saved) as { fen?: string; pgn?: string; mode?: Mode; difficulty?: string; savedAt?: number };
         if (parsed.pgn) {
           const restored = new Chess();
           restored.loadPgn(parsed.pgn);
@@ -412,7 +412,7 @@ export default function App() {
           setGame(new Chess(parsed.fen));
         }
         if (parsed.mode === "computer" || parsed.mode === "local") setMode(parsed.mode);
-        if (parsed.difficulty && parsed.difficulty in trainingDepth) setDifficulty(parsed.difficulty);
+        if (parsed.difficulty && Object.prototype.hasOwnProperty.call(trainingDepth, parsed.difficulty)) setDifficulty(parsed.difficulty as Difficulty);
         else if (parsed.difficulty === "easy") setDifficulty("beginner");
         else if (parsed.difficulty === "medium") setDifficulty("intermediate");
         else if (parsed.difficulty === "hard") setDifficulty("advanced");
