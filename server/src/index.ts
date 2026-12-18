@@ -60,7 +60,9 @@ async function verifySession(token: string | null, secret: string): Promise<Sess
     const valid = await crypto.subtle.verify("HMAC", await signingKey(secret, ["verify"]), decodeBase64url(signature), new TextEncoder().encode(payload));
     if (!valid) return null;
     const session = JSON.parse(new TextDecoder().decode(decodeBase64url(payload))) as Session;
-    if (!session.uid || !session.username || !Number.isInteger(session.exp) || session.exp <= Math.floor(Date.now() / 1000)) return null;
+    if (typeof session.uid !== "string" || session.uid.length === 0 || session.uid.length > 256 ||
+        typeof session.username !== "string" || session.username.length === 0 || session.username.length > 64 ||
+        !Number.isInteger(session.exp) || session.exp <= Math.floor(Date.now() / 1000)) return null;
     return session;
   } catch { return null; }
 }
@@ -116,7 +118,11 @@ export default {
       let verified: { user?: { uid?: string; username?: string } };
       try { verified = await piResponse.json() as typeof verified; }
       catch { return json({ error: "Invalid Pi identity response" }, 502, headers); }
-      if (!verified || typeof verified !== "object" || !verified.user || typeof verified.user.uid !== "string" || !verified.user.uid || typeof verified.user.username !== "string" || !verified.user.username) return json({ error: "Invalid Pi identity response" }, 502, headers);
+      if (!verified || typeof verified !== "object" || !verified.user ||
+          typeof verified.user.uid !== "string" || verified.user.uid.length === 0 || verified.user.uid.length > 256 ||
+          typeof verified.user.username !== "string" || verified.user.username.trim().length === 0 || verified.user.username.length > 64) {
+        return json({ error: "Invalid Pi identity response" }, 502, headers);
+      }
       if (env.DB) {
         await env.DB.prepare(`INSERT INTO players (uid, username) VALUES (?, ?)
           ON CONFLICT(uid) DO UPDATE SET username = excluded.username, updated_at = CURRENT_TIMESTAMP`)
