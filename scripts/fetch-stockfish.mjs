@@ -1,25 +1,31 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
-const version = "19.0.2";
-const base = `https://cdn.jsdelivr.net/npm/stockfish@${version}`;
+const packageRoot = join(process.cwd(), "node_modules", "stockfish");
+const sourceRoot = join(packageRoot, "bin");
 const output = join(process.cwd(), "public", "engine");
 await mkdir(output, { recursive: true });
 
 const assets = [
-  ["bin/stockfish-19-lite-single.js", "stockfish-19-lite-single.js", 20000],
-  ["bin/stockfish-19-lite-single.wasm", "stockfish-19-lite-single.wasm", 1000000],
-  ["Copying.txt", "Copying.txt", 10000]
+  ["stockfish-19-lite-single.js", 20000],
+  ["stockfish-19-lite-single.wasm", 1000000],
+  ["Copying.txt", 10000]
 ];
 
-for (const [source, filename, minimumBytes] of assets) {
-  const response = await fetch(`${base}/${source}`);
-  if (!response.ok) throw new Error(`Could not download Stockfish asset ${source}: HTTP ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength < minimumBytes) throw new Error(`Stockfish asset ${source} is unexpectedly small (${bytes.byteLength} bytes)`);
-  if (filename.endsWith(".wasm") && !(bytes[0] === 0 && bytes[1] === 97 && bytes[2] === 115 && bytes[3] === 109)) {
-    throw new Error("Downloaded Stockfish WASM file has an invalid magic header");
+for (const [filename, minimumBytes] of assets) {
+  const source = join(sourceRoot, filename);
+  const destination = join(output, filename);
+  const details = await stat(source).catch(() => null);
+  if (!details || details.size < minimumBytes) {
+    throw new Error(`Stockfish package asset is missing or unexpectedly small: ${source}`);
   }
-  await writeFile(join(output, filename), bytes);
-  console.log(`Prepared public/engine/${filename} (${bytes.byteLength} bytes)`);
+  await copyFile(source, destination);
+  if (filename.endsWith(".wasm")) {
+    const { readFile } = await import("node:fs/promises");
+    const bytes = await readFile(destination);
+    if (bytes[0] !== 0 || bytes[1] !== 97 || bytes[2] !== 115 || bytes[3] !== 109) {
+      throw new Error("Stockfish WASM file has an invalid magic header");
+    }
+  }
+  console.log(`Prepared public/engine/${filename} (${details.size} bytes)`);
 }
