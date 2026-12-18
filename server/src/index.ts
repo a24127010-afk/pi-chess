@@ -282,11 +282,12 @@ export class ChessRoom {
   async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const attachment = socket.deserializeAttachment() as RoomPlayer | null;
     if (!attachment) return;
+    const rawText = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
+    if (rawText.length > 2048) { socket.close(1009, "Message too large"); return; }
     let message: ClientMessage;
-    try { message = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw)) as ClientMessage; }
+    try { message = JSON.parse(rawText) as ClientMessage; }
     catch { socket.send(JSON.stringify({ type: "error", message: "Invalid message" })); return; }
     if (!message || typeof message !== "object" || typeof message.type !== "string") return;
-    if (typeof raw === "string" && raw.length > 2048) { socket.close(1009, "Message too large"); return; }
     const room = await this.ctx.storage.get<RoomState>("room");
     if (!room) return;
     const player = room.players.find(entry => entry.playerId === attachment.playerId);
@@ -327,6 +328,8 @@ export class ChessRoom {
       if (!room.rematchVotes.includes(player.playerId)) room.rematchVotes.push(player.playerId);
       if (room.players.length === 2 && room.rematchVotes.length === 2) {
         room.fen = new Chess().fen(); room.moves = []; room.status = "playing";
+        room.gameNumber = (room.gameNumber || 1) + 1;
+        room.ratingApplied = false;
         room.result = undefined; room.drawOfferBy = undefined; room.rematchVotes = [];
       }
     } else { socket.send(JSON.stringify({ type: "error", message: "Unsupported action" })); return; }
