@@ -1,4 +1,4 @@
-name: CI
+name: CI # frontend build, chess tests, and Cloudflare worker typecheck
 
 on:
   workflow_dispatch:
