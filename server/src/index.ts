@@ -108,7 +108,7 @@ export default {
     const session = await verifySession(bearer(request), env.SESSION_SECRET);
     if (request.method === "POST" && url.pathname === "/api/rooms") {
       if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
-      const roomId = crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
+      const roomId = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
       const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(roomId));
       const response = await room.fetch("https://room.internal/create", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -118,7 +118,7 @@ export default {
       return json({ roomId }, 201, headers);
     }
 
-    const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{8})$/i);
+    const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{12})$/i);
     if (match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
       const token = url.searchParams.get("session");
       const wsSession = await verifySession(token, env.SESSION_SECRET);
@@ -171,7 +171,7 @@ export class ChessRoom {
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1]);
       pair[1].serializeAttachment({ playerId, color: player.color });
-      pair[1].send(JSON.stringify({ type: "state", ...room, you: player.color }));
+      pair[1].send(JSON.stringify(this.statePayload(room, player.color)));
       this.broadcast({ type: "player-count", count: room.players.length });
       await this.scheduleExpiry();
       return new Response(null, { status: 101, webSocket: pair[0] });
@@ -228,7 +228,7 @@ export class ChessRoom {
     room.updatedAt = Date.now();
     await this.ctx.storage.put("room", room);
     await this.scheduleExpiry();
-    this.broadcast({ type: "state", ...room });
+    this.broadcast(this.statePayload(room));
   }
   webSocketClose(): void { this.broadcast({ type: "player-disconnected" }); }
   webSocketError(): void { this.broadcast({ type: "player-disconnected" }); }
@@ -237,7 +237,7 @@ export class ChessRoom {
     if (room && Date.now() - room.updatedAt >= 86400000) await this.ctx.storage.deleteAll();
     else if (room) await this.scheduleExpiry();
   }
-  private broadcast(message: unknown): void {
+  private statePayload(room: RoomState, you?: "w" | "b") {\n    return { type: "state", fen: room.fen, moves: room.moves, status: room.status, players: room.players.length, result: room.result, drawOffered: Boolean(room.drawOfferBy), ...(you ? { you } : {}) };\n  }\n  private broadcast(message: unknown): void {
     const payload = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) { try { socket.send(payload); } catch { /* closed */ } }
   }
