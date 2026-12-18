@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck } from "lucide-react";
 import { authenticateWithPi } from "./pi-sdk";
+import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -9,21 +10,10 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
-type Difficulty = "beginner" | "novice" | "intermediate" | "advanced" | "expert" | "professional";
+type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 type PlayerProfile = { rating: number; games_played: number; wins: number };
-const depth: Record<Difficulty, number> = { beginner: 4, novice: 6, intermediate: 9, advanced: 12, expert: 15, professional: 18 };
-const skillLevel: Record<Difficulty, number> = { beginner: 0, novice: 3, intermediate: 7, advanced: 12, expert: 17, professional: 20 };
-const trainingGoal: Record<Difficulty, string> = {
- beginner: "تعلّم حماية القطع وتطويرها والسيطرة على الوسط.",
- novice: "تدرّب على رؤية تهديد الخصم وحساب نقلة واحدة للأمام.",
- intermediate: "اكتشف الشوكة والتثبيت والهجوم المكتشف والقطع غير المحمية.",
- advanced: "خطّط لعدة نقلات وحسّن وضع القطع ونهايات اللعب.",
- expert: "وازن بين المبادرة والبنية البيدقية واحسب الخطوط المرشحة.",
- professional: "تدرّب على الحساب العميق وتحويل التفوق والدفاع الدقيق."
-};
-
 function cloneGame(source: Chess): Chess {
   const copy = new Chess();
   for (const move of source.history({ verbose: true })) {
@@ -342,7 +332,7 @@ export default function App() {
       }
     };
     socket.onerror = () => setOnlineStatus("تعذر الاتصال بالخادم");
-    socket.onclose = () => setOnlineStatus("انقطع الاتصال");
+    socket.onclose = () => { stopVoice(); setOnlineStatus("انقطع الاتصال"); };
   }
 
   async function loginPi() {
@@ -422,7 +412,7 @@ export default function App() {
           setGame(new Chess(parsed.fen));
         }
         if (parsed.mode === "computer" || parsed.mode === "local") setMode(parsed.mode);
-        if (parsed.difficulty && parsed.difficulty in depth) setDifficulty(parsed.difficulty);
+        if (parsed.difficulty && parsed.difficulty in trainingDepth) setDifficulty(parsed.difficulty);
         else if (parsed.difficulty === "easy") setDifficulty("beginner");
         else if (parsed.difficulty === "medium") setDifficulty("intermediate");
         else if (parsed.difficulty === "hard") setDifficulty("advanced");
@@ -450,7 +440,7 @@ export default function App() {
       worker.onmessage = (event: MessageEvent<string>) => {
         const line = String(event.data);
         if (line === "uciok") {
-          worker.postMessage("setoption name Skill Level value " + skillLevel[difficulty]);
+          worker.postMessage("setoption name Skill Level value " + trainingSkill[difficulty]);
           worker.postMessage("isready");
         }
         if (line === "readyok" && active) setEngineReady(true);
@@ -529,7 +519,7 @@ export default function App() {
     setEngineThinking(true);
     workerRef.current.postMessage("setoption name Skill Level value " + skillLevel[difficulty]);
     workerRef.current.postMessage("position fen " + fen);
-    workerRef.current.postMessage("go depth " + depth[difficulty]);
+    workerRef.current.postMessage("go depth " + trainingDepth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
 
   useEffect(() => {
@@ -559,7 +549,7 @@ export default function App() {
     }, 3000);
     return () => window.clearInterval(poll);
   }, [matchmakingState, sessionToken]);
-  useEffect(() => () => socketRef.current?.close(), []);
+  useEffect(() => () => { stopVoice(); socketRef.current?.close(); }, []);
 
   function resetGame() {
     if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
@@ -717,7 +707,7 @@ export default function App() {
               <label htmlFor="difficulty">مستوى الكمبيوتر</label>
               {offlineEngine && <small className="offline-engine-note">وضع الكمبيوتر الاحتياطي يعمل دون إنترنت (مستوى أساسي).</small>}
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
-                <option value="beginner">مبتدئ</option><option value="novice">مبتدئ متقدم</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option><option value="expert">خبير</option><option value="professional">محترف</option>
+                {trainingLevels.map(level => <option key={level.value} value={level.value}>{level.label}</option>)}
               </select>
               <small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
               <small>{trainingGoal[difficulty]}</small>
