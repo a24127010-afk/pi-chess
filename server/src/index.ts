@@ -330,13 +330,15 @@ export class ChessRoom {
         room.result = undefined; room.drawOfferBy = undefined; room.rematchVotes = [];
       }
     } else { socket.send(JSON.stringify({ type: "error", message: "Unsupported action" })); return; }
+    let retryRating = false;
     if (room.status === "finished" && !room.ratingApplied && this.env.DB) {
       try { await this.applyRatings(room); room.ratingApplied = true; }
-      catch { await this.ctx.storage.setAlarm(Date.now() + 60000); }
+      catch { retryRating = true; }
     }
     room.updatedAt = Date.now();
     await this.ctx.storage.put("room", room);
-    await this.scheduleExpiry();
+    if (retryRating) await this.ctx.storage.setAlarm(Date.now() + 60000);
+    else await this.scheduleExpiry();
     this.broadcast(this.statePayload(room));
   }
   webSocketClose(): void { this.broadcast({ type: "player-disconnected" }); }
