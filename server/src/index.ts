@@ -42,7 +42,7 @@ function decodeBase64url(value: string): Uint8Array {
   const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
-async function signingKey(secret: string, usages: KeyUsage[]) {
+async function signingKey(secret: string, usages: ("sign" | "verify")[]) {
   return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, usages);
 }
 async function issueSession(user: { uid: string; username: string }, secret: string): Promise<string> {
