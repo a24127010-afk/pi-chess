@@ -87,7 +87,7 @@ export default function App() {
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as {
-          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string;
+          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
         };
         if (message.type === "state" && message.fen) {
           setGame(new Chess(message.fen));
@@ -157,8 +157,8 @@ export default function App() {
 
   function joinOnlineRoom() {
     const room = roomCode.trim().toUpperCase();
-    if (!/^[A-Z0-9]{8}$/.test(room)) {
-      setEngineError("أدخل رمز غرفة صحيحاً مكوّناً من 8 أحرف أو أرقام.");
+    if (!/^[A-Z0-9]{12}$/.test(room)) {
+      setEngineError("أدخل رمز غرفة صحيحاً مكوّناً من 12 حرفاً أو رقماً.");
       return;
     }
     setEngineError("");
@@ -354,7 +354,7 @@ export default function App() {
             {mode === "online" && <div className="online-controls">
               <button className="action-button primary" onClick={createOnlineRoom}>إنشاء غرفة جديدة</button>
               <label htmlFor="room-code">رمز الغرفة</label>
-              <input id="room-code" value={roomCode} maxLength={8} onChange={(event) => setRoomCode(event.target.value.toUpperCase())} placeholder="مثال: A1B2C3D4" />
+              <input id="room-code" value={roomCode} maxLength={12} onChange={(event) => setRoomCode(event.target.value.toUpperCase())} placeholder="مثال: A1B2C3D4E5F6" />
               <button className="action-button" onClick={joinOnlineRoom}>انضم إلى الغرفة</button>
               {activeRoom && <div className="room-code">رمز الدعوة: <b>{activeRoom}</b><button onClick={() => navigator.clipboard?.writeText(activeRoom)}>نسخ</button></div>}
               <small className="connection-status">{onlineStatus} · اللاعبون: {onlinePlayers}/2 {onlineColor ? `· أنت ${onlineColor === "w" ? "الأبيض" : "الأسود"}` : ""}</small>
