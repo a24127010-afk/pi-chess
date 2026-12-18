@@ -304,6 +304,16 @@ export class ChessRoom {
   webSocketError(): void { this.broadcast({ type: "player-disconnected" }); }
   async alarm(): Promise<void> {
     const room = await this.ctx.storage.get<RoomState>("room");
+    if (room?.status === "finished" && !room.ratingApplied && this.env.DB) {
+      try {
+        await this.applyRatings(room);
+        room.ratingApplied = true;
+        await this.ctx.storage.put("room", room);
+      } catch {
+        await this.ctx.storage.setAlarm(Date.now() + 60000);
+        return;
+      }
+    }
     if (room && Date.now() - room.updatedAt >= 86400000) await this.ctx.storage.deleteAll();
     else if (room) await this.scheduleExpiry();
   }
