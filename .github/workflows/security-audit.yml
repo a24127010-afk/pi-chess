@@ -1,6 +1,21 @@
 name: Dependency Security Audit
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "server/package.json"
+      - "server/package-lock.json"
+      - ".github/workflows/security-audit.yml"
+  pull_request:
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "server/package.json"
+      - "server/package-lock.json"
+      - ".github/workflows/security-audit.yml"
   workflow_dispatch:
   schedule:
     - cron: "23 5 * * 1"
@@ -32,19 +47,28 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --ignore-scripts
-      - name: Generate npm audit report
+      - name: Audit all reported vulnerability levels
         run: |
-          npm audit --json > npm-audit.json || true
+          set +e
+          npm audit --json > npm-audit.json
+          audit_status=$?
+          set -e
           node -e '
             const fs = require("node:fs");
-            const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
-            const counts = report.metadata?.vulnerabilities ?? {};
-            console.log("Vulnerability summary:", JSON.stringify(counts));
-            if (Number(counts.high ?? 0) + Number(counts.critical ?? 0) > 0) {
-              console.error("High or critical dependency vulnerabilities detected.");
-              process.exitCode = 1;
+            let report;
+            try { report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8")); }
+            catch { console.error("npm audit did not produce valid JSON"); process.exit(2); }
+            if (!report.metadata?.vulnerabilities) {
+              console.error("npm audit report is incomplete:", JSON.stringify(report.error ?? {}));
+              process.exit(2);
             }
+            const counts = report.metadata.vulnerabilities;
+            console.log("Vulnerability summary:", JSON.stringify(counts));
+            const total = Object.values(counts).reduce((sum, value) => sum + Number(value || 0), 0);
+            if (total > 0) { console.error("Dependency vulnerabilities must be remediated."); process.exit(1); }
           '
+          node_status=$?
+          if [ "$audit_status" -ne 0 ] || [ "$node_status" -ne 0 ]; then exit 1; fi
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@v4
