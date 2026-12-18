@@ -1,0 +1,12 @@
+{
+  "name": "Pi Chess World",
+  "short_name": "Pi Chess",
+  "description": "Play chess locally even when you are offline.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#111827"
+}
