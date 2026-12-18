@@ -311,7 +311,7 @@ export default function App() {
       <section className="hero">
         <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
-        <p>العب ضد الكمبيوتر بمحرك Stockfish أو تحدَّ صديقاً عبر الإنترنت.</p>
+        <p>منصة شطرنج عالمية بهوية Pi، ومباريات مباشرة بين اللاعبين حول العالم.</p>
       </section>
       <section className="game-layout">
         <div className="board-card">
