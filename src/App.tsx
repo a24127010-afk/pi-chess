@@ -4,6 +4,7 @@ import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi, LogIn, 
 import { authenticateWithPi } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
+import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -37,6 +38,10 @@ export default function App() {
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
+  soundEnabledRef.current = soundEnabled;
+  const [hintMove, setHintMove] = useState<{ from: Square; to: Square } | null>(null);
   const pendingHintRef = useRef(false);
   const pendingHintInfoRef = useRef<string[]>([]);
   const [engineError, setEngineError] = useState("");
@@ -323,7 +328,12 @@ export default function App() {
           username?: string; text?: string; sentAt?: number; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
         };
         if (message.type === "state" && message.fen) {
-          setGame(new Chess(message.fen));
+          const syncedGame = new Chess(message.fen);
+          const syncedMoves = syncedGame.history({ verbose: true });
+          if (syncedMoves.length > gameRef.current.history().length && syncedMoves.length) {
+            playChessMoveSound(syncedMoves[syncedMoves.length - 1], soundEnabledRef.current);
+          }
+          setGame(syncedGame);
           if (message.you) setOnlineColor(message.you);
           if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) void startVoice();
           setOnlinePlayers(message.players ?? 1);
@@ -478,11 +488,12 @@ export default function App() {
           if (active && uci && uci !== "(none)" && current.turn() === "b" && !current.isGameOver()) {
             const next = cloneGame(current);
             try {
-              next.move({
+              const playedMove = next.move({
                 from: uci.slice(0, 2) as Square,
                 to: uci.slice(2, 4) as Square,
                 promotion: (uci[4] || "q") as "q" | "r" | "b" | "n"
               });
+              playChessMoveSound(playedMove, soundEnabledRef.current);
               setGame(next);
               setNotice("نقلة الكمبيوتر: " + uci);
             } catch {
@@ -521,7 +532,8 @@ export default function App() {
       if (!moves.length) return;
       const next = cloneGame(game);
       const move = moves[Math.floor(Math.random() * moves.length)];
-      next.move({ from: move.from, to: move.to, promotion: "q" });
+      const playedMove = next.move({ from: move.from, to: move.to, promotion: "q" });
+      playChessMoveSound(playedMove, soundEnabledRef.current);
       setGame(next);
       setNotice("نقلة الكمبيوتر المحلي: " + move.san);
     }, 450);
@@ -583,6 +595,7 @@ export default function App() {
     }
     setGame(new Chess());
     setSelected(null);
+    setHintMove(null);
     setResigned(false);
     setNotice("تم بدء مباراة جديدة");
     setEngineError("");
@@ -595,11 +608,14 @@ export default function App() {
     if (game.isGameOver() || resigned || onlineResult || engineThinking) return;
     if (mode === "computer" && game.turn() === "b") return;
     if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
+    unlockChessAudio();
     if (selected) {
       const next = new Chess(game.fen());
       try {
         const move = next.move({ from: selected, to: square, promotion: "q" });
         if (move) {
+          setHintMove(null);
+          if (mode !== "online") playChessMoveSound(move, soundEnabledRef.current);
           if (mode === "online") {
             socketRef.current?.send(JSON.stringify({ type: "move", from: selected, to: square, promotion: "q" }));
           } else {
@@ -640,6 +656,7 @@ export default function App() {
     if (mode === "computer" && next.turn() === "b" && next.history().length > 0) next.undo();
     setGame(next);
     setSelected(null);
+    setHintMove(null);
     setResigned(false);
     requestedFenRef.current = "";
     busyRef.current = false;
@@ -704,7 +721,7 @@ export default function App() {
               const isDark = (rowIndex + colIndex) % 2 === 1;
               return <button key={square} type="button" role="gridcell"
                 aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
-                className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""}`}
+                className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""} ${hintMove?.from === square ? "hint-from" : ""} ${hintMove?.to === square ? "hint-to" : ""}`}
                 onClick={() => playSquare(square)}>
                 {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
                 {legalTargets.has(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
@@ -714,6 +731,12 @@ export default function App() {
             }))}
           </div>
           <div className="board-footer"><span>♙ الأبيض</span><span>♟ الأسود</span></div>
+          <div className="board-tools">
+            <button type="button" className="sound-toggle" aria-pressed={soundEnabled} onClick={() => { unlockChessAudio(); setSoundEnabled(value => !value); }}>
+              {soundEnabled ? "🔊 أصوات القطع مفعّلة" : "🔇 الأصوات متوقفة"}
+            </button>
+            {hintMove && <button type="button" className="sound-toggle hint-clear" onClick={() => setHintMove(null)}>إخفاء التلميح</button>}
+          </div>
           {savedGameReady && <div className="saved-game-note">تم استعادة آخر مباراة محفوظة على هذا الجهاز.</div>}
         </div>
         <aside className="side-panel">
