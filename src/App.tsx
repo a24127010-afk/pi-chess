@@ -85,6 +85,8 @@ export default function App() {
   const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
   const board = useMemo(() => game.board(), [game]);
+  const boardRows = useMemo(() => onlineColor === "b" ? board.slice().reverse().map(rank => rank.slice().reverse()) : board, [board, onlineColor]);
+  const boardFiles = onlineColor === "b" ? [...files].reverse() : files;
   const legalTargets = useMemo(() => new Set<Square>(selected ? game.moves({ square: selected, verbose: true }).map(move => move.to) : []), [game, selected]);
   const lastMove = useMemo(() => {
     const history = game.history({ verbose: true });
@@ -782,8 +784,9 @@ export default function App() {
         <div className="board-card">
           <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
           <div className="chessboard" role="grid" aria-label="رقعة الشطرنج">
-            {board.map((rank, rowIndex) => rank.map((piece, colIndex) => {
-              const square = `${files[colIndex]}${8 - rowIndex}` as Square;
+            {boardRows.map((rank, rowIndex) => rank.map((piece, colIndex) => {
+              const displayRank = onlineColor === "b" ? rowIndex + 1 : 8 - rowIndex;
+              const square = `${boardFiles[colIndex]}${displayRank}` as Square;
               const isDark = (rowIndex + colIndex) % 2 === 1;
               return <button key={square} type="button" role="gridcell"
                 aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
@@ -791,8 +794,8 @@ export default function App() {
                 onClick={() => playSquare(square)}>
                 {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
                 {legalTargets.has(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
-                {colIndex === 0 && <span className="coordinate rank">{8 - rowIndex}</span>}
-                {rowIndex === 7 && <span className="coordinate file">{files[colIndex]}</span>}
+                {colIndex === 0 && <span className="coordinate rank">{displayRank}</span>}
+                {rowIndex === 7 && <span className="coordinate file">{boardFiles[colIndex]}</span>}
               </button>;
             }))}
           </div>
