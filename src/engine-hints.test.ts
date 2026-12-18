@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
+import { Chess } from "chess.js";
 
 describe("Stockfish training hints", () => {
   it("parses depth, centipawn evaluation and principal variation", () => {
@@ -12,6 +13,12 @@ describe("Stockfish training hints", () => {
       evaluation: "+0.34",
       principalVariation: ["e2e4", "e7e5", "g1f3"]
     });
+  });
+
+  it("converts the principal variation to standard algebraic notation", () => {
+    const hint = parseEngineHint(["info depth 10 score cp 12 pv e2e4 e7e5 g1f3"], "bestmove e2e4");
+    expect(describeEngineHint(hint!, new Chess().fen())).toContain("(e4)");
+    expect(describeEngineHint(hint!, new Chess().fen())).toContain("e4، e5، Nf3");
   });
 
   it("supports mate scores and promotions", () => {
