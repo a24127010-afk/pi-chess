@@ -4,7 +4,8 @@
 
 1. Create a Cloudflare Worker deployment environment for `server/`.
 2. Under the existing `[vars]` section in `server/wrangler.toml`, add `ALLOWED_ORIGIN = "https://your-real-frontend-domain"` to the exact public frontend origin, including scheme and host. Do not use a wildcard. The Worker intentionally returns 503 until this is configured.
-3. For local development, copy `server/.dev.vars.example` to `server/.dev.vars` and replace the session secret. Use `http://localhost:5173` as the local allowed origin.\n4. Install the worker dependencies:
+3. For local development, copy `server/.dev.vars.example` to `server/.dev.vars` and replace the session secret. Use `http://localhost:5173` as the local allowed origin.
+4. Install the worker dependencies:
 
    ```sh
    cd server
