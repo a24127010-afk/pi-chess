@@ -8,6 +8,7 @@ on:
       - "package-lock.json"
       - "server/package.json"
       - "server/package-lock.json"
+      - "server/src/**/*.ts"
       - ".github/workflows/security-audit.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "package-lock.json"
       - "server/package.json"
       - "server/package-lock.json"
+      - "server/src/**/*.ts"
       - ".github/workflows/security-audit.yml"
   workflow_dispatch:
   schedule:
