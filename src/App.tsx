@@ -38,6 +38,8 @@ export default function App() {
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
   const [engineError, setEngineError] = useState("");
+  const [offlineEngine, setOfflineEngine] = useState(false);
+  const [savedGameReady, setSavedGameReady] = useState(false);
   const [resigned, setResigned] = useState(false);
   const workerRef = useRef<Worker | null>(null);
   const busyRef = useRef(false);
@@ -278,10 +280,24 @@ export default function App() {
   }
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem("pi-chess-local-game-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { fen?: string; mode?: Mode; difficulty?: Difficulty; savedAt?: number };
+        if (parsed.fen) setGame(new Chess(parsed.fen));
+        if (parsed.mode === "computer" || parsed.mode === "local") setMode(parsed.mode);
+        if (parsed.difficulty && parsed.difficulty in depth) setDifficulty(parsed.difficulty);
+        setSavedGameReady(true);
+      }
+    } catch { localStorage.removeItem("pi-chess-local-game-v1"); }
+  }, []);
+
+  useEffect(() => {
     if (mode !== "computer") {
       workerRef.current?.terminate();
       workerRef.current = null;
       setEngineReady(false);
+      setOfflineEngine(false);
       setEngineThinking(false);
       busyRef.current = false;
       requestedFenRef.current = "";
@@ -318,7 +334,11 @@ export default function App() {
         }
       };
       worker.onerror = () => {
-        if (active) setEngineError("تعذر تحميل Stockfish. تحقق من الاتصال ثم أعد تحميل الصفحة.");
+        if (active) {
+          setOfflineEngine(true);
+          setEngineReady(true);
+          setEngineError("تعمل نسخة الكمبيوتر المحلية الاحتياطية دون اتصال.");
+        }
       };
       worker.postMessage("uci");
     } catch {
@@ -333,7 +353,27 @@ export default function App() {
   }, [mode]);
 
   useEffect(() => {
-    if (mode !== "computer" || !engineReady || !workerRef.current || busyRef.current) return;
+    if (mode !== "computer" || !offlineEngine || game.turn() !== "b" || game.isGameOver() || resigned || engineThinking) return;
+    const timer = window.setTimeout(() => {
+      const moves = game.moves({ verbose: true });
+      if (!moves.length) return;
+      const next = new Chess(game.fen());
+      const move = moves[Math.floor(Math.random() * moves.length)];
+      next.move({ from: move.from, to: move.to, promotion: "q" });
+      setGame(next);
+      setNotice("نقلة الكمبيوتر المحلي: " + move.san);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [game, mode, offlineEngine, resigned, engineThinking]);
+
+  useEffect(() => {
+    if (mode === "online") return;
+    try { localStorage.setItem("pi-chess-local-game-v1", JSON.stringify({ fen: game.fen(), mode, difficulty, savedAt: Date.now() })); }
+    catch { setNotice("تعذر حفظ المباراة محلياً؛ مساحة التخزين ممتلئة."); }
+  }, [game, mode, difficulty]);
+
+  useEffect(() => {
+    if (mode !== "computer" || !engineReady || offlineEngine || !workerRef.current || busyRef.current) return;
     if (game.turn() !== "b" || game.isGameOver() || resigned) return;
     const fen = game.fen();
     if (requestedFenRef.current === fen) return;
@@ -497,6 +537,7 @@ export default function App() {
             }))}
           </div>
           <div className="board-footer"><span>♙ الأبيض</span><span>♟ الأسود</span></div>
+          {savedGameReady && <div className="saved-game-note">تم استعادة آخر مباراة محفوظة على هذا الجهاز.</div>}
         </div>
         <aside className="side-panel">
           <div className="panel-card">
@@ -512,6 +553,7 @@ export default function App() {
             </button>
             {mode === "computer" && <div className="difficulty">
               <label htmlFor="difficulty">مستوى الكمبيوتر</label>
+              {offlineEngine && <small className="offline-engine-note">وضع الكمبيوتر الاحتياطي يعمل دون إنترنت (مستوى أساسي).</small>}
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
                 <option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option>
               </select><small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
