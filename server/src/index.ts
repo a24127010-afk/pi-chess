@@ -426,7 +426,11 @@ export class ChessRoom {
     if (!whiteRecord || !blackRecord) throw new Error("Player profile missing");
     const expectedWhite = 1 / (1 + Math.pow(10, (blackRecord.rating - whiteRecord.rating) / 400));
     const whiteScore = room.result === "white-wins" ? 1 : room.result === "black-wins" ? 0 : 0.5;
-    const delta = Math.round(32 * (whiteScore - expectedWhite));
+    const rawDelta = Math.round(32 * (whiteScore - expectedWhite));
+    // Keep both ratings inside the database CHECK constraint while preserving zero-sum ELO.
+    const minDelta = Math.max(100 - whiteRecord.rating, blackRecord.rating - 4000);
+    const maxDelta = Math.min(4000 - whiteRecord.rating, blackRecord.rating - 100);
+    const delta = Math.max(minDelta, Math.min(maxDelta, rawDelta));
     const whiteNew = whiteRecord.rating + delta;
     const blackNew = blackRecord.rating - delta;
     const gameId = this.ctx.id.toString() + "-" + (room.gameNumber || 1);
