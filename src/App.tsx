@@ -43,7 +43,7 @@ export default function App() {
   gameRef.current = game;
   const [selected, setSelected] = useState<Square | null>(null);
   const [mode, setMode] = useState<Mode>("computer");
-  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
   const pendingHintRef = useRef(false);
@@ -423,6 +423,9 @@ export default function App() {
         }
         if (parsed.mode === "computer" || parsed.mode === "local") setMode(parsed.mode);
         if (parsed.difficulty && parsed.difficulty in depth) setDifficulty(parsed.difficulty);
+        else if (parsed.difficulty === "easy") setDifficulty("beginner");
+        else if (parsed.difficulty === "medium") setDifficulty("intermediate");
+        else if (parsed.difficulty === "hard") setDifficulty("advanced");
         setSavedGameReady(true);
       }
     } catch { localStorage.removeItem("pi-chess-local-game-v1"); }
@@ -710,7 +713,7 @@ export default function App() {
             <button className={`mode-option ${mode === "online" ? "active" : ""}`} onClick={() => { setMode("online"); resetGame(); }}>
               <span className="mode-icon"><Wifi size={20} /></span><span><b>عبر الإنترنت</b><small>إنشاء غرفة أو الانضمام برمز</small></span>
             </button>
-            {mode === "computer" && <div className="difficulty">
+            {mode === "computer" && <div className="difficulty training-panel">
               <label htmlFor="difficulty">مستوى الكمبيوتر</label>
               {offlineEngine && <small className="offline-engine-note">وضع الكمبيوتر الاحتياطي يعمل دون إنترنت (مستوى أساسي).</small>}
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
