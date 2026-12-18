@@ -6,3 +6,5 @@
 
 /*.wasm
   Content-Type: application/wasm
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://pi-chess-world-api.a24127010.workers.dev; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com
