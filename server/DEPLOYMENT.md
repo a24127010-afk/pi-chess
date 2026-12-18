@@ -4,27 +4,27 @@
 
 1. Create a Cloudflare Worker deployment environment for `server/`.
 2. Under the existing `[vars]` section in `server/wrangler.toml`, add `ALLOWED_ORIGIN = "https://your-real-frontend-domain"` to the exact public frontend origin, including scheme and host. Do not use a wildcard. The Worker intentionally returns 503 until this is configured.
-3. Install the worker dependencies:
+3. For local development, copy `server/.dev.vars.example` to `server/.dev.vars` and replace the session secret. Use `http://localhost:5173` as the local allowed origin.\n4. Install the worker dependencies:
 
    ```sh
    cd server
    npm install
    ```
 
-4. Generate a high-entropy session signing secret and store it as a Cloudflare secret. Never commit it:
+5. Generate a high-entropy session signing secret and store it as a Cloudflare secret. Never commit it:
 
    ```sh
    openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET
    ```
 
-5. Validate and deploy:
+6. Validate and deploy:
 
    ```sh
    npm run typecheck
    npx wrangler deploy
    ```
 
-6. Set the frontend build variable `VITE_CHESS_API_URL` to the deployed Worker origin, for example `https://pi-chess-world-api.<your-subdomain>.workers.dev`, then rebuild and deploy the frontend.
+7. Set the frontend build variable `VITE_CHESS_API_URL` to the deployed Worker origin, for example `https://pi-chess-world-api.<your-subdomain>.workers.dev`, then rebuild and deploy the frontend.
 
 ## Global database setup (required for rankings, profiles, ELO, and tournaments)
 
