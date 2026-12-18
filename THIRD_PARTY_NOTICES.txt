@@ -1,0 +1,1 @@
+Stockfish.js is loaded as a single-threaded WebAssembly worker from the pinned npm CDN release stockfish@19.0.2. The selected lite single-threaded build avoids SharedArrayBuffer and cross-origin-isolation requirements. Stockfish is GPL-3.0; review license obligations before distributing a combined product.
