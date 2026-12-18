@@ -44,11 +44,12 @@ export default function App() {
   const [onlineColor, setOnlineColor] = useState<"w" | "b" | null>(null);
   const [onlineStatus, setOnlineStatus] = useState("غير متصل");
   const [onlinePlayers, setOnlinePlayers] = useState(0);
+  const [onlineResult, setOnlineResult] = useState("");
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
-  const status = resigned
+  const status = onlineResult || (resigned
     ? "انتهت المباراة بالاستسلام"
     : game.isCheckmate()
       ? `كش مات — فاز ${game.turn() === "w" ? "الأسود" : "الأبيض"}`
@@ -56,7 +57,7 @@ export default function App() {
         ? "تعادل"
         : game.isCheck()
           ? `كش على ${turnLabel}`
-          : `الدور على ${turnLabel}`;
+          : `الدور على ${turnLabel}`);
 
   function disconnectOnline() {
     socketRef.current?.close();
@@ -82,7 +83,7 @@ export default function App() {
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as {
-          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string;
+          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string;
         };
         if (message.type === "state" && message.fen) {
           setGame(new Chess(message.fen));
@@ -217,7 +218,7 @@ export default function App() {
   }
 
   function playSquare(square: Square) {
-    if (game.isGameOver() || resigned || engineThinking) return;
+    if (game.isGameOver() || resigned || onlineResult || engineThinking) return;
     if (mode === "computer" && game.turn() === "b") return;
     if (mode === "online" && (!onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
     if (selected) {
