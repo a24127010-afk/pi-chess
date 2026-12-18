@@ -248,6 +248,7 @@ export default {
 export class ChessRoom {
   private env: Env;
   private chatRate = new Map<string, number[]>();
+  private rtcRate = new Map<string, number[]>();
   constructor(private ctx: DurableObjectState, env: Env) { this.env = env; }
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -322,9 +323,21 @@ export class ChessRoom {
     }
     if (message.type === "rtc-signal") {
       const signal = message.signal;
-      if (!signal || !["offer", "answer", "candidate"].includes(signal.type)) return;
-      if (signal.type !== "candidate" && (typeof signal.sdp !== "string" || signal.sdp.length > 16000)) return;
-      if (signal.type === "candidate" && (typeof signal.candidate !== "string" || signal.candidate.length > 4000)) return;
+      if (!signal || typeof signal !== "object" || !["offer", "answer", "candidate"].includes(signal.type)) return;
+      if (signal.type !== "candidate" && (typeof signal.sdp !== "string" || signal.sdp.length === 0 || signal.sdp.length > 16000)) return;
+      if (signal.type === "candidate") {
+        if (typeof signal.candidate !== "string" || signal.candidate.length === 0 || signal.candidate.length > 4000) return;
+        if (signal.sdpMid !== undefined && signal.sdpMid !== null && (typeof signal.sdpMid !== "string" || signal.sdpMid.length > 256)) return;
+        if (signal.sdpMLineIndex !== undefined && (!Number.isInteger(signal.sdpMLineIndex) || signal.sdpMLineIndex < 0 || signal.sdpMLineIndex > 255)) return;
+      }
+      const now = Date.now();
+      const recent = (this.rtcRate.get(player.playerId) || []).filter(timestamp => now - timestamp < 10000);
+      if (recent.length >= 60) {
+        socket.send(JSON.stringify({ type: "error", message: "إشارات الاتصال الصوتي كثيرة جداً. حاول مجدداً بعد قليل." }));
+        return;
+      }
+      recent.push(now);
+      this.rtcRate.set(player.playerId, recent);
       const opponent = room.players.find(entry => entry.playerId !== player.playerId);
       if (opponent) this.broadcastToPlayer(opponent.playerId, { type: "rtc-signal", signal });
       return;
