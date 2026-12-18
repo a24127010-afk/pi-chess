@@ -113,3 +113,18 @@ footer span { color: #f5a623; padding: 0 5px; }
 .network-pill.offline { color: #ffd28a; background: #50371980; border-color: #e7a94c55; }
 
 .offline-engine-note,.saved-game-note{display:block;margin-top:8px;padding:8px 10px;border-radius:9px;background:#50371980;color:#ffd28a;font-size:12px;line-height:1.6}.saved-game-note{margin:10px 0;text-align:center;background:#163b2b80;color:#9bd9b2}
+
+.training-panel{margin-top:14px;padding:12px;border:1px solid #f5b13c33;border-radius:12px;background:#f5a6230a}
+.training-panel .panel-title{margin-bottom:8px;color:#f5c66f}
+.training-goal{display:block;color:#aab5c7;font-size:11px;line-height:1.8;margin-top:8px}
+.room-chat{margin-top:12px;padding-top:12px;border-top:1px solid #ffffff14}
+.chat-history{display:flex;flex-direction:column;gap:8px;max-height:190px;min-height:54px;overflow:auto;padding:10px;border-radius:9px;background:#0b1220;color:#aab5c7;font-size:11px}
+.chat-line{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;overflow-wrap:anywhere}
+.chat-line b{color:#f5c66f}
+.chat-compose{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px}
+.chat-compose input{min-width:0;color:#f8fafc;background:#0d1422;border:1px solid #ffffff20;border-radius:9px;padding:10px;font:inherit;font-size:11px}
+.chat-compose button{border:0;border-radius:9px;padding:8px 13px;background:#f5b13c;color:#171b24;font:inherit;font-size:11px;font-weight:700}
+.chat-compose button:disabled{opacity:.45}
+.voice-controls{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff14}
+.voice-controls audio{display:none}
+.voice-controls .connection-status{display:block;margin-top:7px;line-height:1.7}
