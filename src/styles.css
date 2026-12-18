@@ -128,3 +128,10 @@ footer span { color: #f5a623; padding: 0 5px; }
 .voice-controls{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff14}
 .voice-controls audio{display:none}
 .voice-controls .connection-status{display:block;margin-top:7px;line-height:1.7}
+
+.board-tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 2px 0}
+.sound-toggle{border:1px solid #ffffff20;border-radius:9px;padding:8px 11px;color:#dbe5f3;background:#202b3d;font:inherit;font-size:11px;cursor:pointer}
+.sound-toggle[aria-pressed="true"]{border-color:#43d49a55;color:#a7e8c8;background:#163b2b66}
+.sound-toggle.hint-clear{border-color:#f5b13c66;color:#f6c56c;background:#f5a62312}
+.square.hint-from{box-shadow:inset 0 0 0 4px #f5b13c;background-image:radial-gradient(#f5b13c99 28%,transparent 32%)}
+.square.hint-to{box-shadow:inset 0 0 0 5px #38c98a;background-image:radial-gradient(#38c98a88 38%,transparent 42%)}
