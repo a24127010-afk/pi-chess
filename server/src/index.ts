@@ -275,6 +275,12 @@ export class ChessRoom {
         room.updatedAt = Date.now();
         await this.ctx.storage.put("room", room);
       }
+      for (const existingSocket of this.ctx.getWebSockets()) {
+        try {
+          const existing = existingSocket.deserializeAttachment() as RoomPlayer | null;
+          if (existing?.playerId === playerId) existingSocket.close(4001, "Reconnected");
+        } catch { /* ignore stale socket attachments */ }
+      }
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1]);
       pair[1].serializeAttachment({ playerId, color: player.color });
@@ -314,7 +320,8 @@ export class ChessRoom {
       if (!signal || !["offer", "answer", "candidate"].includes(signal.type)) return;
       if (signal.type !== "candidate" && (typeof signal.sdp !== "string" || signal.sdp.length > 16000)) return;
       if (signal.type === "candidate" && (typeof signal.candidate !== "string" || signal.candidate.length > 4000)) return;
-      this.broadcastExcept(socket, { type: "rtc-signal", signal });
+      const opponent = room.players.find(entry => entry.playerId !== player.playerId);
+      if (opponent) this.broadcastToPlayer(opponent.playerId, { type: "rtc-signal", signal });
       return;
     }
     if (room.status === "finished" && message.type !== "rematch") return;
@@ -424,6 +431,15 @@ export class ChessRoom {
   private broadcast(message: unknown): void {
     const payload = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) { try { socket.send(payload); } catch { /* closed */ } }
+  }
+  private broadcastToPlayer(playerId: string, message: unknown): void {
+    const payload = JSON.stringify(message);
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        const attachment = socket.deserializeAttachment() as RoomPlayer | null;
+        if (attachment?.playerId === playerId) socket.send(payload);
+      } catch { /* stale socket */ }
+    }
   }
   private broadcastExcept(excluded: WebSocket, message: unknown): void {
     const payload = JSON.stringify(message);
