@@ -22,18 +22,8 @@ function cloneGame(source: Chess): Chess {
   }
   return copy;
 }
-const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
-const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
-
 function createEngineWorker() {
-  const source = `
-    self.Module = { locateFile: function (path) { return ${JSON.stringify(engineBase)} + path; } };
-    importScripts(${JSON.stringify(engineBase + "stockfish-19-lite-single.js")});
-  `;
-  const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
-  const worker = new Worker(blobUrl);
-  worker.addEventListener("message", () => URL.revokeObjectURL(blobUrl), { once: true });
-  return worker;
+  return new Worker("/engine/stockfish-19-lite-single.js");
 }
 
 export default function App() {
