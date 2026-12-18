@@ -236,7 +236,8 @@ export default {
 };
 
 export class ChessRoom {
-  private env: Env;\n  constructor(private ctx: DurableObjectState, env: Env) { this.env = env; }
+  private env: Env;
+  constructor(private ctx: DurableObjectState, env: Env) { this.env = env; }
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/create") {
@@ -385,7 +386,8 @@ export class ChessRoom {
         .bind(delta, ...blackStats, black.playerId, gameId, black.playerId),
       this.env.DB.prepare("UPDATE rating_events SET applied = 1 WHERE game_id = ? AND applied = 0").bind(gameId)
     ]);
-  }\n  private broadcast(message: unknown): void {
+  }
+  private broadcast(message: unknown): void {
     const payload = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) { try { socket.send(payload); } catch { /* closed */ } }
   }
