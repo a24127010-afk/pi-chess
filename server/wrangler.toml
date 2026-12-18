@@ -1,4 +1,4 @@
-name = "pi-chess-multiplayer"
+name = "pi-chess-world-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-18"
 
@@ -9,9 +9,17 @@ ROOM_TTL_SECONDS = "86400"
 name = "CHESS_ROOMS"
 class_name = "ChessRoom"
 
+[[durable_objects.bindings]]
+name = "MATCHMAKING"
+class_name = "MatchmakingHub"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ChessRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["MatchmakingHub"]
 
 # Create the database with: npx wrangler d1 create pi-chess-db
 # Then replace the placeholder ID and uncomment this binding before deploying:
