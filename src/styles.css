@@ -111,3 +111,5 @@ footer span { color: #f5a623; padding: 0 5px; }
 .network-pill { display: inline-flex; align-items: center; margin-top: 12px; padding: 7px 12px; border: 1px solid #ffffff1c; border-radius: 999px; font-size: 12px; }
 .network-pill.online { color: #9bd9b2; background: #163b2b80; }
 .network-pill.offline { color: #ffd28a; background: #50371980; border-color: #e7a94c55; }
+
+.offline-engine-note,.saved-game-note{display:block;margin-top:8px;padding:8px 10px;border-radius:9px;background:#50371980;color:#ffd28a;font-size:12px;line-height:1.6}.saved-game-note{margin:10px 0;text-align:center;background:#163b2b80;color:#9bd9b2}
