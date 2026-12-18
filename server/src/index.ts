@@ -221,6 +221,10 @@ export class ChessRoom {
       }
       room.status = "finished"; room.result = "draw";
     } else if (message.type === "rematch") {
+      if (room.status !== "finished") {
+        socket.send(JSON.stringify({ type: "error", message: "Finish the current game before requesting a rematch" }));
+        return;
+      }
       room.rematchVotes ??= [];
       if (!room.rematchVotes.includes(player.playerId)) room.rematchVotes.push(player.playerId);
       if (room.players.length === 2 && room.rematchVotes.length === 2) {
