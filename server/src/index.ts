@@ -99,9 +99,14 @@ export default {
     if (request.method === "POST" && url.pathname === "/api/auth/pi") {
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
       if (declaredLength > 8192) return json({ error: "Request too large" }, 413, headers);
+      let rawBody: string;
+      try { rawBody = await request.text(); } catch { return json({ error: "Invalid request body" }, 400, headers); }
+      if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Request too large" }, 413, headers);
       let body: { accessToken?: string };
-      try { body = await request.json() as { accessToken?: string }; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
-      if (!body.accessToken || body.accessToken.length > 4096) return json({ error: "Pi access token required" }, 400, headers);
+      try { body = JSON.parse(rawBody) as { accessToken?: string }; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      if (typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
+        return json({ error: "Pi access token required" }, 400, headers);
+      }
       const piResponse = await fetch("https://api.minepi.com/v2/me", {
         headers: { Authorization: "Bearer " + body.accessToken },
         signal: AbortSignal.timeout(10000)
