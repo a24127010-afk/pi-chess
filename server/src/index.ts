@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 interface Env {
   CHESS_ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
@@ -189,7 +190,7 @@ export class ChessRoom {
     if (room.status === "finished" && message.type !== "rematch") return;
     if (message.type === "move") {
       if (room.status !== "playing") return;
-      const game = new (await import("chess.js")).Chess(room.fen);
+      const game = new Chess(room.fen);
       if (game.turn() !== player.color || !/^[a-h][1-8]$/.test(message.from) || !/^[a-h][1-8]$/.test(message.to)) {
         socket.send(JSON.stringify({ type: "error", message: "Invalid turn or square" })); return;
       }
@@ -217,7 +218,6 @@ export class ChessRoom {
       room.rematchVotes ??= [];
       if (!room.rematchVotes.includes(player.playerId)) room.rematchVotes.push(player.playerId);
       if (room.players.length === 2 && room.rematchVotes.length === 2) {
-        const { Chess } = await import("chess.js");
         room.fen = new Chess().fen(); room.moves = []; room.status = "playing";
         room.result = undefined; room.drawOfferBy = undefined; room.rematchVotes = [];
       }
