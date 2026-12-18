@@ -36,7 +36,7 @@ export function parseEngineHint(infoLines: string[], bestMoveLine: string): Engi
   return { bestMove, depth, evaluation, principalVariation };
 }
 
-export function describeEngineHint(hint: EngineHint, fen: string): string {
+export function describeEngineHint(hint: EngineHint, fen = new Chess().fen()): string {
   const from = hint.bestMove.slice(0, 2);
   const to = hint.bestMove.slice(2, 4);
   const promotionNames: Record<string, string> = { q: "وزير", r: "قلعة", b: "فيل", n: "حصان" };
