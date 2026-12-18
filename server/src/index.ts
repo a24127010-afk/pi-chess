@@ -18,6 +18,7 @@ interface RoomState {
   status: "waiting" | "playing" | "finished";
   drawOfferBy?: string;
   result?: string;
+  rematchVotes?: string[];
   updatedAt: number;
 }
 
@@ -212,11 +213,16 @@ export class ChessRoom {
       room.status = "finished";
       room.result = "draw";
     } else if (message.type === "rematch") {
-      room.fen = new Chess().fen();
-      room.moves = [];
-      room.status = room.players.length === 2 ? "playing" : "waiting";
-      room.result = undefined;
-      room.drawOfferBy = undefined;
+      room.rematchVotes ??= [];
+      if (!room.rematchVotes.includes(player.playerId)) room.rematchVotes.push(player.playerId);
+      if (room.players.length === 2 && room.rematchVotes.length === 2) {
+        room.fen = new Chess().fen();
+        room.moves = [];
+        room.status = "playing";
+        room.result = undefined;
+        room.drawOfferBy = undefined;
+        room.rematchVotes = [];
+      }
     } else {
       socket.send(JSON.stringify({ type: "error", message: "Unsupported action" }));
       return;
