@@ -42,6 +42,7 @@ export default function App() {
   const soundEnabledRef = useRef(true);
   soundEnabledRef.current = soundEnabled;
   const [hintMove, setHintMove] = useState<{ from: Square; to: Square } | null>(null);
+  const [promotionPending, setPromotionPending] = useState<Square | null>(null);
   const pendingHintRef = useRef(false);
   const pendingHintInfoRef = useRef<string[]>([]);
   const [engineError, setEngineError] = useState("");
@@ -605,6 +606,7 @@ export default function App() {
 
   function resetGame() {
     setHintMove(null);
+    setPromotionPending(null);
     if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify({ type: "rematch" }));
       return;
@@ -620,28 +622,48 @@ export default function App() {
     setEngineThinking(false);
   }
 
+  function completeMove(to: Square, promotion: "q" | "r" | "b" | "n" = "q") {
+    if (!selected) return;
+    const from = selected;
+    const next = new Chess(game.fen());
+    try {
+      const move = next.move({ from, to, promotion });
+      if (!move) return;
+      setHintMove(null);
+      setPromotionPending(null);
+      if (mode !== "online") playChessMoveSound(move, soundEnabledRef.current);
+      if (mode === "online") {
+        socketRef.current?.send(JSON.stringify({ type: "move", from, to, promotion }));
+      } else {
+        setGame(next);
+      }
+      setSelected(null);
+      setNotice(move.san);
+    } catch {
+      setEngineError("هذه النقلة غير قانونية.");
+      setPromotionPending(null);
+    }
+  }
+
   function playSquare(square: Square) {
     if (hintMove) setHintMove(null);
+    if (promotionPending) return;
     if (game.isGameOver() || resigned || onlineResult || engineThinking) return;
     if (mode === "computer" && game.turn() === "b") return;
     if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
     unlockChessAudio();
     if (selected) {
+      const movingPiece = game.get(selected);
+      const isPromotion = movingPiece?.type === "p" && ((movingPiece.color === "w" && square[1] === "8") || (movingPiece.color === "b" && square[1] === "1"));
+      if (isPromotion && legalTargets.has(square)) {
+        setPromotionPending(square);
+        return;
+      }
       const next = new Chess(game.fen());
       try {
-        const move = next.move({ from: selected, to: square, promotion: "q" });
-        if (move) {
-          setHintMove(null);
-          if (mode !== "online") playChessMoveSound(move, soundEnabledRef.current);
-          if (mode === "online") {
-            socketRef.current?.send(JSON.stringify({ type: "move", from: selected, to: square, promotion: "q" }));
-          } else {
-            setGame(next);
-          }
-          setSelected(null);
-          setNotice(move.san);
-          return;
-        }
+        next.move({ from: selected, to: square });
+        completeMove(square, "q");
+        return;
       } catch {
         // Invalid move: allow selecting another own piece.
       }
@@ -684,6 +706,7 @@ export default function App() {
     setGame(next);
     setSelected(null);
     setHintMove(null);
+    setPromotionPending(null);
     setResigned(false);
     requestedFenRef.current = "";
     busyRef.current = false;
@@ -772,6 +795,19 @@ export default function App() {
             </button>
             {hintMove && <button type="button" className="sound-toggle hint-clear" onClick={() => setHintMove(null)}>إخفاء التلميح</button>}
           </div>
+          {promotionPending && <div className="promotion-overlay" role="dialog" aria-modal="true" aria-label="اختيار قطعة الترقية">
+            <div className="promotion-dialog">
+              <b>ترقية العسكري</b>
+              <p>اختر القطعة التي تريد الترقية إليها</p>
+              <div className="promotion-options">
+                {(["q", "r", "b", "n"] as const).map(type => <button key={type} type="button" onClick={() => completeMove(promotionPending, type)} aria-label={type === "q" ? "وزير" : type === "r" ? "قلعة" : type === "b" ? "فيل" : "حصان"}>
+                  <span>{unicodePieces[(game.turn() === "w" ? "w" : "b") + type]}</span>
+                  <small>{type === "q" ? "وزير" : type === "r" ? "قلعة" : type === "b" ? "فيل" : "حصان"}</small>
+                </button>)}
+              </div>
+              <button className="promotion-cancel" type="button" onClick={() => setPromotionPending(null)}>إلغاء</button>
+            </div>
+          </div> 
           {savedGameReady && <div className="saved-game-note">تم استعادة آخر مباراة محفوظة على هذا الجهاز.</div>}
         </div>
         <aside className="side-panel">
