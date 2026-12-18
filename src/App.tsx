@@ -257,7 +257,7 @@ export default function App() {
   function playSquare(square: Square) {
     if (game.isGameOver() || resigned || onlineResult || engineThinking) return;
     if (mode === "computer" && game.turn() === "b") return;
-    if (mode === "online" && (!onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
+    if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
     if (selected) {
       const next = new Chess(game.fen());
       try {
