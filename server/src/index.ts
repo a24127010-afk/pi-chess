@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 interface Env {
   CHESS_ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
-  SESSION_SECRET: string;
+  SESSION_SECRET: string;\n  DB?: D1Database;
 }
 
 interface RoomPlayer { playerId: string; color: "w" | "b" }
@@ -99,6 +99,11 @@ export default {
       if (!piResponse.ok) return json({ error: "Pi authentication failed" }, 401, headers);
       const verified = await piResponse.json() as { user?: { uid?: string; username?: string } };
       if (!verified.user?.uid || !verified.user.username) return json({ error: "Invalid Pi identity response" }, 502, headers);
+      if (env.DB) {
+        await env.DB.prepare(`INSERT INTO players (uid, username) VALUES (?, ?)
+          ON CONFLICT(uid) DO UPDATE SET username = excluded.username, updated_at = CURRENT_TIMESTAMP`)
+          .bind(verified.user.uid, verified.user.username).run();
+      }
       const sessionToken = await issueSession({ uid: verified.user.uid, username: verified.user.username }, env.SESSION_SECRET);
       return json({ user: { uid: verified.user.uid, username: verified.user.username }, sessionToken, expiresIn: 3600 }, 200, headers);
     }
@@ -109,6 +114,64 @@ export default {
     }
 
     const session = await verifySession(bearer(request), env.SESSION_SECRET);
+
+    if (url.pathname === "/api/leaderboard" && request.method === "GET") {
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const rawLimit = Number(url.searchParams.get("limit") || 20);
+      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.floor(rawLimit))) : 20;
+      const result = await env.DB.prepare(`SELECT username, rating, games_played, wins, draws, losses
+        FROM players ORDER BY rating DESC, wins DESC, games_played DESC LIMIT ?`).bind(limit).all();
+      return json({ players: result.results }, 200, headers);
+    }
+
+    if (url.pathname === "/api/profile" && request.method === "GET") {
+      if (!session) return json({ error: "Unauthorized" }, 401, headers);
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const profile = await env.DB.prepare(`SELECT username, rating, games_played, wins, draws, losses, created_at
+        FROM players WHERE uid = ?`).bind(session.uid).first();
+      return profile ? json({ profile }, 200, headers) : json({ error: "Profile not found" }, 404, headers);
+    }
+
+    if (url.pathname === "/api/tournaments" && request.method === "GET") {
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const result = await env.DB.prepare(`SELECT t.id, t.name, t.status, t.starts_at, t.max_players, t.created_at,
+        p.username AS organizer, COUNT(e.uid) AS entrants
+        FROM tournaments t JOIN players p ON p.uid = t.created_by
+        LEFT JOIN tournament_entries e ON e.tournament_id = t.id
+        GROUP BY t.id ORDER BY CASE t.status WHEN 'open' THEN 0 ELSE 1 END, t.created_at DESC LIMIT 50`).all();
+      return json({ tournaments: result.results }, 200, headers);
+    }
+
+    if (url.pathname === "/api/tournaments" && request.method === "POST") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      let body: { name?: string; maxPlayers?: number; startsAt?: string | null };
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const maxPlayers = Number(body.maxPlayers ?? 32);
+      if (name.length < 3 || name.length > 60 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 256) {
+        return json({ error: "Tournament name or capacity is invalid" }, 400, headers);
+      }
+      const id = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+      const startsAt = body.startsAt && !Number.isNaN(Date.parse(body.startsAt)) ? new Date(body.startsAt).toISOString() : null;
+      await env.DB.prepare("INSERT INTO tournaments (id, name, max_players, starts_at, created_by) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, name, maxPlayers, startsAt, session.uid).run();
+      return json({ id, name, maxPlayers, status: "open" }, 201, headers);
+    }
+
+    const tournamentJoin = url.pathname.match(/^\/api\/tournaments\/([A-Z0-9]{12})\/join$/i);
+    if (tournamentJoin && request.method === "POST") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const joined = await env.DB.prepare(`INSERT INTO tournament_entries (tournament_id, uid)
+        SELECT t.id, ? FROM tournaments t
+        WHERE t.id = ? AND t.status = 'open'
+          AND (SELECT COUNT(*) FROM tournament_entries WHERE tournament_id = t.id) < t.max_players
+        ON CONFLICT(tournament_id, uid) DO NOTHING`).bind(session.uid, tournamentJoin[1].toUpperCase()).run();
+      if (!joined.meta.changes) return json({ error: "Tournament is full, closed, or you already joined" }, 409, headers);
+      return json({ joined: true }, 201, headers);
+    }
+
     if (request.method === "POST" && url.pathname === "/api/rooms") {
       if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
       const roomId = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
