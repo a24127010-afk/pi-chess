@@ -107,3 +107,7 @@ footer span { color: #f5a623; padding: 0 5px; }
 .tournament-create input, .tournament-create select { min-width: 0; color: #edf2fa; background: #1b2638; border: 1px solid #ffffff18; border-radius: 8px; padding: 9px; font-family: inherit; font-size: 11px; }
 .tournament-create button { grid-column: 1 / -1; padding: 9px; }
 @media (max-width: 760px) { .hub-grid { grid-template-columns: 1fr; } .global-hub { padding: 13px; } }
+
+.network-pill { display: inline-flex; align-items: center; margin-top: 12px; padding: 7px 12px; border: 1px solid #ffffff1c; border-radius: 999px; font-size: 12px; }
+.network-pill.online { color: #9bd9b2; background: #163b2b80; }
+.network-pill.offline { color: #ffd28a; background: #50371980; border-color: #e7a94c55; }
