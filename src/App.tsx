@@ -1,28 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle } from "lucide-react";
+import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi } from "lucide-react";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
   wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
-type Mode = "computer" | "local";
+type Mode = "computer" | "local" | "online";
 type Difficulty = "easy" | "medium" | "hard";
 const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
 const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
+const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
 
 function createEngineWorker() {
   const source = `
-    self.Module = {
-      locateFile: function (path) {
-        return ${JSON.stringify(engineBase)} + path;
-      }
-    };
+    self.Module = { locateFile: function (path) { return ${JSON.stringify(engineBase)} + path; } };
     importScripts(${JSON.stringify(engineBase + "stockfish-19-lite-single.js")});
   `;
-  const blob = new Blob([source], { type: "text/javascript" });
-  const blobUrl = URL.createObjectURL(blob);
+  const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const worker = new Worker(blobUrl);
   URL.revokeObjectURL(blobUrl);
   return worker;
@@ -42,6 +38,12 @@ export default function App() {
   const workerRef = useRef<Worker | null>(null);
   const busyRef = useRef(false);
   const requestedFenRef = useRef("");
+  const socketRef = useRef<WebSocket | null>(null);
+  const [roomCode, setRoomCode] = useState("");
+  const [activeRoom, setActiveRoom] = useState("");
+  const [onlineColor, setOnlineColor] = useState<"w" | "b" | null>(null);
+  const [onlineStatus, setOnlineStatus] = useState("غير متصل");
+  const [onlinePlayers, setOnlinePlayers] = useState(0);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
@@ -56,6 +58,80 @@ export default function App() {
           ? `كش على ${turnLabel}`
           : `الدور على ${turnLabel}`;
 
+  function disconnectOnline() {
+    socketRef.current?.close();
+    socketRef.current = null;
+    setActiveRoom("");
+    setOnlineColor(null);
+    setOnlinePlayers(0);
+    setOnlineStatus("غير متصل");
+  }
+
+  function connectOnline(room: string, playerId: string) {
+    if (!apiBase) {
+      setEngineError("لم يتم ضبط VITE_CHESS_API_URL لخادم المباريات. انشر Worker ثم أضف عنوانه إلى إعدادات البناء.");
+      return;
+    }
+    disconnectOnline();
+    const wsBase = apiBase.replace(/^http/, "ws");
+    const socket = new WebSocket(`${wsBase}/api/rooms/${room}?playerId=${encodeURIComponent(playerId)}`);
+    socketRef.current = socket;
+    setActiveRoom(room);
+    setOnlineStatus("جارٍ الاتصال…");
+    socket.onopen = () => setOnlineStatus("متصل بالغرفة");
+    socket.onmessage = (event) => {
+      try {
+        const message = JSON.parse(String(event.data)) as {
+          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string;
+        };
+        if (message.type === "state" && message.fen) {
+          setGame(new Chess(message.fen));
+          if (message.you) setOnlineColor(message.you);
+          setOnlinePlayers(message.players ?? 1);
+          setSelected(null);
+          setNotice("تمت مزامنة المباراة من الخادم");
+        } else if (message.type === "player-count") {
+          setOnlinePlayers(message.count ?? 0);
+        } else if (message.type === "error") {
+          setEngineError(message.message || "حدث خطأ في المباراة");
+        } else if (message.type === "player-disconnected") {
+          setOnlineStatus("انقطع اتصال اللاعب الآخر");
+        }
+      } catch {
+        setEngineError("وصلت رسالة غير مفهومة من خادم المباراة");
+      }
+    };
+    socket.onerror = () => setOnlineStatus("تعذر الاتصال بالخادم");
+    socket.onclose = () => setOnlineStatus("انقطع الاتصال");
+  }
+
+  async function createOnlineRoom() {
+    setEngineError("");
+    if (!apiBase) {
+      setEngineError("خادم اللعب غير مضبوط بعد. يلزم نشر Cloudflare Worker وإضافة VITE_CHESS_API_URL.");
+      return;
+    }
+    try {
+      const response = await fetch(apiBase + "/api/rooms", { method: "POST" });
+      const data = await response.json() as { roomId?: string; playerId?: string; error?: string };
+      if (!response.ok || !data.roomId || !data.playerId) throw new Error(data.error || "تعذر إنشاء الغرفة");
+      setRoomCode(data.roomId);
+      connectOnline(data.roomId, data.playerId);
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "تعذر إنشاء الغرفة");
+    }
+  }
+
+  function joinOnlineRoom() {
+    const room = roomCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{8}$/.test(room)) {
+      setEngineError("أدخل رمز غرفة صحيحاً مكوّناً من 8 أحرف أو أرقام.");
+      return;
+    }
+    setEngineError("");
+    connectOnline(room, crypto.randomUUID());
+  }
+
   useEffect(() => {
     if (mode !== "computer") {
       workerRef.current?.terminate();
@@ -66,7 +142,6 @@ export default function App() {
       requestedFenRef.current = "";
       return;
     }
-
     let active = true;
     setEngineError("");
     try {
@@ -81,7 +156,7 @@ export default function App() {
           if (active) setEngineThinking(false);
           const uci = line.split(/\s+/)[1];
           const current = gameRef.current;
-          if (active && uci && uci !== "(none)" && current.turn() === "b" && !current.isGameOver() && !resigned) {
+          if (active && uci && uci !== "(none)" && current.turn() === "b" && !current.isGameOver()) {
             const next = new Chess(current.fen());
             try {
               next.move({
@@ -104,14 +179,13 @@ export default function App() {
     } catch {
       setEngineError("متصفحك لا يدعم تشغيل محرك الشطرنج في Worker.");
     }
-
     return () => {
       active = false;
       workerRef.current?.terminate();
       workerRef.current = null;
       busyRef.current = false;
     };
-  }, [mode, resigned]);
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== "computer" || !engineReady || !workerRef.current || busyRef.current) return;
@@ -125,25 +199,7 @@ export default function App() {
     workerRef.current.postMessage("go depth " + depth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
 
-  function playSquare(square: Square) {
-    if (game.isGameOver() || resigned || engineThinking || (mode === "computer" && game.turn() === "b")) return;
-    if (selected) {
-      const next = new Chess(game.fen());
-      try {
-        const move = next.move({ from: selected, to: square, promotion: "q" });
-        if (move) {
-          setGame(next);
-          setSelected(null);
-          setNotice(move.san);
-          return;
-        }
-      } catch {
-        // A failed move may be a new piece selection.
-      }
-    }
-    const piece = game.get(square);
-    setSelected(piece && piece.color === game.turn() ? square : null);
-  }
+  useEffect(() => () => socketRef.current?.close(), []);
 
   function resetGame() {
     setGame(new Chess());
@@ -156,8 +212,35 @@ export default function App() {
     setEngineThinking(false);
   }
 
+  function playSquare(square: Square) {
+    if (game.isGameOver() || resigned || engineThinking) return;
+    if (mode === "computer" && game.turn() === "b") return;
+    if (mode === "online" && (!onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
+    if (selected) {
+      const next = new Chess(game.fen());
+      try {
+        const move = next.move({ from: selected, to: square, promotion: "q" });
+        if (move) {
+          if (mode === "online") {
+            socketRef.current?.send(JSON.stringify({ type: "move", from: selected, to: square, promotion: "q" }));
+          } else {
+            setGame(next);
+          }
+          setSelected(null);
+          setNotice(move.san);
+          return;
+        }
+      } catch {
+        // Invalid move: allow selecting another own piece.
+      }
+    }
+    const piece = game.get(square);
+    if (piece && piece.color === game.turn()) setSelected(square);
+    else setSelected(null);
+  }
+
   function undoMove() {
-    if (game.history().length === 0 || engineThinking) return;
+    if (mode === "online" || game.history().length === 0 || engineThinking) return;
     const next = new Chess(game.fen());
     next.undo();
     if (mode === "computer" && next.turn() === "b" && next.history().length > 0) next.undo();
@@ -171,87 +254,78 @@ export default function App() {
 
   function resign() {
     if (game.isGameOver() || resigned) return;
-    setResigned(true);
+    if (mode === "online") socketRef.current?.send(JSON.stringify({ type: "resign" }));
+    else setResigned(true);
     setSelected(null);
-    setNotice("انتهت المباراة بالاستسلام");
+    setNotice("تم إرسال الاستسلام");
   }
 
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Pi Chess">
-          <span className="brand-mark">♞</span><span>Pi <b>Chess</b></span>
-        </a>
+        <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess</b></span></a>
         <div className="language"><Globe2 size={16} /> العربية</div>
       </header>
-
       <section className="hero">
         <div className="eyebrow">PI NETWORK · CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
-        <p>العب ضد الكمبيوتر بمحرك Stockfish أو تحدَّ صديقاً على الجهاز نفسه.</p>
+        <p>العب ضد الكمبيوتر بمحرك Stockfish أو تحدَّ صديقاً عبر الإنترنت.</p>
       </section>
-
       <section className="game-layout">
         <div className="board-card">
-          <div className="board-heading">
-            <div><span className="live-dot" /> مباراة مباشرة</div>
-            <span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span>
-          </div>
+          <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
           <div className="chessboard" role="grid" aria-label="رقعة الشطرنج">
-            {board.map((rank, rowIndex) =>
-              rank.map((piece, colIndex) => {
-                const square = `${files[colIndex]}${8 - rowIndex}` as Square;
-                const isDark = (rowIndex + colIndex) % 2 === 1;
-                const isSelected = selected === square;
-                const legalTargets = selected ? game.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
-                return (
-                  <button key={square} type="button" role="gridcell"
-                    aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
-                    className={`square ${isDark ? "dark" : "light"} ${isSelected ? "selected" : ""}`}
-                    onClick={() => playSquare(square)}>
-                    {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
-                    {legalTargets.includes(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
-                    {colIndex === 0 && <span className="coordinate rank">{8 - rowIndex}</span>}
-                    {rowIndex === 7 && <span className="coordinate file">{files[colIndex]}</span>}
-                  </button>
-                );
-              })
-            )}
+            {board.map((rank, rowIndex) => rank.map((piece, colIndex) => {
+              const square = `${files[colIndex]}${8 - rowIndex}` as Square;
+              const isDark = (rowIndex + colIndex) % 2 === 1;
+              const legalTargets = selected ? game.moves({ square: selected, verbose: true }).map((move) => move.to) : [];
+              return <button key={square} type="button" role="gridcell"
+                aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
+                className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""}`}
+                onClick={() => playSquare(square)}>
+                {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
+                {legalTargets.includes(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
+                {colIndex === 0 && <span className="coordinate rank">{8 - rowIndex}</span>}
+                {rowIndex === 7 && <span className="coordinate file">{files[colIndex]}</span>}
+              </button>;
+            }))}
           </div>
           <div className="board-footer"><span>♙ الأبيض</span><span>♟ الأسود</span></div>
         </div>
-
         <aside className="side-panel">
           <div className="panel-card">
             <div className="panel-title">طريقة اللعب</div>
-            <button className={`mode-option ${mode === "computer" ? "active" : ""}`}
-              onClick={() => { setMode("computer"); resetGame(); }}>
-              <span className="mode-icon"><Cpu size={20} /></span>
-              <span><b>ضد الكمبيوتر</b><small>محرك Stockfish 19 Lite</small></span>
+            <button className={`mode-option ${mode === "computer" ? "active" : ""}`} onClick={() => { disconnectOnline(); setMode("computer"); resetGame(); }}>
+              <span className="mode-icon"><Cpu size={20} /></span><span><b>ضد الكمبيوتر</b><small>محرك Stockfish 19 Lite</small></span>
             </button>
-            <button className={`mode-option ${mode === "local" ? "active" : ""}`}
-              onClick={() => { setMode("local"); resetGame(); }}>
-              <span className="mode-icon"><Users size={20} /></span>
-              <span><b>لاعبان محلياً</b><small>تناوب على نفس الجهاز</small></span>
+            <button className={`mode-option ${mode === "local" ? "active" : ""}`} onClick={() => { disconnectOnline(); setMode("local"); resetGame(); }}>
+              <span className="mode-icon"><Users size={20} /></span><span><b>لاعبان محلياً</b><small>تناوب على نفس الجهاز</small></span>
+            </button>
+            <button className={`mode-option ${mode === "online" ? "active" : ""}`} onClick={() => { setMode("online"); resetGame(); }}>
+              <span className="mode-icon"><Wifi size={20} /></span><span><b>عبر الإنترنت</b><small>إنشاء غرفة أو الانضمام برمز</small></span>
             </button>
             {mode === "computer" && <div className="difficulty">
               <label htmlFor="difficulty">مستوى الكمبيوتر</label>
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
                 <option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option>
-              </select>
-              <small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
+              </select><small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
+            </div>}
+            {mode === "online" && <div className="online-controls">
+              <button className="action-button primary" onClick={createOnlineRoom}>إنشاء غرفة جديدة</button>
+              <label htmlFor="room-code">رمز الغرفة</label>
+              <input id="room-code" value={roomCode} maxLength={8} onChange={(event) => setRoomCode(event.target.value.toUpperCase())} placeholder="مثال: A1B2C3D4" />
+              <button className="action-button" onClick={joinOnlineRoom}>انضم إلى الغرفة</button>
+              {activeRoom && <div className="room-code">رمز الدعوة: <b>{activeRoom}</b><button onClick={() => navigator.clipboard?.writeText(activeRoom)}>نسخ</button></div>}
+              <small className="connection-status">{onlineStatus} · اللاعبون: {onlinePlayers}/2 {onlineColor ? `· أنت ${onlineColor === "w" ? "الأبيض" : "الأسود"}` : ""}</small>
             </div>}
             <div className="panel-divider" />
             <div className="panel-title">إدارة المباراة</div>
             <button className="action-button primary" onClick={resetGame}><RotateCcw size={17} /> مباراة جديدة</button>
-            <button className="action-button" onClick={undoMove} disabled={game.history().length === 0 || engineThinking}><Undo2 size={17} /> تراجع</button>
+            <button className="action-button" onClick={undoMove} disabled={mode === "online" || game.history().length === 0 || engineThinking}><Undo2 size={17} /> تراجع</button>
             <button className="action-button" onClick={resign} disabled={game.isGameOver() || resigned}><Flag size={17} /> استسلام</button>
             <div className="notice">{engineThinking && <LoaderCircle className="spin" size={14} />} {engineError || notice}</div>
           </div>
-          <div className="online-card">
-            <div className="online-icon"><Users size={19} /></div>
-            <div><b>اللعب عبر الإنترنت</b><p>البنية متعددة اللاعبين ستكون المرحلة التالية؛ لا توجد مباريات شبكية مفعّلة بعد.</p></div>
-          </div>
+          <div className="online-card"><div className="online-icon"><Users size={19} /></div><div><b>مباريات عادلة</b><p>الخادم يتحقق من قانونية النقلات ويزامن حالة الرقعة مع اللاعبين.</p></div></div>
         </aside>
       </section>
       <footer>Pi Chess <span>·</span> مشروع مستقل مفتوح المصدر</footer>
