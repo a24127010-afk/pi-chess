@@ -13,7 +13,7 @@ const assets = [
 ];
 
 for (const [filename, minimumBytes] of assets) {
-  const source = join(sourceRoot, filename);
+  const source = filename === "Copying.txt" ? join(packageRoot, filename) : join(sourceRoot, filename);
   const destination = join(output, filename);
   const details = await stat(source).catch(() => null);
   if (!details || details.size < minimumBytes) {
