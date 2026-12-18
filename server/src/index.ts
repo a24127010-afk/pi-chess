@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 interface Env {
-  CHESS_ROOMS: DurableObjectNamespace;
+  CHESS_ROOMS: DurableObjectNamespace;\n  MATCHMAKING: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
   SESSION_SECRET: string;
   DB?: D1Database;
@@ -175,6 +175,27 @@ export default {
       return json({ joined: true }, 201, headers);
     }
 
+    if (url.pathname === "/api/matchmaking/join" && request.method === "POST") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const profile = await env.DB.prepare("SELECT rating FROM players WHERE uid = ?").bind(session.uid).first<{ rating: number }>();
+      const hub = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("global"));
+      return hub.fetch("https://matchmaking.internal/join", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ uid: session.uid, username: session.username, rating: profile?.rating ?? 1200 })
+      });
+    }
+    if (url.pathname === "/api/matchmaking/status" && request.method === "GET") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      const hub = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("global"));
+      return hub.fetch("https://matchmaking.internal/status?uid=" + encodeURIComponent(session.uid));
+    }
+    if (url.pathname === "/api/matchmaking/leave" && request.method === "POST") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      const hub = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("global"));
+      return hub.fetch("https://matchmaking.internal/leave?uid=" + encodeURIComponent(session.uid), { method: "POST" });
+    }
+
     if (request.method === "POST" && url.pathname === "/api/rooms") {
       if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
       const roomId = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
@@ -214,10 +235,10 @@ export class ChessRoom {
       if (!body.playerId || !body.username) return json({ error: "playerId and username required" }, 400);
       const existing = await this.ctx.storage.get<RoomState>("room");
       if (existing) return json({ error: "Room already exists" }, 409);
-      const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: [{ playerId: body.playerId, username: body.username, color: "w" }], status: "waiting", gameNumber: 1, updatedAt: Date.now() };
+      const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: initialPlayers, status: initialPlayers.length === 2 ? "playing" : "waiting", gameNumber: 1, updatedAt: Date.now() };
       await this.ctx.storage.put("room", room);
       await this.scheduleExpiry();
-      return json({ color: "w" });
+      return json({ players: room.players.length, status: room.status });
     }
     if (url.pathname === "/status") {
       const room = await this.ctx.storage.get<RoomState>("room");
