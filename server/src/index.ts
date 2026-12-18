@@ -21,8 +21,11 @@ type ClientMessage =
   | { type: "move"; from: string; to: string; promotion?: "q" | "r" | "b" | "n" }
   | { type: "resign" } | { type: "draw-offer" } | { type: "draw-accept" } | { type: "rematch" };
 
-const json = (data: unknown, status = 200, headers?: HeadersInit) =>
-  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
+const json = (data: unknown, status = 200, headers?: HeadersInit) => {
+  const responseHeaders = new Headers(headers);
+  responseHeaders.set("content-type", "application/json; charset=utf-8");
+  return new Response(JSON.stringify(data), { status, headers: responseHeaders });
+};
 
 function base64url(input: string | ArrayBuffer): string {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : new Uint8Array(input);
