@@ -360,7 +360,7 @@ export class ChessRoom {
   }
   private statePayload(room: RoomState, you?: "w" | "b") {
     return { type: "state", fen: room.fen, moves: room.moves, status: room.status, players: room.players.length,
-      playerNames: room.players.map(player => player.username), result: room.result,
+      playerNames: room.players.map(player => player.username || "Pioneer"), result: room.result,
       drawOffered: Boolean(room.drawOfferBy), ...(you ? { you } : {}) };
   }
   private async applyRatings(room: RoomState): Promise<void> {
@@ -376,7 +376,7 @@ export class ChessRoom {
     const delta = Math.round(32 * (whiteScore - expectedWhite));
     const whiteNew = whiteRecord.rating + delta;
     const blackNew = blackRecord.rating - delta;
-    const gameId = this.ctx.id.toString() + "-" + room.gameNumber;
+    const gameId = this.ctx.id.toString() + "-" + (room.gameNumber || 1);
     const whiteStats = room.result === "white-wins" ? [1, 0, 0] : room.result === "draw" ? [0, 1, 0] : [0, 0, 1];
     const blackStats = room.result === "black-wins" ? [1, 0, 0] : room.result === "draw" ? [0, 1, 0] : [0, 0, 1];
     await this.env.DB.batch([
