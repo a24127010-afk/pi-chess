@@ -304,11 +304,11 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess</b></span></a>
+        <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess World</b></span></a>
         <div className="topbar-actions"><div className="language"><Globe2 size={16} /> العربية</div>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <section className="hero">
-        <div className="eyebrow">PI NETWORK · CHESS</div>
+        <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
         <p>العب ضد الكمبيوتر بمحرك Stockfish أو تحدَّ صديقاً عبر الإنترنت.</p>
       </section>
