@@ -83,6 +83,7 @@ export default function App() {
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const voiceRequestedRef = useRef(false);
   const voiceOfferStartedRef = useRef(false);
+  const pendingRtcSignalsRef = useRef<{ type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null }[]>([]);
 
   const board = useMemo(() => game.board(), [game]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
@@ -194,6 +195,7 @@ export default function App() {
     if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
     voiceRequestedRef.current = false;
     voiceOfferStartedRef.current = false;
+    pendingRtcSignalsRef.current = [];
     setVoiceEnabled(false);
     setVoiceStatus("الصوت متوقف");
   }
@@ -221,7 +223,7 @@ export default function App() {
     };
     peer.onicecandidate = event => {
       if (event.candidate && socketRef.current?.readyState === WebSocket.OPEN) {
-        socketRef.current.send(JSON.stringify({ type: "rtc-signal", signal: event.candidate.toJSON() }));
+        socketRef.current.send(JSON.stringify({ type: "rtc-signal", signal: { type: "candidate", ...event.candidate.toJSON() } }));
       }
     };
     peer.onconnectionstatechange = () => {
@@ -245,6 +247,8 @@ export default function App() {
       await createVoicePeer();
       setVoiceEnabled(true);
       setVoiceStatus("تم تشغيل الميكروفون؛ جارٍ الاتصال بالخصم…");
+      const queuedSignals = pendingRtcSignalsRef.current.splice(0);
+      for (const signal of queuedSignals) await handleRtcSignal(signal);
       if (onlineColor === "w") {
         const peer = peerRef.current!;
         if (!voiceOfferStartedRef.current) {
@@ -261,6 +265,11 @@ export default function App() {
   }
 
   async function handleRtcSignal(signal: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null }) {
+    if (!voiceRequestedRef.current) {
+      pendingRtcSignalsRef.current.push(signal);
+      setVoiceStatus("الخصم جاهز للصوت؛ اضغط بدء المكالمة واسمح بالميكروفون.");
+      return;
+    }
     try {
       const peer = await createVoicePeer();
       if (signal.type === "offer") {
