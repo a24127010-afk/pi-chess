@@ -136,16 +136,20 @@ export default function App() {
 
   async function createOnlineRoom() {
     setEngineError("");
+    if (!sessionToken) {
+      setEngineError("سجّل الدخول بحساب Pi أولاً لإنشاء غرفة.");
+      return;
+    }
     if (!apiBase) {
       setEngineError("خادم اللعب غير مضبوط بعد. يلزم نشر Cloudflare Worker وإضافة VITE_CHESS_API_URL.");
       return;
     }
     try {
       const response = await fetch(apiBase + "/api/rooms", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } });
-      const data = await response.json() as { roomId?: string; playerId?: string; error?: string };
-      if (!response.ok || !data.roomId || !data.playerId) throw new Error(data.error || "تعذر إنشاء الغرفة");
+      const data = await response.json() as { roomId?: string; error?: string };
+      if (!response.ok || !data.roomId) throw new Error(data.error || "تعذر إنشاء الغرفة");
       setRoomCode(data.roomId);
-      connectOnline(data.roomId, data.playerId);
+      connectOnline(data.roomId, sessionToken);
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر إنشاء الغرفة");
     }
@@ -158,7 +162,11 @@ export default function App() {
       return;
     }
     setEngineError("");
-    connectOnline(room, crypto.randomUUID());
+    if (!sessionToken) {
+      setEngineError("سجّل الدخول بحساب Pi أولاً للانضمام إلى غرفة.");
+      return;
+    }
+    connectOnline(room, sessionToken);
   }
 
   useEffect(() => {
