@@ -530,10 +530,21 @@ export class MatchmakingHub {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/join") {
-      const body = await request.json() as { uid?: string; username?: string; rating?: number };
-      if (!body.uid || !body.username || !Number.isFinite(body.rating)) return json({ error: "Invalid matchmaking profile" }, 400);
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > 4096) return json({ error: "Request too large" }, 413);
+      let rawBody: string;
+      try { rawBody = await request.text(); } catch { return json({ error: "Invalid request body" }, 400); }
+      if (new TextEncoder().encode(rawBody).byteLength > 4096) return json({ error: "Request too large" }, 413);
+      let body: { uid?: string; username?: string; rating?: number };
+      try { body = JSON.parse(rawBody) as typeof body; } catch { return json({ error: "Invalid JSON" }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          typeof body.uid !== "string" || body.uid.length === 0 || body.uid.length > 256 ||
+          typeof body.username !== "string" || body.username.trim().length === 0 || body.username.length > 64 ||
+          typeof body.rating !== "number" || !Number.isFinite(body.rating)) {
+        return json({ error: "Invalid matchmaking profile" }, 400);
+      }
       return this.serialized(() => this.join({
-        uid: body.uid!, username: body.username!, rating: Math.max(100, Math.min(4000, Math.round(body.rating!))), queuedAt: Date.now()
+        uid: body.uid!, username: body.username!.trim(), rating: Math.max(100, Math.min(4000, Math.round(body.rating!))), queuedAt: Date.now()
       }));
     }
     if (request.method === "GET" && url.pathname === "/status") {
@@ -577,6 +588,8 @@ export class MatchmakingHub {
       .sort((a, b) => Math.abs(a.rating - player.rating) - Math.abs(b.rating - player.rating) || a.queuedAt - b.queuedAt)[0];
 
     if (!opponent) {
+      // Bound persisted queue growth even if cleanup alarms are delayed.
+      if (state.players.length >= 5000) return json({ error: "Matchmaking queue is temporarily full" }, 503);
       state.players.push(player);
       await this.ctx.storage.put("queue", state);
       await this.ctx.storage.setAlarm(now + 90000);
