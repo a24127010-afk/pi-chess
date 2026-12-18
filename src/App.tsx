@@ -3,6 +3,7 @@ import { Chess, type Square } from "chess.js";
 import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck } from "lucide-react";
 import { authenticateWithPi } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
+import { describeEngineHint, parseEngineHint } from "./engine-hints";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -37,6 +38,7 @@ export default function App() {
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
   const pendingHintRef = useRef(false);
+  const pendingHintInfoRef = useRef<string[]>([]);
   const [engineError, setEngineError] = useState("");
   const [offlineEngine, setOfflineEngine] = useState(false);
   const [savedGameReady, setSavedGameReady] = useState(false);
@@ -74,6 +76,7 @@ export default function App() {
   const voiceRequestedRef = useRef(false);
   const voiceOfferStartedRef = useRef(false);
   const pendingRtcSignalsRef = useRef<{ type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null }[]>([]);
+  const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
   const board = useMemo(() => game.board(), [game]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
@@ -186,6 +189,7 @@ export default function App() {
     voiceRequestedRef.current = false;
     voiceOfferStartedRef.current = false;
     pendingRtcSignalsRef.current = [];
+    pendingIceCandidatesRef.current = [];
     setVoiceEnabled(false);
     setVoiceStatus("الصوت متوقف");
   }
@@ -262,8 +266,15 @@ export default function App() {
     }
     try {
       const peer = await createVoicePeer();
+      if (signal.type === "candidate") {
+        const candidate: RTCIceCandidateInit = { candidate: signal.candidate, sdpMid: signal.sdpMid, sdpMLineIndex: signal.sdpMLineIndex };
+        if (!peer.remoteDescription) pendingIceCandidatesRef.current.push(candidate);
+        else await peer.addIceCandidate(candidate);
+        return;
+      }
       if (signal.type === "offer") {
         await peer.setRemoteDescription({ type: "offer", sdp: signal.sdp });
+        for (const candidate of pendingIceCandidatesRef.current.splice(0)) await peer.addIceCandidate(candidate);
         const answer = await peer.createAnswer();
         await peer.setLocalDescription(answer);
         socketRef.current?.send(JSON.stringify({ type: "rtc-signal", signal: { type: "answer", sdp: answer.sdp } }));
@@ -271,8 +282,7 @@ export default function App() {
         setVoiceStatus("جارٍ إنشاء الاتصال الصوتي…");
       } else if (signal.type === "answer") {
         await peer.setRemoteDescription({ type: "answer", sdp: signal.sdp });
-      } else {
-        await peer.addIceCandidate({ candidate: signal.candidate, sdpMid: signal.sdpMid, sdpMLineIndex: signal.sdpMLineIndex });
+        for (const candidate of pendingIceCandidatesRef.current.splice(0)) await peer.addIceCandidate(candidate);
       }
     } catch {
       setVoiceStatus("تعذر إنشاء الاتصال الصوتي");
@@ -444,13 +454,20 @@ export default function App() {
           worker.postMessage("isready");
         }
         if (line === "readyok" && active) setEngineReady(true);
+        if (pendingHintRef.current && line.startsWith("info ")) {
+          pendingHintInfoRef.current.push(line);
+          if (pendingHintInfoRef.current.length > 40) pendingHintInfoRef.current.shift();
+        }
         if (line.startsWith("bestmove ")) {
           busyRef.current = false;
           if (active) setEngineThinking(false);
           const uci = line.split(/\s+/)[1];
           if (pendingHintRef.current) {
             pendingHintRef.current = false;
-            if (active && uci && uci !== "(none)") setNotice("اقتراح تدريبي: " + uci.slice(0, 2) + " ← " + uci.slice(2, 4) + ". حاول فهم سبب قوة النقلة.");
+            const hint = parseEngineHint(pendingHintInfoRef.current, line);
+            pendingHintInfoRef.current = [];
+            if (active && hint) setNotice(describeEngineHint(hint) + " — قارن الخط المقترح بخطتك.");
+            else if (active) setNotice("لم يعثر المحرك على نقلة مقترحة في هذا الوضع.");
             return;
           }
           const current = gameRef.current;
@@ -599,6 +616,7 @@ export default function App() {
       return;
     }
     pendingHintRef.current = true;
+    pendingHintInfoRef.current = [];
     busyRef.current = true;
     setEngineThinking(true);
     workerRef.current.postMessage("setoption name Skill Level value 20");
