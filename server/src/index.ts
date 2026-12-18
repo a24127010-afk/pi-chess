@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 interface Env {
-  CHESS_ROOMS: DurableObjectNamespace;\n  MATCHMAKING: DurableObjectNamespace;
+  CHESS_ROOMS: DurableObjectNamespace;
+  MATCHMAKING: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
   SESSION_SECRET: string;
   DB?: D1Database;
@@ -231,8 +232,9 @@ export class ChessRoom {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/create") {
-      const body = await request.json() as { playerId?: string; username?: string };
-      if (!body.playerId || !body.username) return json({ error: "playerId and username required" }, 400);
+      const body = await request.json() as { playerId?: string; username?: string; players?: RoomPlayer[] };
+      const initialPlayers = body.players ?? (body.playerId && body.username ? [{ playerId: body.playerId, username: body.username, color: "w" as const }] : []);
+      if (initialPlayers.length < 1 || initialPlayers.length > 2 || initialPlayers.some(player => !player.playerId || !player.username)) return json({ error: "One or two valid players are required" }, 400);
       const existing = await this.ctx.storage.get<RoomState>("room");
       if (existing) return json({ error: "Room already exists" }, 409);
       const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: initialPlayers, status: initialPlayers.length === 2 ? "playing" : "waiting", gameNumber: 1, updatedAt: Date.now() };
