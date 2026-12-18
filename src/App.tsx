@@ -93,6 +93,7 @@ export default function App() {
           setGame(new Chess(message.fen));
           if (message.you) setOnlineColor(message.you);
           setOnlinePlayers(message.players ?? 1);
+          setOnlineResult(message.result === "white-wins" ? "فاز الأبيض" : message.result === "black-wins" ? "فاز الأسود" : message.result === "draw" ? "تعادل" : "");
           setSelected(null);
           setNotice("تمت مزامنة المباراة من الخادم");
         } else if (message.type === "player-count") {
