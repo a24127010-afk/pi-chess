@@ -48,7 +48,7 @@ export default function App() {
   const [onlineResult, setOnlineResult] = useState("");
   const [piUser, setPiUser] = useState<{ uid: string; username: string } | null>(null);
   const [sessionToken, setSessionToken] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);\n  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);\n  const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);\n  const [globalReady, setGlobalReady] = useState(false);\n  const [globalError, setGlobalError] = useState("");\n  const [tournamentName, setTournamentName] = useState("");\n  const [tournamentCapacity, setTournamentCapacity] = useState("32");
+  const [authBusy, setAuthBusy] = useState(false);\n  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);\n  const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);\n  const [globalReady, setGlobalReady] = useState(false);\n  const [globalError, setGlobalError] = useState("");\n  const [tournamentName, setTournamentName] = useState("");\n  const [tournamentCapacity, setTournamentCapacity] = useState("32");\n  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
@@ -85,6 +85,38 @@ export default function App() {
     } catch (error) {
       setGlobalError(error instanceof Error ? error.message : "تعذر الاتصال بالساحة العالمية");
     }
+  }
+
+  async function startQuickMatch() {
+    if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi أولاً للمطابقة العالمية."); return; }
+    if (!apiBase) { setEngineError("خادم المطابقة غير مضبوط."); return; }
+    setEngineError("");
+    setMatchmakingState("waiting");
+    try {
+      const response = await fetch(apiBase + "/api/matchmaking/join", {
+        method: "POST", headers: { Authorization: "Bearer " + sessionToken }
+      });
+      const data = await response.json() as { status?: string; roomId?: string; error?: string };
+      if (!response.ok) throw new Error(data.error || "تعذرت المطابقة");
+      if (data.status === "matched" && data.roomId) {
+        setMatchmakingState("matched");
+        setRoomCode(data.roomId);
+        setMode("online");
+        connectOnline(data.roomId, sessionToken);
+      } else {
+        setMatchmakingState("waiting");
+      }
+    } catch (error) {
+      setMatchmakingState("idle");
+      setEngineError(error instanceof Error ? error.message : "تعذرت المطابقة");
+    }
+  }
+
+  async function cancelQuickMatch() {
+    if (sessionToken && apiBase) {
+      await fetch(apiBase + "/api/matchmaking/leave", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } }).catch(() => undefined);
+    }
+    setMatchmakingState("idle");
   }
 
   async function createTournament() {
@@ -295,7 +327,7 @@ export default function App() {
     workerRef.current.postMessage("go depth " + depth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
 
-  useEffect(() => { void loadGlobalData(); }, []);\n  useEffect(() => () => socketRef.current?.close(), []);
+  useEffect(() => { void loadGlobalData(); }, []);\n  useEffect(() => {\n    if (matchmakingState !== "waiting" || !sessionToken || !apiBase) return;\n    const poll = window.setInterval(async () => {\n      try {\n        const response = await fetch(apiBase + "/api/matchmaking/status", { headers: { Authorization: "Bearer " + sessionToken } });\n        const data = await response.json() as { status?: string; roomId?: string };\n        if (data.status === "matched" && data.roomId) {\n          window.clearInterval(poll);\n          setMatchmakingState("matched");\n          setRoomCode(data.roomId);\n          setMode("online");\n          connectOnline(data.roomId, sessionToken);\n        }\n      } catch { /* retry on next poll */ }\n    }, 3000);\n    return () => window.clearInterval(poll);\n  }, [matchmakingState, sessionToken]);\n  useEffect(() => () => socketRef.current?.close(), []);
 
   function resetGame() {
     if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
