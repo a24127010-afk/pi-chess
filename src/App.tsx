@@ -61,6 +61,7 @@ export default function App() {
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
+  const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
 
   const board = useMemo(() => game.board(), [game]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
@@ -343,6 +344,15 @@ export default function App() {
     workerRef.current.postMessage("go depth " + depth[difficulty]);
   }, [game, mode, engineReady, difficulty, resigned]);
 
+  useEffect(() => {
+    const updateNetwork = () => setNetworkOnline(navigator.onLine);
+    window.addEventListener("online", updateNetwork);
+    window.addEventListener("offline", updateNetwork);
+    return () => {
+      window.removeEventListener("online", updateNetwork);
+      window.removeEventListener("offline", updateNetwork);
+    };
+  }, []);
   useEffect(() => { void loadGlobalData(); }, []);
   useEffect(() => {
     if (matchmakingState !== "waiting" || !sessionToken || !apiBase) return;
@@ -436,6 +446,7 @@ export default function App() {
         <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
         <p>منصة شطرنج عالمية بهوية Pi، ومباريات مباشرة بين اللاعبين حول العالم.</p>
+        <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
       </section>
       <section className="global-hub">
         <div className="hub-heading">
