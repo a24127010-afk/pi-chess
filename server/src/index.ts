@@ -258,8 +258,22 @@ export class ChessRoom {
   private env: Env;
   private chatRate = new Map<string, number[]>();
   private rtcRate = new Map<string, number[]>();
+  private lock: Promise<void> = Promise.resolve();
   constructor(private ctx: DurableObjectState, env: Env) { this.env = env; }
-  async fetch(request: Request): Promise<Response> {
+
+  private async serialized<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.lock;
+    let release!: () => void;
+    this.lock = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    try { return await operation(); } finally { release(); }
+  }
+
+  fetch(request: Request): Promise<Response> {
+    return this.serialized(() => this.handleFetch(request));
+  }
+
+  private async handleFetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/create") {
       const body = await request.json() as { playerId?: string; username?: string; players?: RoomPlayer[] };
@@ -306,7 +320,11 @@ export class ChessRoom {
     }
     return json({ error: "Not found" }, 404);
   }
-  async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+  webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    return this.serialized(() => this.handleWebSocketMessage(socket, raw));
+  }
+
+  private async handleWebSocketMessage(socket: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const attachment = socket.deserializeAttachment() as RoomPlayer | null;
     if (!attachment) return;
     const rawText = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
