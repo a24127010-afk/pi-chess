@@ -64,6 +64,15 @@ export default function App() {
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
   const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
+  const [chatMessages, setChatMessages] = useState<{ username: string; text: string; sentAt: number }[]>([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [voiceStatus, setVoiceStatus] = useState("الصوت متوقف");
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const peerRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceRequestedRef = useRef(false);
+  const voiceOfferStartedRef = useRef(false);
 
   const board = useMemo(() => game.board(), [game]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
@@ -167,13 +176,109 @@ export default function App() {
     }
   }
 
+  function stopVoice() {
+    peerRef.current?.close();
+    peerRef.current = null;
+    localStreamRef.current?.getTracks().forEach(track => track.stop());
+    localStreamRef.current = null;
+    if (remoteAudioRef.current) remoteAudioRef.current.srcObject = null;
+    voiceRequestedRef.current = false;
+    voiceOfferStartedRef.current = false;
+    setVoiceEnabled(false);
+    setVoiceStatus("الصوت متوقف");
+  }
+
+  function sendChat() {
+    const text = chatDraft.trim();
+    if (!text || text.length > 500 || socketRef.current?.readyState !== WebSocket.OPEN) return;
+    socketRef.current.send(JSON.stringify({ type: "chat", text }));
+    setChatMessages(messages => [...messages, { username: piUser?.username || "أنت", text, sentAt: Date.now() }].slice(-80));
+    setChatDraft("");
+  }
+
+  async function createVoicePeer() {
+    if (peerRef.current) return peerRef.current;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    localStreamRef.current = stream;
+    const peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    peerRef.current = peer;
+    stream.getTracks().forEach(track => peer.addTrack(track, stream));
+    peer.ontrack = event => {
+      if (remoteAudioRef.current) {
+        remoteAudioRef.current.srcObject = event.streams[0];
+        void remoteAudioRef.current.play().catch(() => setVoiceStatus("اضغط تشغيل الصوت للسماح بسماع الخصم"));
+      }
+    };
+    peer.onicecandidate = event => {
+      if (event.candidate && socketRef.current?.readyState === WebSocket.OPEN) {
+        socketRef.current.send(JSON.stringify({ type: "rtc-signal", signal: event.candidate.toJSON() }));
+      }
+    };
+    peer.onconnectionstatechange = () => {
+      if (peer.connectionState === "connected") setVoiceStatus("المكالمة الصوتية متصلة");
+      else if (peer.connectionState === "failed" || peer.connectionState === "disconnected") setVoiceStatus("انقطع الصوت؛ تحقق من الشبكة والأذونات");
+    };
+    return peer;
+  }
+
+  async function startVoice() {
+    if (mode !== "online" || onlinePlayers < 2 || socketRef.current?.readyState !== WebSocket.OPEN) {
+      setEngineError("اتصل بغرفة تضم لاعبين اثنين أولاً لتفعيل الصوت.");
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !("RTCPeerConnection" in window)) {
+      setEngineError("المتصفح لا يدعم الاتصال الصوتي أو أن الصفحة ليست عبر HTTPS.");
+      return;
+    }
+    try {
+      voiceRequestedRef.current = true;
+      await createVoicePeer();
+      setVoiceEnabled(true);
+      setVoiceStatus("تم تشغيل الميكروفون؛ جارٍ الاتصال بالخصم…");
+      if (onlineColor === "w") {
+        const peer = peerRef.current!;
+        if (!voiceOfferStartedRef.current) {
+          voiceOfferStartedRef.current = true;
+          const offer = await peer.createOffer();
+          await peer.setLocalDescription(offer);
+          socketRef.current?.send(JSON.stringify({ type: "rtc-signal", signal: { type: "offer", sdp: offer.sdp } }));
+        }
+      }
+    } catch (error) {
+      stopVoice();
+      setEngineError(error instanceof Error ? error.message : "تعذر تشغيل الميكروفون");
+    }
+  }
+
+  async function handleRtcSignal(signal: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null }) {
+    try {
+      const peer = await createVoicePeer();
+      if (signal.type === "offer") {
+        await peer.setRemoteDescription({ type: "offer", sdp: signal.sdp });
+        const answer = await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        socketRef.current?.send(JSON.stringify({ type: "rtc-signal", signal: { type: "answer", sdp: answer.sdp } }));
+        setVoiceEnabled(true);
+        setVoiceStatus("جارٍ إنشاء الاتصال الصوتي…");
+      } else if (signal.type === "answer") {
+        await peer.setRemoteDescription({ type: "answer", sdp: signal.sdp });
+      } else {
+        await peer.addIceCandidate({ candidate: signal.candidate, sdpMid: signal.sdpMid, sdpMLineIndex: signal.sdpMLineIndex });
+      }
+    } catch {
+      setVoiceStatus("تعذر إنشاء الاتصال الصوتي");
+    }
+  }
+
   function disconnectOnline() {
+    stopVoice();
     socketRef.current?.close();
     socketRef.current = null;
     setActiveRoom("");
     setOnlineColor(null);
     setOnlinePlayers(0);
     setOnlineStatus("غير متصل");
+    setChatMessages([]);
   }
 
   function connectOnline(room: string, token: string) {
@@ -192,14 +297,20 @@ export default function App() {
       try {
         const message = JSON.parse(String(event.data)) as {
           type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
+          username?: string; text?: string; sentAt?: number; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
         };
         if (message.type === "state" && message.fen) {
           setGame(new Chess(message.fen));
           if (message.you) setOnlineColor(message.you);
+          if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) void startVoice();
           setOnlinePlayers(message.players ?? 1);
           setOnlineResult(message.result === "white-wins" ? "فاز الأبيض" : message.result === "black-wins" ? "فاز الأسود" : message.result === "draw" ? "تعادل" : "");
           setSelected(null);
           setNotice("تمت مزامنة المباراة من الخادم");
+        } else if (message.type === "chat" && message.username && message.text) {
+          setChatMessages(messages => [...messages, { username: message.username!, text: message.text!, sentAt: message.sentAt || Date.now() }].slice(-80));
+        } else if (message.type === "rtc-signal" && message.signal) {
+          void handleRtcSignal(message.signal);
         } else if (message.type === "player-count") {
           setOnlinePlayers(message.count ?? 0);
         } else if (message.type === "error") {
@@ -573,6 +684,23 @@ export default function App() {
               <button className="action-button" onClick={joinOnlineRoom}>انضم إلى الغرفة</button>
               {activeRoom && <div className="room-code">رمز الدعوة: <b>{activeRoom}</b><button onClick={() => navigator.clipboard?.writeText(activeRoom)}>نسخ</button></div>}
               <small className="connection-status">{onlineStatus} · اللاعبون: {onlinePlayers}/2 {onlineColor ? `· أنت ${onlineColor === "w" ? "الأبيض" : "الأسود"}` : ""}</small>
+              <div className="room-chat">
+                <div className="panel-title">دردشة المباراة الكتابية</div>
+                <div className="chat-history" aria-live="polite">
+                  {chatMessages.length ? chatMessages.map((message, index) => <div className="chat-line" key={message.sentAt + "-" + index}><b>@{message.username}</b><span>{message.text}</span></div>) : <small>لا توجد رسائل بعد. ابدأ محادثة مع خصمك.</small>}
+                </div>
+                <div className="chat-compose">
+                  <input value={chatDraft} maxLength={500} onChange={event => setChatDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") sendChat(); }} placeholder="اكتب رسالة…" aria-label="رسالة الدردشة" />
+                  <button onClick={sendChat} disabled={!chatDraft.trim() || onlinePlayers < 2}>إرسال</button>
+                </div>
+              </div>
+              <div className="voice-controls">
+                <button className={voiceEnabled ? "action-button" : "action-button primary"} onClick={() => voiceEnabled ? stopVoice() : void startVoice()} disabled={onlinePlayers < 2}>
+                  {voiceEnabled ? "إيقاف المكالمة الصوتية" : "بدء المكالمة الصوتية"}
+                </button>
+                <small className="connection-status">{voiceStatus} · لا يعمل الميكروفون إلا بعد موافقتك.</small>
+                <audio ref={remoteAudioRef} autoPlay playsInline />
+              </div>
             </div>}
             <div className="panel-divider" />
             <div className="panel-title">إدارة المباراة</div>
