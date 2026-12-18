@@ -823,7 +823,7 @@ export default function App() {
               </div>
               <button className="promotion-cancel" type="button" onClick={() => setPromotionPending(null)}>إلغاء</button>
             </div>
-          </div> 
+          </div>}
           {savedGameReady && <div className="saved-game-note">تم استعادة آخر مباراة محفوظة على هذا الجهاز.</div>}
         </div>
         <aside className="side-panel">
