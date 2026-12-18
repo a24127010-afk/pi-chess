@@ -11,7 +11,7 @@ const unicodePieces: Record<string, string> = {
 type Mode = "computer" | "local" | "online";
 type Difficulty = "easy" | "medium" | "hard";
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
-type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
+type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };\ntype PlayerProfile = { rating: number; games_played: number; wins: number };
 const depth: Record<Difficulty, number> = { easy: 5, medium: 9, hard: 13 };
 const engineBase = "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
@@ -57,7 +57,7 @@ export default function App() {
   const [globalError, setGlobalError] = useState("");
   const [tournamentName, setTournamentName] = useState("");
   const [tournamentCapacity, setTournamentCapacity] = useState("32");
-  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
+  const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");\n  const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
 
   const board = useMemo(() => game.board(), [game]);
@@ -423,7 +423,7 @@ export default function App() {
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess World</b></span></a>
-        <div className="topbar-actions"><div className="language"><Globe2 size={16} /> العربية</div>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
+        <div className="topbar-actions"><div className="language"><Globe2 size={16} /> العربية</div>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}{playerProfile ? ` · ${playerProfile.rating} ELO` : ""}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <section className="hero">
         <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
