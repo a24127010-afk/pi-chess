@@ -763,7 +763,7 @@ export default function App() {
               </select>
               <small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
               <small>{trainingGoal[difficulty]}</small>
-              <button className="action-button" onClick={requestTrainingHint} disabled={!engineReady || offlineEngine || engineThinking}>احصل على تلميح تدريبي</button>
+              <button className="action-button" onClick={requestTrainingHint} disabled={!engineReady || offlineEngine || engineThinking || game.turn() !== "w" || game.isGameOver() || resigned}>احصل على تلميح تدريبي</button>
             </div>}
             {mode === "online" && <div className="online-controls">
               {matchmakingState === "waiting" ? <button className="action-button primary" onClick={cancelQuickMatch}>إلغاء البحث عن لاعب</button> : <button className="action-button primary" onClick={startQuickMatch}>مطابقة عالمية سريعة</button>}
