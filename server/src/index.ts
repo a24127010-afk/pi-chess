@@ -1,16 +1,10 @@
-import { Chess } from "chess.js";
-
 interface Env {
   CHESS_ROOMS: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
-  ROOM_TTL_SECONDS?: string;
+  SESSION_SECRET: string;
 }
 
-interface RoomPlayer {
-  playerId: string;
-  color: "w" | "b";
-}
-
+interface RoomPlayer { playerId: string; color: "w" | "b" }
 interface RoomState {
   fen: string;
   moves: string[];
@@ -21,87 +15,125 @@ interface RoomState {
   rematchVotes?: string[];
   updatedAt: number;
 }
-
+type Session = { uid: string; username: string; exp: number };
 type ClientMessage =
   | { type: "move"; from: string; to: string; promotion?: "q" | "r" | "b" | "n" }
-  | { type: "resign" }
-  | { type: "draw-offer" }
-  | { type: "draw-accept" }
-  | { type: "rematch" };
+  | { type: "resign" } | { type: "draw-offer" } | { type: "draw-accept" } | { type: "rematch" };
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" }
-  });
+const json = (data: unknown, status = 200, headers?: HeadersInit) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", ...headers } });
 
-function cors(request: Request, env: Env): Headers {
+function base64url(input: string | ArrayBuffer): string {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : new Uint8Array(input);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function decodeBase64url(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+async function signingKey(secret: string, usages: KeyUsage[]) {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, usages);
+}
+async function issueSession(user: { uid: string; username: string }, secret: string): Promise<string> {
+  const payload = base64url(JSON.stringify({ uid: user.uid, username: user.username, exp: Math.floor(Date.now() / 1000) + 3600 }));
+  const signature = await crypto.subtle.sign("HMAC", await signingKey(secret, ["sign"]), new TextEncoder().encode(payload));
+  return payload + "." + base64url(signature);
+}
+async function verifySession(token: string | null, secret: string): Promise<Session | null> {
+  if (!token || token.length > 4096) return null;
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra) return null;
+  try {
+    const valid = await crypto.subtle.verify("HMAC", await signingKey(secret, ["verify"]), decodeBase64url(signature), new TextEncoder().encode(payload));
+    if (!valid) return null;
+    const session = JSON.parse(new TextDecoder().decode(decodeBase64url(payload))) as Session;
+    if (!session.uid || !session.username || !Number.isInteger(session.exp) || session.exp <= Math.floor(Date.now() / 1000)) return null;
+    return session;
+  } catch { return null; }
+}
+function corsHeaders(request: Request, env: Env): Headers {
   const headers = new Headers({
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization",
+    "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   });
   const origin = request.headers.get("Origin");
-  const allowedOrigin = env.ALLOWED_ORIGIN || new URL(request.url).origin;
-  if (origin === allowedOrigin) headers.set("Access-Control-Allow-Origin", origin);
+  const allowed = env.ALLOWED_ORIGIN;
+  if (origin && allowed && origin === allowed) headers.set("Access-Control-Allow-Origin", origin);
   return headers;
+}
+function bearer(request: Request): string | null {
+  const value = request.headers.get("Authorization");
+  return value?.startsWith("Bearer ") ? value.slice(7).trim() : null;
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const headers = cors(request, env);
+    const headers = corsHeaders(request, env);
     const origin = request.headers.get("Origin");
-    const allowedOrigin = env.ALLOWED_ORIGIN || new URL(request.url).origin;
-    if (origin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
+    if (origin && env.ALLOWED_ORIGIN && origin !== env.ALLOWED_ORIGIN) return json({ error: "Origin not allowed" }, 403, headers);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return json({ error: "Server session secret is not configured" }, 503, headers);
 
     const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/api/auth/pi") {
+      let body: { accessToken?: string };
+      try { body = await request.json() as { accessToken?: string }; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      if (!body.accessToken || body.accessToken.length > 4096) return json({ error: "Pi access token required" }, 400, headers);
+      const piResponse = await fetch("https://api.minepi.com/v2/me", {
+        headers: { Authorization: "Bearer " + body.accessToken },
+        signal: AbortSignal.timeout(10000)
+      }).catch(() => null);
+      if (!piResponse) return json({ error: "Pi verification service unavailable" }, 502, headers);
+      if (!piResponse.ok) return json({ error: "Pi authentication failed" }, 401, headers);
+      const verified = await piResponse.json() as { user?: { uid?: string; username?: string } };
+      if (!verified.user?.uid || !verified.user.username) return json({ error: "Invalid Pi identity response" }, 502, headers);
+      const sessionToken = await issueSession({ uid: verified.user.uid, username: verified.user.username }, env.SESSION_SECRET);
+      return json({ user: { uid: verified.user.uid, username: verified.user.username }, sessionToken, expiresIn: 3600 }, 200, headers);
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/me") {
+      const session = await verifySession(bearer(request), env.SESSION_SECRET);
+      return session ? json({ uid: session.uid, username: session.username, expiresAt: session.exp }, 200, headers) : json({ error: "Unauthorized" }, 401, headers);
+    }
+
+    const session = await verifySession(bearer(request), env.SESSION_SECRET);
     if (request.method === "POST" && url.pathname === "/api/rooms") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
       const roomId = crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
-      const playerId = crypto.randomUUID();
       const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(roomId));
       const response = await room.fetch("https://room.internal/create", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ playerId })
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ playerId: session.uid })
       });
-      if (!response.ok) return json({ error: "Could not create room" }, 500);
-      const payload = await response.json() as { color: "w" | "b" };
-      const result = json({ roomId, playerId, color: payload.color });
-      result.headers.set("Access-Control-Allow-Origin", headers.get("Access-Control-Allow-Origin") || allowedOrigin);
-      result.headers.set("Vary", "Origin");
-      return result;
+      if (!response.ok) return json({ error: "Could not create room" }, 500, headers);
+      return json({ roomId }, 201, headers);
     }
 
     const match = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{8})$/i);
     if (match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      const roomId = match[1].toUpperCase();
-      const playerId = url.searchParams.get("playerId");
-      if (!playerId || playerId.length > 80) return json({ error: "Valid playerId required" }, 400);
-      const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(roomId));
-      return room.fetch(new Request("https://room.internal/join?playerId=" + encodeURIComponent(playerId), request));
+      const token = url.searchParams.get("session");
+      const wsSession = await verifySession(token, env.SESSION_SECRET);
+      if (!wsSession) return json({ error: "Valid Pi session required" }, 401, headers);
+      const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(match[1].toUpperCase()));
+      const internal = new Request("https://room.internal/join?playerId=" + encodeURIComponent(wsSession.uid), request);
+      return room.fetch(internal);
     }
-
     if (match && request.method === "GET") {
       const room = env.CHESS_ROOMS.get(env.CHESS_ROOMS.idFromName(match[1].toUpperCase()));
       const response = await room.fetch("https://room.internal/status");
-      const result = new Response(response.body, response);
-      result.headers.set("Access-Control-Allow-Origin", headers.get("Access-Control-Allow-Origin") || allowedOrigin);
-      result.headers.set("Vary", "Origin");
-      return result;
+      return new Response(response.body, { status: response.status, headers: new Headers([...response.headers, ...headers]) });
     }
-
-    return json({ error: "Not found" }, 404);
+    return json({ error: "Not found" }, 404, headers);
   }
 };
 
 export class ChessRoom {
-  private ctx: DurableObjectState;
-
-  constructor(ctx: DurableObjectState, _env: Env) {
-    this.ctx = ctx;
-  }
-
+  constructor(private ctx: DurableObjectState, _env: Env) {}
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/create") {
@@ -109,32 +141,23 @@ export class ChessRoom {
       if (!body.playerId) return json({ error: "playerId required" }, 400);
       const existing = await this.ctx.storage.get<RoomState>("room");
       if (existing) return json({ error: "Room already exists" }, 409);
-      const room: RoomState = {
-        fen: new Chess().fen(),
-        moves: [],
-        players: [{ playerId: body.playerId, color: "w" }],
-        status: "waiting",
-        updatedAt: Date.now()
-      };
+      const room: RoomState = { fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", moves: [], players: [{ playerId: body.playerId, color: "w" }], status: "waiting", updatedAt: Date.now() };
       await this.ctx.storage.put("room", room);
       await this.scheduleExpiry();
       return json({ color: "w" });
     }
-
     if (url.pathname === "/status") {
       const room = await this.ctx.storage.get<RoomState>("room");
-      if (!room) return json({ error: "Room not found" }, 404);
-      return json({ status: room.status, players: room.players.length, moves: room.moves.length });
+      return room ? json({ status: room.status, players: room.players.length, moves: room.moves.length }) : json({ error: "Room not found" }, 404);
     }
-
     if (url.pathname === "/join" && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
       const room = await this.ctx.storage.get<RoomState>("room");
       if (!room) return json({ error: "Room not found" }, 404);
       const playerId = url.searchParams.get("playerId");
-      if (!playerId) return json({ error: "playerId required" }, 400);
-      let player = room.players.find((entry) => entry.playerId === playerId);
+      if (!playerId) return json({ error: "Player identity required" }, 400);
+      let player = room.players.find(entry => entry.playerId === playerId);
       if (!player) {
-        if (room.players.length >= 2) return json({ error: "Room is full" }, 409);
+        if (room.players.length >= 2 || room.status !== "waiting") return json({ error: "Room is full" }, 409);
         player = { playerId, color: "b" };
         room.players.push(player);
         room.status = "playing";
@@ -142,123 +165,78 @@ export class ChessRoom {
         await this.ctx.storage.put("room", room);
       }
       const pair = new WebSocketPair();
-      const client = pair[0];
-      const server = pair[1];
-      this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({ playerId, color: player.color });
-      server.send(JSON.stringify({ type: "state", ...room, you: player.color }));
+      this.ctx.acceptWebSocket(pair[1]);
+      pair[1].serializeAttachment({ playerId, color: player.color });
+      pair[1].send(JSON.stringify({ type: "state", ...room, you: player.color }));
       this.broadcast({ type: "player-count", count: room.players.length });
       await this.scheduleExpiry();
-      return new Response(null, { status: 101, webSocket: client });
+      return new Response(null, { status: 101, webSocket: pair[0] });
     }
     return json({ error: "Not found" }, 404);
   }
-
   async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const attachment = socket.deserializeAttachment() as RoomPlayer | null;
     if (!attachment) return;
     let message: ClientMessage;
-    try {
-      message = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw)) as ClientMessage;
-    } catch {
-      socket.send(JSON.stringify({ type: "error", message: "Invalid message" }));
-      return;
-    }
-
+    try { message = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw)) as ClientMessage; }
+    catch { socket.send(JSON.stringify({ type: "error", message: "Invalid message" })); return; }
+    if (!message || typeof message !== "object" || typeof message.type !== "string") return;
+    if (typeof raw === "string" && raw.length > 2048) { socket.close(1009, "Message too large"); return; }
     const room = await this.ctx.storage.get<RoomState>("room");
     if (!room) return;
-    if (!message || typeof message !== "object" || typeof message.type !== "string") {
-      socket.send(JSON.stringify({ type: "error", message: "Invalid message" }));
-      return;
-    }
-    if (room.status === "finished" && message.type !== "rematch") return;
-    const player = room.players.find((entry) => entry.playerId === attachment.playerId);
+    const player = room.players.find(entry => entry.playerId === attachment.playerId);
     if (!player) return;
-
+    if (room.status === "finished" && message.type !== "rematch") return;
     if (message.type === "move") {
-      const game = new Chess(room.fen);
-      if (game.turn() !== player.color) {
-        socket.send(JSON.stringify({ type: "error", message: "Not your turn" }));
-        return;
+      if (room.status !== "playing") return;
+      const game = new (await import("chess.js")).Chess(room.fen);
+      if (game.turn() !== player.color || !/^[a-h][1-8]$/.test(message.from) || !/^[a-h][1-8]$/.test(message.to)) {
+        socket.send(JSON.stringify({ type: "error", message: "Invalid turn or square" })); return;
       }
       try {
-        const move = game.move({
-          from: message.from,
-          to: message.to,
-          promotion: message.promotion || "q"
-        });
-        room.fen = game.fen();
-        room.moves.push(move.san);
+        const move = game.move({ from: message.from, to: message.to, promotion: message.promotion || "q" });
+        room.fen = game.fen(); room.moves.push(move.san);
         if (game.isGameOver()) {
           room.status = "finished";
-          room.result = game.isCheckmate()
-            ? (game.turn() === "w" ? "black-wins" : "white-wins")
-            : "draw";
+          room.result = game.isCheckmate() ? (game.turn() === "w" ? "black-wins" : "white-wins") : "draw";
         }
         room.drawOfferBy = undefined;
-      } catch {
-        socket.send(JSON.stringify({ type: "error", message: "Illegal move" }));
-        return;
-      }
+      } catch { socket.send(JSON.stringify({ type: "error", message: "Illegal move" })); return; }
     } else if (message.type === "resign") {
-      room.status = "finished";
-      room.result = player.color === "w" ? "black-wins" : "white-wins";
+      if (room.status !== "playing") return;
+      room.status = "finished"; room.result = player.color === "w" ? "black-wins" : "white-wins";
     } else if (message.type === "draw-offer") {
+      if (room.status !== "playing") return;
       room.drawOfferBy = player.playerId;
     } else if (message.type === "draw-accept") {
-      if (!room.drawOfferBy || room.drawOfferBy === player.playerId) {
-        socket.send(JSON.stringify({ type: "error", message: "No opponent draw offer" }));
-        return;
+      if (room.status !== "playing" || !room.drawOfferBy || room.drawOfferBy === player.playerId) {
+        socket.send(JSON.stringify({ type: "error", message: "No opponent draw offer" })); return;
       }
-      room.status = "finished";
-      room.result = "draw";
+      room.status = "finished"; room.result = "draw";
     } else if (message.type === "rematch") {
       room.rematchVotes ??= [];
       if (!room.rematchVotes.includes(player.playerId)) room.rematchVotes.push(player.playerId);
       if (room.players.length === 2 && room.rematchVotes.length === 2) {
-        room.fen = new Chess().fen();
-        room.moves = [];
-        room.status = "playing";
-        room.result = undefined;
-        room.drawOfferBy = undefined;
-        room.rematchVotes = [];
+        const { Chess } = await import("chess.js");
+        room.fen = new Chess().fen(); room.moves = []; room.status = "playing";
+        room.result = undefined; room.drawOfferBy = undefined; room.rematchVotes = [];
       }
-    } else {
-      socket.send(JSON.stringify({ type: "error", message: "Unsupported action" }));
-      return;
-    }
-
+    } else { socket.send(JSON.stringify({ type: "error", message: "Unsupported action" })); return; }
     room.updatedAt = Date.now();
     await this.ctx.storage.put("room", room);
     await this.scheduleExpiry();
     this.broadcast({ type: "state", ...room });
   }
-
-  webSocketClose(_socket: WebSocket): void {
-    this.broadcast({ type: "player-disconnected" });
-  }
-
-  webSocketError(_socket: WebSocket): void {
-    this.broadcast({ type: "player-disconnected" });
-  }
-
+  webSocketClose(): void { this.broadcast({ type: "player-disconnected" }); }
+  webSocketError(): void { this.broadcast({ type: "player-disconnected" }); }
   async alarm(): Promise<void> {
     const room = await this.ctx.storage.get<RoomState>("room");
-    if (room && Date.now() - room.updatedAt >= 24 * 60 * 60 * 1000) {
-      await this.ctx.storage.deleteAll();
-    } else if (room) {
-      await this.scheduleExpiry();
-    }
+    if (room && Date.now() - room.updatedAt >= 86400000) await this.ctx.storage.deleteAll();
+    else if (room) await this.scheduleExpiry();
   }
-
   private broadcast(message: unknown): void {
     const payload = JSON.stringify(message);
-    for (const socket of this.ctx.getWebSockets()) {
-      try { socket.send(payload); } catch { /* disconnected socket */ }
-    }
+    for (const socket of this.ctx.getWebSockets()) { try { socket.send(payload); } catch { /* closed */ } }
   }
-
-  private async scheduleExpiry(): Promise<void> {
-    await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
-  }
+  private async scheduleExpiry(): Promise<void> { await this.ctx.storage.setAlarm(Date.now() + 86400000); }
 }
