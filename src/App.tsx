@@ -85,6 +85,18 @@ export default function App() {
 
   const board = useMemo(() => game.board(), [game]);
   const legalTargets = useMemo(() => new Set<Square>(selected ? game.moves({ square: selected, verbose: true }).map(move => move.to) : []), [game, selected]);
+  const lastMove = useMemo(() => {
+    const history = game.history({ verbose: true });
+    return history.length ? history[history.length - 1] : null;
+  }, [game]);
+  const movePairs = useMemo(() => {
+    const history = game.history();
+    return Array.from({ length: Math.ceil(history.length / 2) }, (_, index) => ({
+      number: index + 1,
+      white: history[index * 2],
+      black: history[index * 2 + 1] || ""
+    }));
+  }, [game]);
   const turnLabel = game.turn() === "w" ? "الأبيض" : "الأسود";
   const status = onlineResult || (resigned
     ? "انتهت المباراة بالاستسلام"
@@ -592,6 +604,7 @@ export default function App() {
   useEffect(() => () => { stopVoice(); socketRef.current?.close(); }, []);
 
   function resetGame() {
+    setHintMove(null);
     if (mode === "online" && socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify({ type: "rematch" }));
       return;
@@ -608,6 +621,7 @@ export default function App() {
   }
 
   function playSquare(square: Square) {
+    if (hintMove) setHintMove(null);
     if (game.isGameOver() || resigned || onlineResult || engineThinking) return;
     if (mode === "computer" && game.turn() === "b") return;
     if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
@@ -635,6 +649,15 @@ export default function App() {
     const piece = game.get(square);
     if (piece && piece.color === game.turn()) setSelected(square);
     else setSelected(null);
+  }
+
+  async function copyPgn() {
+    try {
+      await navigator.clipboard.writeText(game.pgn());
+      setNotice("تم نسخ سجل المباراة بصيغة PGN");
+    } catch {
+      setEngineError("تعذر النسخ؛ تحقق من إذن الحافظة في المتصفح.");
+    }
   }
 
   function requestTrainingHint() {
@@ -725,7 +748,7 @@ export default function App() {
               const isDark = (rowIndex + colIndex) % 2 === 1;
               return <button key={square} type="button" role="gridcell"
                 aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
-                className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""} ${hintMove?.from === square ? "hint-from" : ""} ${hintMove?.to === square ? "hint-to" : ""}`}
+                className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""} ${hintMove?.from === square ? "hint-from" : ""} ${hintMove?.to === square ? "hint-to" : ""} ${lastMove?.from === square ? "last-from" : ""} ${lastMove?.to === square ? "last-to" : ""}`}
                 onClick={() => playSquare(square)}>
                 {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
                 {legalTargets.has(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
@@ -735,6 +758,14 @@ export default function App() {
             }))}
           </div>
           <div className="board-footer"><span>♙ الأبيض</span><span>♟ الأسود</span></div>
+          <section className="move-history" aria-label="سجل النقلات">
+            <div className="move-history-heading"><b>سجل المباراة</b><button type="button" onClick={copyPgn} disabled={!movePairs.length}>نسخ PGN</button></div>
+            {movePairs.length ? <div className="move-history-list">
+              {movePairs.slice(-12).map(move => <div className="move-pair" key={move.number}>
+                <span className="move-number">{move.number}.</span><span>{move.white}</span><span>{move.black || "…"}</span>
+              </div>)}
+            </div> : <div className="move-history-empty">ستظهر النقلات هنا بعد بدء المباراة.</div>}
+          </section>
           <div className="board-tools">
             <button type="button" className="sound-toggle" aria-pressed={soundEnabled} onClick={() => { unlockChessAudio(); setSoundEnabled(value => !value); }}>
               {soundEnabled ? "🔊 أصوات القطع مفعّلة" : "🔇 الأصوات متوقفة"}
