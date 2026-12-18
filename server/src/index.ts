@@ -353,7 +353,8 @@ export class ChessRoom {
       if (!signal || typeof signal !== "object" || !["offer", "answer", "candidate"].includes(signal.type)) return;
       if (signal.type !== "candidate" && (typeof signal.sdp !== "string" || signal.sdp.length === 0 || signal.sdp.length > 16000)) return;
       if (signal.type === "candidate") {
-        if (typeof signal.candidate !== "string" || signal.candidate.length === 0 || signal.candidate.length > 4000) return;
+        // An empty ICE candidate is the valid end-of-candidates marker.
+        if (typeof signal.candidate !== "string" || signal.candidate.length > 4000) return;
         if (signal.sdpMid !== undefined && signal.sdpMid !== null && (typeof signal.sdpMid !== "string" || signal.sdpMid.length > 256)) return;
         if (signal.sdpMLineIndex !== undefined && signal.sdpMLineIndex !== null && (!Number.isInteger(signal.sdpMLineIndex) || signal.sdpMLineIndex < 0 || signal.sdpMLineIndex > 255)) return;
       }
@@ -423,7 +424,11 @@ export class ChessRoom {
   }
   webSocketClose(): void { this.broadcast({ type: "player-disconnected" }); }
   webSocketError(): void { this.broadcast({ type: "player-disconnected" }); }
-  async alarm(): Promise<void> {
+  alarm(): Promise<void> {
+    return this.serialized(() => this.handleAlarm());
+  }
+
+  private async handleAlarm(): Promise<void> {
     const room = await this.ctx.storage.get<RoomState>("room");
     if (room?.status === "finished" && !room.ratingApplied && this.env.DB) {
       try {
