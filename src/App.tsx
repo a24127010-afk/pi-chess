@@ -228,6 +228,11 @@ export default function App() {
       if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
       setPiUser(data.user);
       setSessionToken(data.sessionToken);
+      const profileResponse = await fetch(apiBase + "/api/profile", { headers: { Authorization: "Bearer " + data.sessionToken } });
+      if (profileResponse.ok) {
+        const profileData = await profileResponse.json() as { profile: PlayerProfile };
+        setPlayerProfile(profileData.profile);
+      }
       setNotice("تم التحقق من حساب Pi بنجاح");
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "فشل تسجيل الدخول عبر Pi");
