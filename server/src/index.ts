@@ -23,6 +23,8 @@ interface RoomState {
 type Session = { uid: string; username: string; exp: number };
 type ClientMessage =
   | { type: "move"; from: string; to: string; promotion?: "q" | "r" | "b" | "n" }
+  | { type: "chat"; text: string }
+  | { type: "rtc-signal"; signal: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null } }
   | { type: "resign" } | { type: "draw-offer" } | { type: "draw-accept" } | { type: "rematch" };
 
 const json = (data: unknown, status = 200, headers?: HeadersInit) => {
@@ -286,7 +288,7 @@ export class ChessRoom {
     const attachment = socket.deserializeAttachment() as RoomPlayer | null;
     if (!attachment) return;
     const rawText = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-    if (rawText.length > 2048) { socket.close(1009, "Message too large"); return; }
+    if (rawText.length > 20000) { socket.close(1009, "Message too large"); return; }
     let message: ClientMessage;
     try { message = JSON.parse(rawText) as ClientMessage; }
     catch { socket.send(JSON.stringify({ type: "error", message: "Invalid message" })); return; }
@@ -295,6 +297,20 @@ export class ChessRoom {
     if (!room) return;
     const player = room.players.find(entry => entry.playerId === attachment.playerId);
     if (!player) return;
+    if (message.type === "chat") {
+      const text = typeof message.text === "string" ? message.text.trim() : "";
+      if (!text || text.length > 500) { socket.send(JSON.stringify({ type: "error", message: "رسالة الدردشة يجب أن تكون بين حرف واحد و500 حرف." })); return; }
+      this.broadcastExcept(socket, { type: "chat", username: player.username, text, sentAt: Date.now() });
+      return;
+    }
+    if (message.type === "rtc-signal") {
+      const signal = message.signal;
+      if (!signal || !["offer", "answer", "candidate"].includes(signal.type)) return;
+      if (signal.type !== "candidate" && (typeof signal.sdp !== "string" || signal.sdp.length > 16000)) return;
+      if (signal.type === "candidate" && (typeof signal.candidate !== "string" || signal.candidate.length > 4000)) return;
+      this.broadcastExcept(socket, { type: "rtc-signal", signal });
+      return;
+    }
     if (room.status === "finished" && message.type !== "rematch") return;
     if (message.type === "move") {
       if (room.status !== "playing") return;
@@ -402,6 +418,13 @@ export class ChessRoom {
   private broadcast(message: unknown): void {
     const payload = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) { try { socket.send(payload); } catch { /* closed */ } }
+  }
+  private broadcastExcept(excluded: WebSocket, message: unknown): void {
+    const payload = JSON.stringify(message);
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket === excluded) continue;
+      try { socket.send(payload); } catch { /* closed */ }
+    }
   }
   private async scheduleExpiry(): Promise<void> { await this.ctx.storage.setAlarm(Date.now() + 86400000); }
 }
