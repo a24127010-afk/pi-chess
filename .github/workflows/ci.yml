@@ -29,4 +29,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: python -c "import sqlite3, pathlib; db=sqlite3.connect(':memory:'); db.executescript(pathlib.Path('migrations/0001_global_platform.sql').read_text()); print('D1 migration SQL valid')"
       - run: npm run typecheck
