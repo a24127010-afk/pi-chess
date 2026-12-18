@@ -622,6 +622,22 @@ export default function App() {
     setEngineThinking(false);
   }
 
+  function switchMode(nextMode: Mode) {
+    disconnectOnline();
+    setMode(nextMode);
+    setGame(new Chess());
+    setSelected(null);
+    setHintMove(null);
+    setPromotionPending(null);
+    setResigned(false);
+    setOnlineResult("");
+    setNotice(nextMode === "computer" ? "مباراة جديدة ضد الكمبيوتر" : nextMode === "local" ? "مباراة محلية جديدة" : "اختر غرفة أو ابدأ المطابقة العالمية");
+    setEngineError("");
+    requestedFenRef.current = "";
+    busyRef.current = false;
+    setEngineThinking(false);
+  }
+
   function completeMove(to: Square, promotion: "q" | "r" | "b" | "n" = "q") {
     if (!selected) return;
     const from = selected;
@@ -813,13 +829,13 @@ export default function App() {
         <aside className="side-panel">
           <div className="panel-card">
             <div className="panel-title">طريقة اللعب</div>
-            <button className={`mode-option ${mode === "computer" ? "active" : ""}`} onClick={() => { disconnectOnline(); setMode("computer"); resetGame(); }}>
+            <button className={`mode-option ${mode === "computer" ? "active" : ""}`} onClick={() => switchMode("computer")}>
               <span className="mode-icon"><Cpu size={20} /></span><span><b>ضد الكمبيوتر</b><small>محرك Stockfish 19 Lite</small></span>
             </button>
-            <button className={`mode-option ${mode === "local" ? "active" : ""}`} onClick={() => { disconnectOnline(); setMode("local"); resetGame(); }}>
+            <button className={`mode-option ${mode === "local" ? "active" : ""}`} onClick={() => switchMode("local")}>
               <span className="mode-icon"><Users size={20} /></span><span><b>لاعبان محلياً</b><small>تناوب على نفس الجهاز</small></span>
             </button>
-            <button className={`mode-option ${mode === "online" ? "active" : ""}`} onClick={() => { setMode("online"); resetGame(); }}>
+            <button className={`mode-option ${mode === "online" ? "active" : ""}`} onClick={() => switchMode("online")}>
               <span className="mode-icon"><Wifi size={20} /></span><span><b>عبر الإنترنت</b><small>إنشاء غرفة أو الانضمام برمز</small></span>
             </button>
             {mode === "computer" && <div className="difficulty training-panel">
