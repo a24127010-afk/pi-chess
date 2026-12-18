@@ -334,7 +334,7 @@ export class ChessRoom {
     const attachment = socket.deserializeAttachment() as RoomPlayer | null;
     if (!attachment) return;
     const rawText = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-    if (rawText.length > 20000) { socket.close(1009, "Message too large"); return; }
+    if (new TextEncoder().encode(rawText).byteLength > 20000) { socket.close(1009, "Message too large"); return; }
     let message: ClientMessage;
     try { message = JSON.parse(rawText) as ClientMessage; }
     catch { socket.send(JSON.stringify({ type: "error", message: "Invalid message" })); return; }
