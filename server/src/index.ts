@@ -104,7 +104,7 @@ export default {
       if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Request too large" }, 413, headers);
       let body: { accessToken?: string };
       try { body = JSON.parse(rawBody) as { accessToken?: string }; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
-      if (typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
+      if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
         return json({ error: "Pi access token required" }, 400, headers);
       }
       const piResponse = await fetch("https://api.minepi.com/v2/me", {
@@ -113,8 +113,10 @@ export default {
       }).catch(() => null);
       if (!piResponse) return json({ error: "Pi verification service unavailable" }, 502, headers);
       if (!piResponse.ok) return json({ error: "Pi authentication failed" }, 401, headers);
-      const verified = await piResponse.json() as { user?: { uid?: string; username?: string } };
-      if (!verified.user?.uid || !verified.user.username) return json({ error: "Invalid Pi identity response" }, 502, headers);
+      let verified: { user?: { uid?: string; username?: string } };
+      try { verified = await piResponse.json() as typeof verified; }
+      catch { return json({ error: "Invalid Pi identity response" }, 502, headers); }
+      if (!verified || typeof verified !== "object" || !verified.user || typeof verified.user.uid !== "string" || !verified.user.uid || typeof verified.user.username !== "string" || !verified.user.username) return json({ error: "Invalid Pi identity response" }, 502, headers);
       if (env.DB) {
         await env.DB.prepare(`INSERT INTO players (uid, username) VALUES (?, ?)
           ON CONFLICT(uid) DO UPDATE SET username = excluded.username, updated_at = CURRENT_TIMESTAMP`)
@@ -162,14 +164,21 @@ export default {
       if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
       if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
       let body: { name?: string; maxPlayers?: number; startsAt?: string | null };
-      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > 4096) return json({ error: "Request too large" }, 413, headers);
+      let rawBody: string;
+      try { rawBody = await request.text(); } catch { return json({ error: "Invalid request body" }, 400, headers); }
+      if (new TextEncoder().encode(rawBody).byteLength > 4096) return json({ error: "Request too large" }, 413, headers);
+      try { body = JSON.parse(rawBody) as typeof body; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request body" }, 400, headers);
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const maxPlayers = Number(body.maxPlayers ?? 32);
       if (name.length < 3 || name.length > 60 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 256) {
         return json({ error: "Tournament name or capacity is invalid" }, 400, headers);
       }
       const id = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
-      const startsAt = body.startsAt && !Number.isNaN(Date.parse(body.startsAt)) ? new Date(body.startsAt).toISOString() : null;
+      if (body.startsAt !== undefined && body.startsAt !== null && (typeof body.startsAt !== "string" || !Number.isFinite(Date.parse(body.startsAt)))) return json({ error: "Invalid tournament start date" }, 400, headers);
+      const startsAt = body.startsAt ? new Date(body.startsAt).toISOString() : null;
       await env.DB.prepare("INSERT INTO tournaments (id, name, max_players, starts_at, created_by) VALUES (?, ?, ?, ?, ?)")
         .bind(id, name, maxPlayers, startsAt, session.uid).run();
       return json({ id, name, maxPlayers, status: "open" }, 201, headers);
