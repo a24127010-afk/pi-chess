@@ -383,3 +383,110 @@ export class ChessRoom {
   }
   private async scheduleExpiry(): Promise<void> { await this.ctx.storage.setAlarm(Date.now() + 86400000); }
 }
+
+interface QueueEntry { uid: string; username: string; rating: number; queuedAt: number }
+interface MatchInfo { roomId: string; color: "w" | "b"; expiresAt: number }
+interface QueueState { players: QueueEntry[]; matches: Record<string, MatchInfo> }
+
+export class MatchmakingHub {
+  private lock: Promise<void> = Promise.resolve();
+  constructor(private ctx: DurableObjectState, private env: Env) {}
+
+  private async serialized<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.lock;
+    let release!: () => void;
+    this.lock = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    try { return await operation(); } finally { release(); }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/join") {
+      const body = await request.json() as { uid?: string; username?: string; rating?: number };
+      if (!body.uid || !body.username || !Number.isFinite(body.rating)) return json({ error: "Invalid matchmaking profile" }, 400);
+      return this.serialized(() => this.join({
+        uid: body.uid!, username: body.username!, rating: Math.max(100, Math.min(4000, Math.round(body.rating!))), queuedAt: Date.now()
+      }));
+    }
+    if (request.method === "GET" && url.pathname === "/status") {
+      return this.serialized(async () => {
+        const uid = url.searchParams.get("uid") || "";
+        const state = await this.getState();
+        const match = state.matches[uid];
+        if (match && match.expiresAt > Date.now()) return json({ status: "matched", roomId: match.roomId, color: match.color });
+        if (state.players.some(player => player.uid === uid)) return json({ status: "waiting" });
+        return json({ status: "idle" });
+      });
+    }
+    if (request.method === "POST" && url.pathname === "/leave") {
+      return this.serialized(async () => {
+        const uid = url.searchParams.get("uid") || "";
+        const state = await this.getState();
+        state.players = state.players.filter(player => player.uid !== uid);
+        await this.ctx.storage.put("queue", state);
+        return json({ status: "left" });
+      });
+    }
+    return json({ error: "Not found" }, 404);
+  }
+
+  private async getState(): Promise<QueueState> {
+    return await this.ctx.storage.get<QueueState>("queue") || { players: [], matches: {} };
+  }
+
+  private async join(player: QueueEntry): Promise<Response> {
+    const state = await this.getState();
+    const existingMatch = state.matches[player.uid];
+    if (existingMatch && existingMatch.expiresAt > Date.now()) {
+      return json({ status: "matched", roomId: existingMatch.roomId, color: existingMatch.color });
+    }
+    if (state.players.some(entry => entry.uid === player.uid)) return json({ status: "waiting" });
+
+    const now = Date.now();
+    const opponent = state.players
+      .filter(entry => entry.uid !== player.uid)
+      .filter(entry => Math.abs(entry.rating - player.rating) <= Math.min(800, 150 + Math.floor((now - entry.queuedAt) / 15000) * 100))
+      .sort((a, b) => Math.abs(a.rating - player.rating) - Math.abs(b.rating - player.rating) || a.queuedAt - b.queuedAt)[0];
+
+    if (!opponent) {
+      state.players.push(player);
+      await this.ctx.storage.put("queue", state);
+      await this.ctx.storage.setAlarm(now + 90000);
+      return json({ status: "waiting" });
+    }
+
+    const roomId = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+    const room = this.env.CHESS_ROOMS.get(this.env.CHESS_ROOMS.idFromName(roomId));
+    const created = await room.fetch("https://room.internal/create", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ players: [
+        { playerId: opponent.uid, username: opponent.username, color: "w" },
+        { playerId: player.uid, username: player.username, color: "b" }
+      ] })
+    });
+    if (!created.ok) return json({ error: "Could not create matched game" }, 500);
+
+    state.players = state.players.filter(entry => entry.uid !== opponent.uid);
+    const expiresAt = now + 3600000;
+    state.matches[opponent.uid] = { roomId, color: "w", expiresAt };
+    state.matches[player.uid] = { roomId, color: "b", expiresAt };
+    await this.ctx.storage.put("queue", state);
+    await this.ctx.storage.setAlarm(expiresAt);
+    return json({ status: "matched", roomId, color: "b" });
+  }
+
+  async alarm(): Promise<void> {
+    await this.serialized(async () => {
+      const state = await this.getState();
+      const now = Date.now();
+      state.players = state.players.filter(player => now - player.queuedAt < 300000);
+      for (const [uid, match] of Object.entries(state.matches)) {
+        if (match.expiresAt <= now) delete state.matches[uid];
+      }
+      await this.ctx.storage.put("queue", state);
+      if (state.players.length || Object.keys(state.matches).length) await this.ctx.storage.setAlarm(now + 60000);
+    });
+  }
+}
