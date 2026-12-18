@@ -91,13 +91,31 @@ function withCors(response: Response, headers: Headers): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = corsHeaders(request, env);
+    const url = new URL(request.url);
+
+    // Public, non-sensitive health endpoint for deployment verification.
+    // It intentionally runs before app security configuration checks so an
+    // operator can diagnose missing secrets/origin settings safely.
+    if (request.method === "GET" && (url.pathname === "/health" || url.pathname === "/")) {
+      return json({
+        service: "pi-chess-world-api",
+        status: "online",
+        checks: {
+          databaseBinding: Boolean(env.DB),
+          chessRoomsBinding: Boolean(env.CHESS_ROOMS),
+          matchmakingBinding: Boolean(env.MATCHMAKING),
+          allowedOriginConfigured: Boolean(env.ALLOWED_ORIGIN),
+          sessionSecretConfigured: Boolean(env.SESSION_SECRET && env.SESSION_SECRET.length >= 32)
+        }
+      }, 200, headers);
+    }
+
     const origin = request.headers.get("Origin");
     if (!env.ALLOWED_ORIGIN) return json({ error: "ALLOWED_ORIGIN is not configured" }, 503, headers);
     if (origin && origin !== env.ALLOWED_ORIGIN) return json({ error: "Origin not allowed" }, 403, headers);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return json({ error: "Server session secret is not configured" }, 503, headers);
 
-    const url = new URL(request.url);
     if (request.method === "POST" && url.pathname === "/api/auth/pi") {
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
       if (declaredLength > 8192) return json({ error: "Request too large" }, 413, headers);
