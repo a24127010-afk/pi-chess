@@ -480,7 +480,10 @@ export default function App() {
             pendingHintRef.current = false;
             const hint = parseEngineHint(pendingHintInfoRef.current, line);
             pendingHintInfoRef.current = [];
-            if (active && hint) setNotice(describeEngineHint(hint, gameRef.current.fen()) + " — قارن الخط المقترح بخطتك.");
+            if (active && hint) {
+              setHintMove({ from: hint.bestMove.slice(0, 2) as Square, to: hint.bestMove.slice(2, 4) as Square });
+              setNotice(describeEngineHint(hint, gameRef.current.fen()) + " — المربّع الذهبي هو مصدر النقلة، والأخضر وجهتها.");
+            }
             else if (active) setNotice("لم يعثر المحرك على نقلة مقترحة في هذا الوضع.");
             return;
           }
@@ -641,6 +644,7 @@ export default function App() {
     }
     pendingHintRef.current = true;
     pendingHintInfoRef.current = [];
+    setHintMove(null);
     busyRef.current = true;
     setEngineThinking(true);
     workerRef.current.postMessage("setoption name Skill Level value 20");
