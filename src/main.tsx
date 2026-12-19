@@ -4,7 +4,12 @@ import App from "./App";
 import { initializePiSdk } from "./pi-sdk";
 import "./styles.css";
 
-// Initialize the Pi SDK as the app loads, before the user taps Sign In.\nvoid initializePiSdk().catch((error) => {\n  console.warn("Pi SDK initialization is not ready yet", error);\n});\n\nif ("serviceWorker" in navigator && import.meta.env.PROD) {
+// Initialize the Pi SDK as the app loads, before the user taps Sign In.
+void initializePiSdk().catch((error) => {
+  console.warn("Pi SDK initialization is not ready yet", error);
+});
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     void navigator.serviceWorker.register("/sw.js").catch((error) => {
       console.warn("Pi Chess offline cache could not be registered", error);
