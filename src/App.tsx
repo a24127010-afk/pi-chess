@@ -513,7 +513,7 @@ export default function App() {
     setAuthBusy(true);
     setEngineError("");
     try {
-      beginPiSignIn();
+      await beginPiSignIn();
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر بدء Pi Sign-In.");
       setAuthBusy(false);
