@@ -775,6 +775,13 @@ export default function App() {
         <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
         <p>منصة شطرنج عالمية بهوية Pi، ومباريات مباشرة بين اللاعبين حول العالم.</p>
+        <div className="hero-auth">
+          {piUser
+            ? <div className="pi-account"><ShieldCheck size={17} /><span>تم تسجيل الدخول بحساب @{piUser.username}</span></div>
+            : <button type="button" className="pi-login hero-pi-login" onClick={loginPi} disabled={authBusy}>
+                <LogIn size={18} />{authBusy ? "جارٍ فتح تسجيل الدخول…" : "سجّل الدخول باستخدام Pi"}
+              </button>}
+        </div>
         <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
       </section>
       <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
