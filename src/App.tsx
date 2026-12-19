@@ -178,7 +178,7 @@ export default function App() {
       ]);
       if (leadersResponse.status === 503 || tournamentsResponse.status === 503) {
         setGlobalReady(false);
-        setGlobalError("قاعدة البيانات العالمية لم تُربط بعد على Cloudflare D1.");
+        setGlobalError("تعذر تحميل بيانات الساحة العالمية من خادم Railway.");
         return;
       }
       if (!leadersResponse.ok || !tournamentsResponse.ok) throw new Error("تعذر تحميل بيانات الساحة العالمية");
@@ -382,7 +382,7 @@ export default function App() {
 
   function connectOnline(room: string, token: string) {
     if (!apiBase) {
-      setEngineError("لم يتم ضبط VITE_CHESS_API_URL لخادم المباريات. انشر Worker ثم أضف عنوانه إلى إعدادات البناء.");
+      setEngineError("لم يتم ضبط عنوان خادم المباريات على Railway في إعدادات البناء.");
       return;
     }
     disconnectOnline();
@@ -507,7 +507,7 @@ export default function App() {
       return;
     }
     if (!apiBase) {
-      setEngineError("خادم اللعب غير مضبوط بعد. يلزم نشر Cloudflare Worker وإضافة VITE_CHESS_API_URL.");
+      setEngineError("خادم اللعب غير مضبوط بعد. تحقق من إعدادات API على Railway.");
       return;
     }
     try {
