@@ -187,3 +187,6 @@ footer span { color: #f5a623; padding: 0 5px; }
 .opening-actions button:disabled{opacity:.35;cursor:not-allowed}
 .opening-complete{margin:9px 0 0;padding:8px;border-radius:8px;color:#9be7c4;background:#163b2b;font-size:10px;line-height:1.7}
 .opening-goal{margin:9px 0 0;color:#8fa0b8;font-size:10px;line-height:1.7}
+
+.hero-auth { display: flex; justify-content: center; margin: 18px 0 12px; }
+.hero-pi-login { min-height: 46px; padding: 12px 22px; font-size: 15px; box-shadow: 0 0 0 3px #f5b13c18; }
