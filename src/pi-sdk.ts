@@ -63,7 +63,8 @@ const PI_OAUTH_STATE_KEY = "pi-chess-oauth-state-v1";
 export const PI_OAUTH_CLIENT_ID = import.meta.env.VITE_PI_OAUTH_CLIENT_ID || "";
 export const PI_OAUTH_REDIRECT_URI = "https://pi-chess-production.up.railway.app/signin/callback";
 
-export function beginPiSignIn(): void {
+export async function beginPiSignIn(): Promise<void> {
+  await initializePiSdk();
   if (!PI_OAUTH_CLIENT_ID) throw new Error("معرّف Pi Sign-In غير مضبوط في إعدادات التطبيق.");
   const pi = window.Pi;
   if (!pi?.signIn) throw new Error("إصدار Pi SDK الحالي لا يدعم Pi.signIn. حدّث Pi Browser ثم أعد المحاولة.");
