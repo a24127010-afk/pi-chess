@@ -133,26 +133,30 @@ export default {
       if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
         return json({ error: "Pi access token required" }, 400, headers);
       }
-      // Pi's documented server-side identity check is GET /v2/me with the
-      // Pioneer access token. Never trust uid/username returned by the browser SDK.
-      const piResponse = await fetch("https://api.minepi.com/v2/me", {
-        method: "GET",
-        headers: { Authorization: "Bearer " + body.accessToken, Accept: "application/json" },
+      // Exchange the Pi SDK access token with App Studio. The browser's uid and
+      // username are deliberately ignored; only App Studio's verified identity is trusted.
+      const appStudioResponse = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ accessToken: body.accessToken }),
         signal: AbortSignal.timeout(10000)
       }).catch(() => null);
-      if (!piResponse) return json({ error: "تعذر الوصول إلى خادم التحقق في Pi. حاول مجدداً." }, 502, headers);
-      if (piResponse.status === 401 || piResponse.status === 403) {
-        return json({ error: "رفضت Pi رمز الدخول. افتح Pi Browser ووافق على تسجيل الدخول من جديد." }, 401, headers);
+      if (!appStudioResponse) return json({ error: "تعذر الوصول إلى خدمة التحقق من App Studio. حاول مجدداً." }, 502, headers);
+      if (appStudioResponse.status === 400 || appStudioResponse.status === 401 || appStudioResponse.status === 403) {
+        return json({ error: "رفض App Studio رمز Pi. افتح التطبيق داخل Pi Browser ووافق على تسجيل الدخول من جديد." }, 401, headers);
       }
-      if (!piResponse.ok) return json({ error: "تعذر التحقق من حساب Pi حالياً (HTTP " + piResponse.status + ")." }, 502, headers);
-      let identity: { uid?: string; username?: string; user?: { uid?: string; username?: string } };
-      try { identity = await piResponse.json() as typeof identity; }
-      catch { return json({ error: "استجابة هوية غير صالحة من Pi." }, 502, headers); }
-      const verifiedUser = identity && typeof identity === "object" ? (identity.user ?? identity) : null;
-      if (!verifiedUser ||
+      if (!appStudioResponse.ok) {
+        return json({ error: "تعذر التحقق عبر App Studio حالياً (HTTP " + appStudioResponse.status + ")." }, 502, headers);
+      }
+      let appStudioData: { sessionToken?: string; user?: { uid?: string; username?: string } };
+      try { appStudioData = await appStudioResponse.json() as typeof appStudioData; }
+      catch { return json({ error: "استجابة هوية غير صالحة من App Studio." }, 502, headers); }
+      const verifiedUser = appStudioData && typeof appStudioData === "object" ? appStudioData.user : null;
+      if (typeof appStudioData?.sessionToken !== "string" || appStudioData.sessionToken.length === 0 ||
+          !verifiedUser ||
           typeof verifiedUser.uid !== "string" || verifiedUser.uid.trim().length === 0 || verifiedUser.uid.length > 256 ||
           typeof verifiedUser.username !== "string" || verifiedUser.username.trim().length === 0 || verifiedUser.username.length > 64) {
-        return json({ error: "لم تُرجع Pi هوية مستخدم مكتملة." }, 502, headers);
+        return json({ error: "لم يُرجع App Studio جلسة وهوية مستخدم صالحة." }, 502, headers);
       }
       const trustedUser = { uid: verifiedUser.uid.trim(), username: verifiedUser.username.trim() };
       if (env.DB) {
