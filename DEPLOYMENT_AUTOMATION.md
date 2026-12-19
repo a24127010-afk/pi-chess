@@ -1,45 +1,54 @@
-# PiChess deployment automation preparation
+# PiChess deployment preparation
 
-## Frontend — Vercel
+## Frontend — Railway or Vercel
 
-The repository root is the Vite frontend. Import this repository into Vercel with:
+The repository root is the React/Vite frontend.
+
+### Railway frontend service
+Import `a24127010-afk/pi-chess` from GitHub and configure the service:
+- Root directory: `/` (repository root)
+- Build command: `npm run build`
+- Start command: `npm run start`
+- Health check path: `/`
+- Add the public variable `VITE_CHESS_API_URL` with the currently deployed API origin: `https://pi-chess-world-api.a24127010.workers.dev`
+- Set `VITE_PI_SANDBOX` to the value appropriate for the Pi environment being tested.
+
+The root `railway.json` and `scripts/serve-dist.mjs` provide the build/start configuration and an HTTP static server that binds to Railway's injected `PORT` and supports SPA route fallback. The frontend build downloads the Stockfish engine via the existing `prebuild` script.
+
+### Vercel frontend service
 - Framework preset: Vite
 - Root directory: `/`
 - Build command: `npm run build`
 - Output directory: `dist`
 - Install command: `npm install`
 
-The root `vercel.json` records these build settings. After the one-time GitHub authorization and project import, Vercel can build and deploy pushes to the selected production branch automatically.
+The root `vercel.json` records these settings.
 
-Set `VITE_CHESS_API_URL` in Vercel to the public API origin. This value is a public frontend configuration value, not a secret. Keep `VITE_PI_SANDBOX` appropriate to the Pi environment being tested.
+## Backend — still on Cloudflare
 
-## Backend — migration required before Railway
+The existing `server/` is a Cloudflare Worker, not a Railway-ready Node service. It depends on Cloudflare Durable Objects for room state and matchmaking, and D1 for database access. The Railway configuration in this repository deploys **the frontend only**; it does not deploy or migrate the API.
 
-The existing `server/` is a Cloudflare Worker, not a Railway-ready Node service. It depends on Cloudflare Durable Objects (room state and matchmaking) and D1 (SQLite-compatible database). Do not point Railway at `server/` and assume it will run unchanged.
+Keep the current API origin configured in `VITE_CHESS_API_URL` until a separate Node/WebSocket/PostgreSQL migration is implemented and tested. Do not set Railway's root directory to `server/` or try to run the Worker unchanged.
 
-A Railway migration must first replace:
+A complete backend migration must replace:
 - Worker request/runtime entry point with a supported Node HTTP server.
-- Durable Object room coordination and matchmaking with a persistent, horizontally safe realtime service.
-- D1 data access and SQL dialect with a selected Railway database, with reviewed migrations and backup/restore plan.
+- Durable Object room coordination and matchmaking with persistent, concurrency-safe realtime services.
+- D1 data access and SQL dialect with PostgreSQL migrations and a reviewed backup/restore plan.
 
-Then configure Railway's service root/build/start commands and private environment variables in Railway's dashboard. Never commit secret values or copy them into client-side `VITE_*` variables.
+## Private configuration and security
 
-## Required private configuration
-
-- `SESSION_SECRET`: generate a new high-entropy value in the hosting provider's secret manager.
-- `ALLOWED_ORIGIN`: exact deployed frontend origin.
-- `PI_API_KEY`: only if server-side Pi payments are enabled; keep payments disabled until the migrated backend is verified.
-- Database connection string: only after the replacement database is provisioned and migrations are reviewed.
-
-These values cannot safely be inferred from source code or transferred from Cloudflare automatically without authorized access. Do not paste secrets into GitHub files, commits, issues, or chat.
+- `VITE_CHESS_API_URL` and `VITE_PI_SANDBOX` are public frontend build variables, not secrets.
+- `SESSION_SECRET` belongs only in the backend host's secret manager.
+- `ALLOWED_ORIGIN` must be the exact deployed frontend origin on the backend.
+- `PI_API_KEY` is server-only and must remain unset while Pi payments are disabled.
+- Never commit secrets or put them in any `VITE_*` variable.
 
 ## Safe rollout
 
-1. Keep the current Cloudflare deployment and database untouched.
-2. Import the frontend into Vercel and verify build, Pi sign-in, and browser routing.
-3. Implement and test the Railway backend migration separately.
-4. Back up and migrate data only after schema compatibility is confirmed.
-5. Test multiplayer, matchmaking, reconnects, ratings, and Pi authentication.
-6. Switch the app URL only after all checks pass. Keep rollback to Cloudflare available.
+1. Deploy the Railway frontend while leaving Cloudflare API, D1, Durable Objects, Pi Developer Portal registration, app wallet, and network unchanged.
+2. Confirm the Railway frontend health check and load the app.
+3. Verify Pi sign-in and API calls against the existing Cloudflare API. Configure the Cloudflare `ALLOWED_ORIGIN` only after the final Railway frontend domain is known.
+4. Implement and test the backend migration separately, including multiplayer, matchmaking, reconnects, ratings, and Pi authentication.
+5. Switch the API only after the migrated backend passes tests and data backup/restore has been verified.
 
-This preparation does not change the Pi Developer Portal registration, app wallet, or network.
+This is a frontend deployment preparation, not a claim that Railway or Pi production deployment has already completed.

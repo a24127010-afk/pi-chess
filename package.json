@@ -10,6 +10,7 @@
     "prebuild": "npm run prepare:engine",
     "prepare:engine": "node scripts/fetch-stockfish.mjs",
     "preview": "vite preview",
+    "start": "node scripts/serve-dist.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
