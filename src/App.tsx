@@ -810,6 +810,7 @@ export default function App() {
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <a href="#play">♟ اللعب</a>
+        <a href="#profile">👤 ملف اللاعب</a>
         <a href="#arena">🌐 الساحة العالمية</a>
         <a href="#leaderboard">🏆 التصنيف</a>
         <a href="#tournaments">♜ البطولات</a>
@@ -827,6 +828,33 @@ export default function App() {
               </button>}
         </div>
         <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
+      </section>
+      <section className="player-profile" id="profile" aria-label="ملف اللاعب">
+        <div className="profile-heading">
+          <div><div className="eyebrow">YOUR CHESS IDENTITY</div><h2>ملف اللاعب</h2><p>إحصائياتك وتقدمك في عالم Pi Chess.</p></div>
+          {piUser && <span className="profile-online"><ShieldCheck size={14} /> حساب Pi موثّق في هذه الجلسة</span>}
+        </div>
+        {piUser ? (
+          <div className="profile-content">
+            <div className="profile-identity">
+              <div className="profile-avatar" aria-hidden="true">{piUser.username.slice(0,1).toUpperCase()}</div>
+              <div><b>@{piUser.username}</b><small>لاعب Pi Chess</small><span className="profile-tier">{(playerProfile?.rating ?? 1200) >= 2000 ? "خبير" : (playerProfile?.rating ?? 1200) >= 1600 ? "متقدم" : (playerProfile?.rating ?? 1200) >= 1200 ? "متوسط" : "مبتدئ"}</span></div>
+            </div>
+            <div className="profile-stats">
+              <div><strong>{playerProfile?.rating ?? "—"}</strong><small>التقييم ELO</small></div>
+              <div><strong>{playerProfile?.games_played ?? 0}</strong><small>المباريات</small></div>
+              <div><strong>{playerProfile?.wins ?? 0}</strong><small>الانتصارات</small></div>
+              <div><strong>{playerProfile && playerProfile.games_played > 0 ? Math.round((playerProfile.wins / playerProfile.games_played) * 100) + "%" : "—"}</strong><small>نسبة الفوز</small></div>
+            </div>
+            <div className="profile-progress">
+              <div className="profile-progress-label"><b>تقدم اللاعب</b><span>{(playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15} XP تقديرية</span></div>
+              <div className="profile-progress-track"><span style={{ width: ((((playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15) % 500) / 5) + "%" }} /></div>
+              <small>نقاط الخبرة تقديرية من سجل المباريات، وليست رصيداً أو مكافأة قابلة للصرف.</small>
+            </div>
+          </div>
+        ) : (
+          <div className="profile-guest"><div className="profile-avatar">♟</div><div><b>أنشئ هويتك كلاعب</b><p>سجّل الدخول باستخدام Pi لعرض تقييمك ومبارياتك وانتصاراتك هنا.</p></div><button className="action-button primary" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button></div>
+        )}
       </section>
       <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
       <section className="global-hub" id="arena">
