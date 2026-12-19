@@ -33,6 +33,8 @@ type ClientMessage =
 const json = (data: unknown, status = 200, headers?: HeadersInit) => {
   const responseHeaders = new Headers(headers);
   responseHeaders.set("content-type", "application/json; charset=utf-8");
+  responseHeaders.set("Cache-Control", "no-store, private");
+  responseHeaders.set("Pragma", "no-cache");
   return new Response(JSON.stringify(data), { status, headers: responseHeaders });
 };
 
