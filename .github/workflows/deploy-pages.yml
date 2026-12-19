@@ -1,9 +1,6 @@
-name: Deploy Pi Chess Frontend
+name: Legacy Manual Cloudflare Pages Deploy
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
