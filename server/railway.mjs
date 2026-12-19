@@ -193,10 +193,20 @@ const server = createServer(async (req,res) => {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        const existing = await client.query("SELECT room_id FROM matchmaking_queue WHERE uid=$1 FOR UPDATE",[session.uid]);
-        if (existing.rows[0]?.room_id) {
+        // Serialize queue admission so two simultaneous first-time joins cannot both miss each other.
+        await client.query("SELECT pg_advisory_xact_lock(741202612)");
+        const existing = await client.query(
+          `SELECT q.room_id,r.status AS room_status
+           FROM matchmaking_queue q LEFT JOIN chess_rooms r ON r.id=q.room_id
+           WHERE q.uid=$1 FOR UPDATE OF q`,
+          [session.uid]
+        );
+        if (existing.rows[0]?.room_id && existing.rows[0].room_status !== "finished") {
           await client.query("COMMIT");
           return send(res,200,{status:"matched",roomId:existing.rows[0].room_id},origin);
+        }
+        if (existing.rows[0]?.room_id) {
+          await client.query("DELETE FROM matchmaking_queue WHERE uid=$1",[session.uid]);
         }
         const opponent = await client.query("SELECT uid FROM matchmaking_queue WHERE uid<>$1 AND room_id IS NULL ORDER BY queued_at FOR UPDATE SKIP LOCKED LIMIT 1",[session.uid]);
         if (!opponent.rowCount) {
