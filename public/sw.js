@@ -1,5 +1,5 @@
-const CACHE_NAME = "pi-chess-shell-v3";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest"];
+const CACHE_NAME = "pi-chess-shell-v4";
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/chess-icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
