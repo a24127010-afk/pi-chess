@@ -1,23 +1,14 @@
 {
-  "name": "pi-chess-worker",
+  "name": "pi-chess-railway-api",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "typecheck": "tsc --noEmit",
-    "types": "wrangler types",
-    "db:create": "wrangler d1 create pi-chess-db",
-    "db:migrate:local": "wrangler d1 migrations apply pi-chess-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply pi-chess-db --remote"
+    "start": "node railway.mjs",
+    "dev": "node --watch railway.mjs",
+    "typecheck": "node --check railway.mjs"
   },
   "dependencies": {
-    "chess.js": "^1.4.0"
-  },
-  "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261216.1",
-    "typescript": "~5.7.2",
-    "wrangler": "^4.0.0"
+    "pg": "^8.16.3"
   }
 }
