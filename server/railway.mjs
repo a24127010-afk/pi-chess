@@ -379,18 +379,58 @@ server.on("upgrade", async (request, socket, head) => {
   const session = verify(url.searchParams.get("session"));
   if (!session) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); socket.destroy(); return; }
   try {
-    const room = await pool.query("SELECT id,fen,status FROM chess_rooms WHERE id=$1",[roomId]);
-    if (!room.rowCount || room.rows[0].status === "finished") { socket.write("HTTP/1.1 404 Not Found\r\n\r\n"); socket.destroy(); return; }
-    let seat = await pool.query("SELECT color FROM chess_room_players WHERE room_id=$1 AND uid=$2",[roomId,session.uid]);
-    if (!seat.rowCount) {
-      const seats = await pool.query("SELECT color FROM chess_room_players WHERE room_id=$1",[roomId]);
-      const color = !seats.rows.some(row => row.color === "w") ? "w" : !seats.rows.some(row => row.color === "b") ? "b" : null;
-      if (!color) { socket.write("HTTP/1.1 409 Conflict\r\n\r\n"); socket.destroy(); return; }
-      await pool.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,$3)",[roomId,session.uid,color]);
-      seat = { rows:[{color}], rowCount:1 };
+    const client = await pool.connect();
+    let seat;
+    try {
+      await client.query("BEGIN");
+      const room = await client.query(
+        "SELECT id,status FROM chess_rooms WHERE id=$1 FOR UPDATE",
+        [roomId]
+      );
+      if (!room.rowCount || room.rows[0].status === "finished") {
+        await client.query("ROLLBACK");
+        socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      seat = await client.query(
+        "SELECT color FROM chess_room_players WHERE room_id=$1 AND uid=$2",
+        [roomId,session.uid]
+      );
+      if (!seat.rowCount) {
+        const seats = await client.query(
+          "SELECT color FROM chess_room_players WHERE room_id=$1",
+          [roomId]
+        );
+        const color = !seats.rows.some(row => row.color === "w")
+          ? "w"
+          : !seats.rows.some(row => row.color === "b") ? "b" : null;
+        if (!color) {
+          await client.query("ROLLBACK");
+          socket.write("HTTP/1.1 409 Conflict\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        seat = await client.query(
+          "INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,$3) RETURNING color",
+          [roomId,session.uid,color]
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
     webSockets.handleUpgrade(request,socket,head,ws => {
       const clients = roomClients(roomId);
+      for (const [existing, existingInfo] of clients) {
+        if (existingInfo.uid === session.uid) {
+          clients.delete(existing);
+          existing.close(4001, "Session reconnected");
+        }
+      }
       clients.set(ws,{uid:session.uid,username:session.username,color:seat.rows[0].color});
       roomConnections.set(roomId,clients);
       void publishRoomState(roomId);
