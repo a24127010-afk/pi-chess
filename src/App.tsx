@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download } from "lucide-react";
-import { authenticateWithPi } from "./pi-sdk";
+import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
 import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
@@ -464,38 +464,56 @@ export default function App() {
     }
   }
 
+  async function finishPiSignIn(accessToken: string) {
+    if (!apiBase) throw new Error("عنوان خادم Pi Chess غير مضبوط بعد.");
+    const response = await fetch(apiBase + "/api/auth/pi-signin", {
+      method: "POST",
+      headers: { "content-type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ accessToken }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000)
+    });
+    const data = await response.json() as { user?: { uid: string; username: string }; sessionToken?: string; error?: string };
+    if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
+    setPiUser(data.user);
+    setSessionToken(data.sessionToken);
+    try { sessionStorage.setItem(PI_SESSION_KEY, data.sessionToken); } catch { /* session storage may be unavailable */ }
+    await loadPlayerData(data.sessionToken);
+    setNotice("تم التحقق من حساب Pi Sign-In بنجاح");
+    let savedRoom = "";
+    try { savedRoom = localStorage.getItem(SAVED_ROOM_KEY) || ""; } catch { /* storage may be unavailable */ }
+    if (/^[A-Z0-9]{12}$/.test(savedRoom)) {
+      setRoomCode(savedRoom);
+      setMode("online");
+      connectOnline(savedRoom, data.sessionToken);
+      setNotice("تم تسجيل الدخول؛ جارٍ استعادة اتصال الغرفة المحفوظة…");
+    }
+  }
+
+  useEffect(() => {
+    if (window.location.pathname !== "/signin/callback") return;
+    setAuthBusy(true);
+    setEngineError("");
+    try {
+      const accessToken = consumePiSignInCallback();
+      if (!accessToken) throw new Error("لم يتم العثور على نتيجة Pi Sign-In.");
+      void finishPiSignIn(accessToken).catch((error) => {
+        setEngineError(error instanceof Error ? error.message : "فشل التحقق من حساب Pi.");
+      }).finally(() => setAuthBusy(false));
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "فشل تسجيل الدخول عبر Pi.");
+      setAuthBusy(false);
+    }
+  }, []);
+
   async function loginPi() {
     if (authBusy) return;
     setAuthBusy(true);
     setEngineError("");
     try {
-      const auth = await authenticateWithPi();
-      if (!apiBase) throw new Error("عنوان خادم Pi Chess غير مضبوط بعد.");
-      const response = await fetch(apiBase + "/api/auth/pi", {
-        method: "POST",
-        headers: { "content-type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ accessToken: auth.accessToken }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000)
-      });
-      const data = await response.json() as { user?: { uid: string; username: string }; sessionToken?: string; error?: string };
-      if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
-      setPiUser(data.user);
-      setSessionToken(data.sessionToken);
-      try { sessionStorage.setItem(PI_SESSION_KEY, data.sessionToken); } catch { /* session storage may be disabled */ }
-      await loadPlayerData(data.sessionToken);
-      setNotice("تم التحقق من حساب Pi بنجاح");
-      let savedRoom = "";
-      try { savedRoom = localStorage.getItem(SAVED_ROOM_KEY) || ""; } catch { /* storage may be unavailable */ }
-      if (/^[A-Z0-9]{12}$/.test(savedRoom)) {
-        setRoomCode(savedRoom);
-        setMode("online");
-        connectOnline(savedRoom, data.sessionToken);
-        setNotice("تم تسجيل الدخول؛ جارٍ استعادة اتصال الغرفة المحفوظة…");
-      }
+      beginPiSignIn();
     } catch (error) {
-      setEngineError(error instanceof Error ? error.message : "فشل تسجيل الدخول عبر Pi");
-    } finally {
+      setEngineError(error instanceof Error ? error.message : "تعذر بدء Pi Sign-In.");
       setAuthBusy(false);
     }
   }
