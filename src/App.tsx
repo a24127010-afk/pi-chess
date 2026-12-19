@@ -808,6 +808,13 @@ export default function App() {
         <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess World</b></span></a>
         <div className="topbar-actions"><div className="language"><Globe2 size={16} /> العربية</div>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}{playerProfile ? ` · ${playerProfile.rating} ELO` : ""}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
+      <nav className="main-nav" aria-label="التنقل الرئيسي">
+        <a href="#play">♟ اللعب</a>
+        <a href="#arena">🌐 الساحة العالمية</a>
+        <a href="#leaderboard">🏆 التصنيف</a>
+        <a href="#tournaments">♜ البطولات</a>
+        <a href="#training">🎯 التدريب</a>
+      </nav>
       <section className="hero">
         <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
         <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
@@ -822,20 +829,20 @@ export default function App() {
         <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
       </section>
       <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
-      <section className="global-hub">
+      <section className="global-hub" id="arena">
         <div className="hub-heading">
           <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
           <span className={globalReady ? "hub-status ready" : "hub-status"}>{globalReady ? "متصل" : "قيد الإعداد"}</span>
         </div>
         {globalError && <div className="hub-message">{globalError}</div>}
         <div className="hub-grid">
-          <div className="hub-card">
+          <div className="hub-card" id="leaderboard">
             <div className="hub-card-heading"><b>أفضل اللاعبين</b><span>TOP 10</span></div>
             {leaderboard.length ? leaderboard.map((player, index) => <div className="leader-row" key={player.username}>
               <span className="leader-rank">{index + 1}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
             </div>) : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تفعيل قاعدة البيانات وبدء تسجيل النتائج.</div>}
           </div>
-          <div className="hub-card">
+          <div className="hub-card" id="tournaments">
             <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
             {tournaments.length ? tournaments.map(event => <div className="tournament-row" key={event.id}>
               <div><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small></div>
@@ -851,7 +858,7 @@ export default function App() {
           </div>
         </div>
       </section>
-      <section className="game-layout">
+      <section className="game-layout" id="play">
         <div className="board-card">
           <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
           <div className="chessboard" role="grid" aria-label="رقعة الشطرنج">
@@ -928,7 +935,7 @@ export default function App() {
             <button className={`mode-option ${mode === "online" ? "active" : ""}`} onClick={() => switchMode("online")}>
               <span className="mode-icon"><Wifi size={20} /></span><span><b>عبر الإنترنت</b><small>إنشاء غرفة أو الانضمام برمز</small></span>
             </button>
-            {mode === "computer" && <div className="difficulty training-panel">
+            {mode === "computer" && <div className="difficulty training-panel" id="training">
               <label htmlFor="difficulty">مستوى الكمبيوتر</label>
               {offlineEngine && <small className="offline-engine-note">وضع الكمبيوتر الاحتياطي يعمل دون إنترنت (مستوى أساسي).</small>}
               <select id="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
