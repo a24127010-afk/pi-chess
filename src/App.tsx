@@ -666,8 +666,8 @@ export default function App() {
     setEngineThinking(false);
   }
 
-  function canPlayerMove(): boolean {
-    if (game.isGameOver() || resigned || onlineResult || engineThinking || promotionPending) return false;
+  function canPlayerMove(allowPromotionChoice = false): boolean {
+    if (game.isGameOver() || resigned || onlineResult || engineThinking || (promotionPending && !allowPromotionChoice)) return false;
     if (mode === "computer" && game.turn() !== "w") return false;
     if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return false;
     return true;
@@ -675,7 +675,7 @@ export default function App() {
 
   function completeMove(to: Square, promotion: "q" | "r" | "b" | "n" = "q", fromOverride?: Square) {
     const from = fromOverride || selected;
-    if (!from || !canPlayerMove()) return;
+    if (!from || !canPlayerMove(true)) return;
     const legalMoves = game.moves({ square: from, verbose: true });
     if (!legalMoves.some(move => move.to === to && (!move.promotion || move.promotion === promotion))) {
       setEngineError("هذه النقلة غير قانونية. اختر مربعاً محدداً بعلامة خضراء.");
