@@ -82,7 +82,7 @@ export function consumePiSignInCallback(): string | null {
   sessionStorage.removeItem(PI_OAUTH_STATE_KEY);
   const accessToken = params.get("access_token");
   const error = params.get("error");
-  window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+  window.history.replaceState({}, document.title, "/" + window.location.search);
   if (!expectedState || !returnedState || returnedState !== expectedState) {
     throw new Error("فشل التحقق الأمني من استجابة Pi Sign-In (state mismatch). أعد تسجيل الدخول.");
   }
