@@ -69,6 +69,11 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       expires_at TIMESTAMPTZ NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS matchmaking_queue (
+      uid TEXT PRIMARY KEY REFERENCES players(uid) ON DELETE CASCADE,
+      queued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      room_id VARCHAR(12)
+    );
     CREATE TABLE IF NOT EXISTS chess_rooms (
       id VARCHAR(12) PRIMARY KEY,
       fen TEXT NOT NULL,
@@ -169,6 +174,39 @@ const server = createServer(async (req,res) => {
     if (req.method === "GET" && url.pathname === "/api/profile") {
       const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
       return send(res,200,{profile:result.rows[0] || null,games:[]},origin);
+    }
+    if (req.method === "POST" && url.pathname === "/api/matchmaking/join") {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const existing = await client.query("SELECT room_id FROM matchmaking_queue WHERE uid=$1 FOR UPDATE",[session.uid]);
+        if (existing.rows[0]?.room_id) {
+          await client.query("COMMIT");
+          return send(res,200,{status:"matched",roomId:existing.rows[0].room_id},origin);
+        }
+        const opponent = await client.query("SELECT uid FROM matchmaking_queue WHERE uid<>$1 AND room_id IS NULL ORDER BY queued_at FOR UPDATE SKIP LOCKED LIMIT 1",[session.uid]);
+        if (!opponent.rowCount) {
+          await client.query("INSERT INTO matchmaking_queue(uid,room_id) VALUES($1,NULL) ON CONFLICT(uid) DO UPDATE SET queued_at=NOW(),room_id=NULL",[session.uid]);
+          await client.query("COMMIT");
+          return send(res,200,{status:"waiting"},origin);
+        }
+        const otherUid=opponent.rows[0].uid;
+        const roomId=randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
+        await client.query("INSERT INTO chess_rooms(id,fen,status) VALUES($1,$2,'playing')",[roomId,new Chess().fen()]);
+        await client.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,'w'),($1,$3,'b')",[roomId,otherUid,session.uid]);
+        await client.query("UPDATE matchmaking_queue SET room_id=$2 WHERE uid IN ($1,$3)",[otherUid,roomId,session.uid]);
+        await client.query("COMMIT");
+        return send(res,200,{status:"matched",roomId,color:"b"},origin);
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
+    }
+    if (req.method === "GET" && url.pathname === "/api/matchmaking/status") {
+      const result=await pool.query("SELECT room_id FROM matchmaking_queue WHERE uid=$1",[session.uid]);
+      return send(res,200,result.rows[0]?.room_id ? {status:"matched",roomId:result.rows[0].room_id}:{status:"waiting"},origin);
+    }
+    if (req.method === "POST" && url.pathname === "/api/matchmaking/leave") {
+      await pool.query("DELETE FROM matchmaking_queue WHERE uid=$1",[session.uid]);
+      return send(res,200,{left:true},origin);
     }
     if (req.method === "POST" && url.pathname === "/api/rooms") {
       const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
