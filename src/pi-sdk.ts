@@ -2,6 +2,7 @@ export interface PiUser { uid: string; username: string }
 export interface PiAuthResult { accessToken: string; user: PiUser }
 export interface PiSdkApi {
   init(options: { version: "2.0" }): void | Promise<void>;
+  signIn(options: { clientId: string; redirectUri: string; scopes?: string[]; state?: string }): void;
   authenticate(scopes: string[], onIncompletePaymentFound: (payment: unknown) => void): Promise<PiAuthResult>;
   createPayment(paymentData: { amount: number; memo: string; metadata: Record<string, string> }, callbacks: {
     onReadyForServerApproval(paymentId: string): void | Promise<void>;
@@ -55,4 +56,39 @@ export async function authenticateWithPi(): Promise<PiAuthResult> {
     throw new Error("لم يُرجع Pi رمز وصول صالحاً. أعد فتح التطبيق داخل Pi Browser.");
   }
   return result;
+}
+
+
+const PI_OAUTH_STATE_KEY = "pi-chess-oauth-state-v1";
+export const PI_OAUTH_CLIENT_ID = import.meta.env.VITE_PI_OAUTH_CLIENT_ID || "";
+export const PI_OAUTH_REDIRECT_URI = "https://pi-chess-production.up.railway.app/signin/callback";
+
+export function beginPiSignIn(): void {
+  if (!PI_OAUTH_CLIENT_ID) throw new Error("معرّف Pi Sign-In غير مضبوط في إعدادات التطبيق.");
+  const pi = window.Pi;
+  if (!pi?.signIn) throw new Error("إصدار Pi SDK الحالي لا يدعم Pi.signIn. حدّث Pi Browser ثم أعد المحاولة.");
+  const stateBytes = new Uint8Array(24);
+  crypto.getRandomValues(stateBytes);
+  const state = Array.from(stateBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  sessionStorage.setItem(PI_OAUTH_STATE_KEY, state);
+  pi.signIn({ clientId: PI_OAUTH_CLIENT_ID, redirectUri: PI_OAUTH_REDIRECT_URI, scopes: ["username"], state });
+}
+
+export function consumePiSignInCallback(): string | null {
+  if (typeof window === "undefined" || window.location.pathname !== "/signin/callback") return null;
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const returnedState = params.get("state");
+  const expectedState = sessionStorage.getItem(PI_OAUTH_STATE_KEY);
+  sessionStorage.removeItem(PI_OAUTH_STATE_KEY);
+  const accessToken = params.get("access_token");
+  const error = params.get("error");
+  window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+  if (!expectedState || !returnedState || returnedState !== expectedState) {
+    throw new Error("فشل التحقق الأمني من استجابة Pi Sign-In (state mismatch). أعد تسجيل الدخول.");
+  }
+  if (error) throw new Error(error === "access_denied" ? "رفضت طلب تسجيل الدخول من Pi." : "لم يكتمل تسجيل الدخول عبر Pi: " + error);
+  if (!accessToken || params.get("token_type")?.toLowerCase() !== "bearer") {
+    throw new Error("لم يُرجع Pi رمز وصول صالحاً. أعد المحاولة من Pi Browser.");
+  }
+  return accessToken;
 }
