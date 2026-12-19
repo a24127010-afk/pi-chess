@@ -273,6 +273,28 @@ export default {
       return profile ? json({ profile }, 200, headers) : json({ error: "Profile not found" }, 404, headers);
     }
 
+    if (url.pathname === "/api/games" && request.method === "GET") {
+      if (!session) return json({ error: "Unauthorized" }, 401, headers);
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const rawLimit = Number(url.searchParams.get("limit") || 10);
+      const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, Math.floor(rawLimit))) : 10;
+      const result = await env.DB.prepare(`SELECT g.id,
+        CASE WHEN g.white_uid = ? THEN black.username ELSE white.username END AS opponent,
+        CASE WHEN g.result = 'draw' THEN 'draw'
+          WHEN (g.result = 'white-wins' AND g.white_uid = ?) OR (g.result = 'black-wins' AND g.black_uid = ?) THEN 'win'
+          ELSE 'loss' END AS outcome,
+        CASE WHEN g.white_uid = ? THEN 'white' ELSE 'black' END AS color,
+        g.created_at, COALESCE(re.delta, 0) AS rating_delta
+        FROM games g
+        JOIN players white ON white.uid = g.white_uid
+        JOIN players black ON black.uid = g.black_uid
+        LEFT JOIN rating_events re ON re.game_id = g.id AND re.uid = ?
+        WHERE g.white_uid = ? OR g.black_uid = ?
+        ORDER BY g.created_at DESC LIMIT ?`)
+        .bind(session.uid, session.uid, session.uid, session.uid, session.uid, session.uid, session.uid, limit).all();
+      return json({ games: result.results }, 200, headers);
+    }
+
     if (url.pathname === "/api/tournaments" && request.method === "GET") {
       if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
       const result = await env.DB.prepare(`SELECT t.id, t.name, t.status, t.starts_at, t.max_players, t.created_at,
