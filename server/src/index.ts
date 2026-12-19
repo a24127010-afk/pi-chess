@@ -131,26 +131,28 @@ export default {
       if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
         return json({ error: "Pi access token required" }, 400, headers);
       }
-      const appStudioResponse = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ accessToken: body.accessToken }),
+      // Pi's documented server-side identity check is GET /v2/me with the
+      // Pioneer access token. Never trust uid/username returned by the browser SDK.
+      const piResponse = await fetch("https://api.minepi.com/v2/me", {
+        method: "GET",
+        headers: { Authorization: "Bearer " + body.accessToken, Accept: "application/json" },
         signal: AbortSignal.timeout(10000)
       }).catch(() => null);
-      if (!appStudioResponse) return json({ error: "App Studio authentication service unavailable" }, 502, headers);
-      if (!appStudioResponse.ok) return json({ error: "Pi authentication failed" }, 401, headers);
-      let verified: { sessionToken?: string; user?: { uid?: string; username?: string } };
-      try { verified = await appStudioResponse.json() as typeof verified; }
-      catch { return json({ error: "Invalid App Studio identity response" }, 502, headers); }
-      if (!verified || typeof verified !== "object" ||
-          typeof verified.sessionToken !== "string" || verified.sessionToken.length === 0 ||
-          !verified.user ||
-          typeof verified.user.uid !== "string" || verified.user.uid.length === 0 || verified.user.uid.length > 256 ||
-          typeof verified.user.username !== "string" || verified.user.username.trim().length === 0 || verified.user.username.length > 64) {
-        return json({ error: "Invalid App Studio identity response" }, 502, headers);
+      if (!piResponse) return json({ error: "تعذر الوصول إلى خادم التحقق في Pi. حاول مجدداً." }, 502, headers);
+      if (piResponse.status === 401 || piResponse.status === 403) {
+        return json({ error: "رفضت Pi رمز الدخول. افتح Pi Browser ووافق على تسجيل الدخول من جديد." }, 401, headers);
       }
-      // Only the identity returned by App Studio is trusted. Browser-supplied uid/username are ignored.
-      const trustedUser = { uid: verified.user.uid, username: verified.user.username.trim() };
+      if (!piResponse.ok) return json({ error: "تعذر التحقق من حساب Pi حالياً (HTTP " + piResponse.status + ")." }, 502, headers);
+      let identity: { uid?: string; username?: string; user?: { uid?: string; username?: string } };
+      try { identity = await piResponse.json() as typeof identity; }
+      catch { return json({ error: "استجابة هوية غير صالحة من Pi." }, 502, headers); }
+      const verifiedUser = identity && typeof identity === "object" ? (identity.user ?? identity) : null;
+      if (!verifiedUser ||
+          typeof verifiedUser.uid !== "string" || verifiedUser.uid.trim().length === 0 || verifiedUser.uid.length > 256 ||
+          typeof verifiedUser.username !== "string" || verifiedUser.username.trim().length === 0 || verifiedUser.username.length > 64) {
+        return json({ error: "لم تُرجع Pi هوية مستخدم مكتملة." }, 502, headers);
+      }
+      const trustedUser = { uid: verifiedUser.uid.trim(), username: verifiedUser.username.trim() };
       if (env.DB) {
         await env.DB.prepare(`INSERT INTO players (uid, username) VALUES (?, ?)
           ON CONFLICT(uid) DO UPDATE SET username = excluded.username, updated_at = CURRENT_TIMESTAMP`)
