@@ -93,7 +93,7 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS tournaments (
       id VARCHAR(12) PRIMARY KEY,
       name VARCHAR(100) NOT NULL,
-      status VARCHAR(20) NOT NULL DEFAULT 'registration',
+      status VARCHAR(20) NOT NULL DEFAULT 'open',
       starts_at TIMESTAMPTZ,
       max_players INTEGER NOT NULL CHECK (max_players BETWEEN 2 AND 256),
       organizer_uid TEXT NOT NULL REFERENCES players(uid),
@@ -157,7 +157,7 @@ const server = createServer(async (req,res) => {
       return send(res,200,{players:result.rows},origin);
     }
     if (req.method === "GET" && url.pathname === "/api/tournaments") {
-      const result = await pool.query(`SELECT t.id,t.name,t.status,t.starts_at,t.max_players,p.username AS organizer,
+      const result = await pool.query(`SELECT t.id,t.name,CASE WHEN t.status='registration' THEN 'open' ELSE t.status END AS status,t.starts_at,t.max_players,p.username AS organizer,
         COUNT(tp.uid)::int AS entrants FROM tournaments t JOIN players p ON p.uid=t.organizer_uid
         LEFT JOIN tournament_players tp ON tp.tournament_id=t.id
         GROUP BY t.id,p.username ORDER BY t.created_at DESC LIMIT 100`);
@@ -228,7 +228,7 @@ const server = createServer(async (req,res) => {
       if (name.length < 3 || name.length > 100 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 256)
         return send(res,400,{error:"اسم البطولة أو عدد اللاعبين غير صالح."},origin);
       const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
-      const created = await pool.query("INSERT INTO tournaments(id,name,max_players,organizer_uid) VALUES($1,$2,$3,$4) RETURNING id",[id,name,maxPlayers,session.uid]);
+      const created = await pool.query("INSERT INTO tournaments(id,name,max_players,organizer_uid,status) VALUES($1,$2,$3,$4,'open') RETURNING id",[id,name,maxPlayers,session.uid]);
       await pool.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2)",[id,session.uid]);
       return send(res,201,{id:created.rows[0].id},origin);
     }
@@ -239,7 +239,7 @@ const server = createServer(async (req,res) => {
         await client.query("BEGIN");
         const found = await client.query("SELECT max_players,status FROM tournaments WHERE id=$1 FOR UPDATE",[joinMatch[1].toUpperCase()]);
         if (!found.rowCount) { await client.query("ROLLBACK"); return send(res,404,{error:"البطولة غير موجودة."},origin); }
-        if (found.rows[0].status !== "registration") { await client.query("ROLLBACK"); return send(res,409,{error:"التسجيل في هذه البطولة مغلق."},origin); }
+        if (!["registration","open"].includes(found.rows[0].status)) { await client.query("ROLLBACK"); return send(res,409,{error:"التسجيل في هذه البطولة مغلق."},origin); }
         const count = await client.query("SELECT COUNT(*)::int AS n FROM tournament_players WHERE tournament_id=$1",[joinMatch[1].toUpperCase()]);
         if (count.rows[0].n >= found.rows[0].max_players) { await client.query("ROLLBACK"); return send(res,409,{error:"اكتمل عدد المشاركين."},origin); }
         await client.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2) ON CONFLICT DO NOTHING",[joinMatch[1].toUpperCase(),session.uid]);
