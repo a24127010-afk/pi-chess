@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const root = process.cwd();
+const root = fileURLToPath(new URL("..", import.meta.url));
 const manifestPath = resolve(root, "public/manifest.webmanifest");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
   id: string;
