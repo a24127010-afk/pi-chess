@@ -9,7 +9,7 @@ This is an optional static preview stored in `docs/`. It does not replace the pr
 4. Save and wait for GitHub Pages to publish.
 
 ## Preview scope
-- Mobile-first single-screen navigation, Arabic/English-ready layout, interactive legal chess board using chess.js, local heuristic AI, FEN loader, profile and empty states.
+- Mobile-first single-screen navigation, RTL/LTR layout direction toggle (the preview's labels remain English), interactive legal chess board using chess.js, local heuristic AI, FEN loader, profile and empty states.
 - Pi SDK sign-in is initiated only in Pi Browser. A returned SDK session is **not** presented as server-verified.
 - Static preview does not provide real-time multiplayer, verified rankings, live tournaments, secure Pi payments, or backend token verification. Those remain part of the existing production app/backend.
 
