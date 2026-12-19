@@ -1,12 +1,30 @@
 {
+  "id": "/",
   "name": "Pi Chess World",
   "short_name": "Pi Chess",
-  "description": "Play chess locally even when you are offline.",
+  "description": "منصة شطرنج عالمية — العب وتدرّب وتنافس من الهاتف أو الكمبيوتر.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
   "background_color": "#0b1020",
-  "theme_color": "#111827"
+  "theme_color": "#111827",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/chess-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/chess-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }
