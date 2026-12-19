@@ -920,3 +920,134 @@ img, svg, video, canvas { max-width: 100%; }
   .side-panel { display: flex; flex-direction: column; gap: 6px; max-height: calc(100svh - 75px); overflow: auto; }
   .showcase-bottom-nav { display: none; }
 }
+
+
+/* PI CHESS WORLD — final phone usability and layout corrections */
+@media (max-width: 640px) {
+  /* Bring the playable board directly below the compact hero on phones.
+     Other sections remain available below it and through the bottom navigation. */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-top: 0;
+    padding-bottom: calc(92px + var(--pc-safe-bottom));
+  }
+  .app-shell > * { order: 10; }
+  .app-shell > header.topbar { order: -3; }
+  .app-shell > .main-nav { order: -2; }
+  .app-shell > .grandmaster-hero { order: -1; }
+  .app-shell > #play { order: 1; }
+  .app-shell > .showcase-account { order: 2; }
+  .app-shell > .grandmaster-home { order: 3; }
+  .app-shell > .player-profile { order: 4; }
+  .app-shell > #arena { order: 5; }
+  .app-shell > #analysis { order: 6; }
+  .app-shell > footer { order: 20; }
+
+  .topbar { flex: 0 0 auto; }
+  .grandmaster-hero { flex: 0 0 auto; }
+  #play { scroll-margin-top: calc(66px + var(--pc-safe-top)); }
+  #profile, #arena, #leaderboard, #tournaments, #analysis {
+    scroll-margin-top: calc(70px + var(--pc-safe-top));
+  }
+
+  .game-layout { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .board-card { max-width: none; width: 100%; padding: 8px; }
+  .board-heading { align-items: center; gap: 7px; min-height: 30px; }
+  .board-heading > div { font-size: 11px; }
+  .turn-label { max-width: 64%; padding: 5px 8px; font-size: 9px; line-height: 1.4; }
+  .chessboard {
+    width: min(100%, calc(100vw - 34px));
+    max-width: 560px;
+    aspect-ratio: 1 / 1;
+    border-width: 2px;
+    border-radius: 7px;
+  }
+  .square { aspect-ratio: 1 / 1; }
+  .piece { font-size: clamp(29px, 10.5vw, 54px); }
+  .coordinate { font-size: clamp(7px, 1.8vw, 9px); }
+  .board-footer { padding-top: 8px; font-size: 10px; }
+  .board-tools { gap: 6px; padding-top: 8px; }
+  .sound-toggle { min-height: 40px; padding: 8px 10px; font-size: 10px; }
+
+  /* Keep controls readable and full-width instead of squeezing them into columns. */
+  .side-panel { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+  .panel-card { padding: 13px; }
+  .panel-title { margin-bottom: 10px; font-size: 13px; }
+  .mode-option { min-height: 54px; margin-bottom: 6px; padding: 9px; }
+  .mode-icon { flex: 0 0 38px; width: 38px; height: 38px; }
+  .action-button, .online-controls button, .chat-compose button,
+  .opening-actions button, .promotion-options button {
+    min-height: 44px;
+  }
+  .online-controls { gap: 9px; }
+  .online-controls input, .chat-compose input, .tournament-create input,
+  .tournament-create select, .difficulty select {
+    min-height: 44px;
+    font-size: 16px; /* Prevent iOS focus zoom. */
+  }
+  .chat-history { max-height: 160px; }
+  .move-history { padding: 9px; }
+  .move-history-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .move-pair { font-size: 10px; }
+  .side-panel .online-card { grid-column: auto; }
+  .online-card { margin-top: 0; }
+
+  .showcase-account, .home-actions.grandmaster-home, .player-profile,
+  .global-hub, .analysis-preview { width: 100%; min-width: 0; }
+  .showcase-account-body { grid-template-columns: 42px minmax(0,1fr) repeat(2,minmax(0,.8fr)); }
+  .showcase-stat { min-width: 0; }
+  .showcase-stat b { overflow-wrap: anywhere; }
+  .home-action-grid.grandmaster-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .featured-event { grid-template-columns: 72px minmax(0,1fr); }
+  .tournament-create { grid-template-columns: minmax(0,1fr) minmax(92px,.7fr); }
+  .tournament-create input, .tournament-create select { min-width: 0; }
+  .showcase-bottom-nav { z-index: 60; }
+  .showcase-bottom-nav a { min-height: 48px; }
+}
+
+@media (max-width: 390px) {
+  .app-shell { padding-inline: 8px; }
+  .topbar { margin-inline: -8px; padding-inline: 9px; }
+  .grandmaster-hero { padding: 15px 13px; }
+  .grandmaster-hero h1 { font-size: 24px; }
+  .board-card { padding: 6px; }
+  .chessboard { width: min(100%, calc(100vw - 26px)); }
+  .piece { font-size: clamp(25px, 9.5vw, 39px); }
+  .side-panel { display: flex; }
+  .showcase-account-body { grid-template-columns: 36px minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr); gap: 5px; }
+  .showcase-avatar { width: 36px; height: 36px; }
+  .showcase-stat { padding: 7px 4px; }
+  .showcase-stat b { font-size: 14px; }
+  .grandmaster-grid .home-action-card { min-height: 98px; }
+  .featured-event { grid-template-columns: 1fr; }
+  .featured-event-art { min-height: 68px; }
+  .showcase-bottom-nav { width: calc(100% - 12px); padding-inline: 3px; }
+  .showcase-bottom-nav a small { font-size: 7px; }
+}
+
+/* Tablet retains a distinct split-workspace rather than inheriting phone sizing. */
+@media (min-width: 641px) and (max-width: 1099px) {
+  .chessboard { width: min(100%, 620px); }
+  .piece { font-size: clamp(30px, 5.4vw, 58px); }
+  .side-panel { align-items: stretch; }
+  .panel-card { min-width: 0; }
+}
+
+/* Landscape phones: use the full height for board and controls without page overflow. */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 560px) {
+  .app-shell { display: block; padding: 5px 10px 12px; }
+  .game-layout { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(220px,.95fr); align-items: start; }
+  .board-card { max-width: none; }
+  .chessboard { width: min(100%, calc(100svh - 88px)); }
+  .side-panel { display: flex; max-height: calc(100svh - 58px); overflow: auto; }
+  .piece { font-size: clamp(19px, 6vh, 35px); }
+}
+
+@media (hover: none) {
+  .square:hover, .home-action-card:hover, .action-button:hover:not(:disabled) {
+    filter: none;
+    transform: none;
+  }
+}
