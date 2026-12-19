@@ -1243,7 +1243,7 @@ export default function App() {
       <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
         <a href="#home" onClick={event => { event.preventDefault(); window.scrollTo({top:0,behavior:"smooth"}); }}><span>⌂</span><small>الرئيسية</small></a>
         <a href="#tournaments"><span>♜</span><small>البطولات</small></a>
-        <a href="#analysis"><span>⌁</span><small>التحليل</small></a>
+        <a href="#play"><span>♟</span><small>اللعب</small></a>
         <a href="#leaderboard"><span>♛</span><small>التصنيف</small></a>
         <a href="#profile"><span>♙</span><small>الملف</small></a>
       </nav>
