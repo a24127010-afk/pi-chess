@@ -120,6 +120,49 @@ export default {
     if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return json({ error: "Server session secret is not configured" }, 503, headers);
 
 
+    if (request.method === "POST" && url.pathname === "/api/auth/pi") {
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > 8192) return json({ error: "Request too large" }, 413, headers);
+      let rawBody: string;
+      try { rawBody = await request.text(); } catch { return json({ error: "Invalid request body" }, 400, headers); }
+      if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Request too large" }, 413, headers);
+      let body: { accessToken?: string };
+      try { body = JSON.parse(rawBody) as { accessToken?: string }; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
+        return json({ error: "Pi access token required" }, 400, headers);
+      }
+      const appStudioResponse = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accessToken: body.accessToken }),
+        signal: AbortSignal.timeout(10000)
+      }).catch(() => null);
+      if (!appStudioResponse) return json({ error: "App Studio authentication service unavailable" }, 502, headers);
+      if (!appStudioResponse.ok) return json({ error: "Pi authentication failed" }, 401, headers);
+      let verified: { sessionToken?: string; user?: { uid?: string; username?: string } };
+      try { verified = await appStudioResponse.json() as typeof verified; }
+      catch { return json({ error: "Invalid App Studio identity response" }, 502, headers); }
+      if (!verified || typeof verified !== "object" ||
+          typeof verified.sessionToken !== "string" || verified.sessionToken.length === 0 ||
+          !verified.user ||
+          typeof verified.user.uid !== "string" || verified.user.uid.length === 0 || verified.user.uid.length > 256 ||
+          typeof verified.user.username !== "string" || verified.user.username.trim().length === 0 || verified.user.username.length > 64) {
+        return json({ error: "Invalid App Studio identity response" }, 502, headers);
+      }
+      // Only the identity returned by App Studio is trusted. Browser-supplied uid/username are ignored.
+      const trustedUser = { uid: verified.user.uid, username: verified.user.username.trim() };
+      if (env.DB) {
+        await env.DB.prepare(`INSERT INTO players (uid, username) VALUES (?, ?)
+          ON CONFLICT(uid) DO UPDATE SET username = excluded.username, updated_at = CURRENT_TIMESTAMP`)
+          .bind(trustedUser.uid, trustedUser.username).run();
+      }
+      const sessionToken = await issueSession(trustedUser, env.SESSION_SECRET);
+      return json({ user: trustedUser, sessionToken, expiresIn: 3600 }, 200, headers);
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/me") {
+      const session = await verifySession(bearer(request), env.SESSION_SECRET);
+
     // Pi payments are verified server-side. Prices are configured as Worker secrets/vars;
     // no client-provided amount is ever trusted.
     if (url.pathname === "/api/payments/approve" && request.method === "POST") {
@@ -208,48 +251,6 @@ export default {
       return json({ membership: membership || { active: false, expires_at: null } }, 200, headers);
     }
 
-    if (request.method === "POST" && url.pathname === "/api/auth/pi") {
-      const declaredLength = Number(request.headers.get("Content-Length") || 0);
-      if (declaredLength > 8192) return json({ error: "Request too large" }, 413, headers);
-      let rawBody: string;
-      try { rawBody = await request.text(); } catch { return json({ error: "Invalid request body" }, 400, headers); }
-      if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Request too large" }, 413, headers);
-      let body: { accessToken?: string };
-      try { body = JSON.parse(rawBody) as { accessToken?: string }; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
-      if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.accessToken !== "string" || !body.accessToken || body.accessToken.length > 4096) {
-        return json({ error: "Pi access token required" }, 400, headers);
-      }
-      const appStudioResponse = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ accessToken: body.accessToken }),
-        signal: AbortSignal.timeout(10000)
-      }).catch(() => null);
-      if (!appStudioResponse) return json({ error: "App Studio authentication service unavailable" }, 502, headers);
-      if (!appStudioResponse.ok) return json({ error: "Pi authentication failed" }, 401, headers);
-      let verified: { sessionToken?: string; user?: { uid?: string; username?: string } };
-      try { verified = await appStudioResponse.json() as typeof verified; }
-      catch { return json({ error: "Invalid App Studio identity response" }, 502, headers); }
-      if (!verified || typeof verified !== "object" ||
-          typeof verified.sessionToken !== "string" || verified.sessionToken.length === 0 ||
-          !verified.user ||
-          typeof verified.user.uid !== "string" || verified.user.uid.length === 0 || verified.user.uid.length > 256 ||
-          typeof verified.user.username !== "string" || verified.user.username.trim().length === 0 || verified.user.username.length > 64) {
-        return json({ error: "Invalid App Studio identity response" }, 502, headers);
-      }
-      // Only the identity returned by App Studio is trusted. Browser-supplied uid/username are ignored.
-      const trustedUser = { uid: verified.user.uid, username: verified.user.username.trim() };
-      if (env.DB) {
-        await env.DB.prepare(`INSERT INTO players (uid, username) VALUES (?, ?)
-          ON CONFLICT(uid) DO UPDATE SET username = excluded.username, updated_at = CURRENT_TIMESTAMP`)
-          .bind(trustedUser.uid, trustedUser.username).run();
-      }
-      const sessionToken = await issueSession(trustedUser, env.SESSION_SECRET);
-      return json({ user: trustedUser, sessionToken, expiresIn: 3600 }, 200, headers);
-    }
-
-    if (request.method === "GET" && url.pathname === "/api/me") {
-      const session = await verifySession(bearer(request), env.SESSION_SECRET);
       return session ? json({ uid: session.uid, username: session.username, expiresAt: session.exp }, 200, headers) : json({ error: "Unauthorized" }, 401, headers);
     }
 
