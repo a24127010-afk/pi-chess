@@ -1,4 +1,4 @@
-type Props = { sessionToken: string };
+type Props = { apiBase?: string; sessionToken: string; uid?: string };
 
 export default function PiPaymentsPanel({ sessionToken }: Props) {
   return <section className="hub-card pi-premium-panel">
