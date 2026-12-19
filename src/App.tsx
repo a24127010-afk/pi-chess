@@ -670,6 +670,16 @@ export default function App() {
     setEngineThinking(false);
   }
 
+  function startFromHome(nextMode: "computer" | "online") {
+    switchMode(nextMode);
+    window.setTimeout(() => document.getElementById("play")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    if (nextMode === "online") void startQuickMatch();
+  }
+
+  function openWorldTournaments() {
+    document.getElementById("tournaments")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   function switchMode(nextMode: Mode) {
     disconnectOnline();
     if (nextMode !== "online") {
@@ -852,6 +862,22 @@ export default function App() {
               </button>}
         </div>
         <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
+      </section>
+      <section className="home-actions" aria-label="ابدأ اللعب">
+        <div className="home-actions-heading">
+          <div><div className="eyebrow">CHOOSE YOUR NEXT MATCH</div><h2>ابدأ مغامرتك في الشطرنج</h2><p>اختر طريقة اللعب وانطلق مباشرة.</p></div>
+        </div>
+        <div className="home-action-grid">
+          <button type="button" className="home-action-card home-action-ai" onClick={() => startFromHome("computer")}>
+            <span className="home-action-icon">♟</span><span className="home-action-copy"><b>ابدأ ضد ذكاء اصطناعي</b><small>تدرّب وتحدَّ محرك Stockfish بمستويات مختلفة.</small></span><span className="home-action-arrow">←</span>
+          </button>
+          <button type="button" className="home-action-card home-action-player" onClick={() => startFromHome("online")}>
+            <span className="home-action-icon">♟♟</span><span className="home-action-copy"><b>ابدأ ضد لاعب</b><small>ابحث عن منافس والعب مباشرة حول العالم.</small></span><span className="home-action-arrow">←</span>
+          </button>
+          <button type="button" className="home-action-card home-action-tournament" onClick={openWorldTournaments}>
+            <span className="home-action-icon">🏆</span><span className="home-action-copy"><b>ادخل إلى البطولات العالمية</b><small>استكشف البطولات المفتوحة وتنافس على الصدارة.</small></span><span className="home-action-arrow">←</span>
+          </button>
+        </div>
       </section>
       <section className="player-profile" id="profile" aria-label="ملف اللاعب">
         <div className="profile-heading">
