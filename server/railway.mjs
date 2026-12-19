@@ -277,19 +277,19 @@ server.on("upgrade", async (request, socket, head) => {
   const match = url.pathname.match(new RegExp("^/api/rooms/([A-Z0-9]{12})$","i"));
   const origin = request.headers.origin || "";
   if (!match || (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) || !pool) {
-    socket.write("HTTP/1.1 403 Forbidden\\r\\n\\r\\n"); socket.destroy(); return;
+    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); socket.destroy(); return;
   }
   const roomId = match[1].toUpperCase();
   const session = verify(url.searchParams.get("session"));
-  if (!session) { socket.write("HTTP/1.1 401 Unauthorized\\r\\n\\r\\n"); socket.destroy(); return; }
+  if (!session) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); socket.destroy(); return; }
   try {
     const room = await pool.query("SELECT id,fen,status FROM chess_rooms WHERE id=$1",[roomId]);
-    if (!room.rowCount || room.rows[0].status === "finished") { socket.write("HTTP/1.1 404 Not Found\\r\\n\\r\\n"); socket.destroy(); return; }
+    if (!room.rowCount || room.rows[0].status === "finished") { socket.write("HTTP/1.1 404 Not Found\r\n\r\n"); socket.destroy(); return; }
     let seat = await pool.query("SELECT color FROM chess_room_players WHERE room_id=$1 AND uid=$2",[roomId,session.uid]);
     if (!seat.rowCount) {
       const seats = await pool.query("SELECT color FROM chess_room_players WHERE room_id=$1",[roomId]);
       const color = !seats.rows.some(row => row.color === "w") ? "w" : !seats.rows.some(row => row.color === "b") ? "b" : null;
-      if (!color) { socket.write("HTTP/1.1 409 Conflict\\r\\n\\r\\n"); socket.destroy(); return; }
+      if (!color) { socket.write("HTTP/1.1 409 Conflict\r\n\r\n"); socket.destroy(); return; }
       await pool.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,$3)",[roomId,session.uid,color]);
       seat = { rows:[{color}], rowCount:1 };
     }
