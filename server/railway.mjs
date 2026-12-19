@@ -3,13 +3,13 @@ import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import pg from "pg";
 import { Chess } from "chess.js";
 import { WebSocketServer, WebSocket } from "ws";
+import { exchangePiAccessToken, verifiedIdentity } from "./pi-app-studio-auth.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
 const DATABASE_URL = process.env.DATABASE_URL;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "";
-const APP_STUDIO_LOGIN_URL = "https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login";
 const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 10, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 
 function sign(payload) {
@@ -128,22 +128,16 @@ const server = createServer(async (req,res) => {
       const input = await bodyJson(req);
       if (typeof input.accessToken !== "string" || input.accessToken.length < 20 || input.accessToken.length > 4096)
         return send(res,400,{error:"Pi access token required"},origin);
-      let response;
-      try {
-        response = await fetch(APP_STUDIO_LOGIN_URL,{
-          method:"POST",headers:{"content-type":"application/json",accept:"application/json"},
-          body:JSON.stringify({accessToken:input.accessToken}),signal:AbortSignal.timeout(12000)
-        });
-      } catch { return send(res,502,{error:"تعذر الوصول إلى خدمة التحقق من Pi App Studio."},origin); }
-      if ([400,401,403].includes(response.status)) return send(res,401,{error:"رفض App Studio رمز Pi. أعد تسجيل الدخول من Pi Browser."},origin);
-      if (!response.ok) return send(res,502,{error:"App Studio verification failed",upstreamStatus:response.status},origin);
       let verified;
-      try { verified = await response.json(); } catch { return send(res,502,{error:"Invalid App Studio response"},origin); }
-      const user = verified?.user;
-      if (typeof verified?.sessionToken !== "string" || !user || typeof user.uid !== "string" || typeof user.username !== "string" ||
-          !user.uid.trim() || !user.username.trim() || user.uid.length > 256 || user.username.length > 64)
-        return send(res,502,{error:"App Studio did not return a verified user identity"},origin);
-      const identity = {uid:user.uid.trim(),username:user.username.trim()};
+      try {
+        verified = await exchangePiAccessToken(input.accessToken);
+      } catch (error) {
+        if (error?.status === 401) return send(res,401,{error:"رفض App Studio رمز Pi. أعد تسجيل الدخول من Pi Browser."},origin);
+        if (error?.status === 502) return send(res,502,{error:error.message},origin);
+        return send(res,502,{error:"تعذر الوصول إلى خدمة التحقق من Pi App Studio."},origin);
+      }
+      const identity = verifiedIdentity(verified); 
+      if (!identity) return send(res,502,{error:"App Studio did not return a verified user identity"},origin);
       await pool.query(`INSERT INTO players(uid,username) VALUES($1,$2)
         ON CONFLICT(uid) DO UPDATE SET username=EXCLUDED.username,updated_at=NOW()`,[identity.uid,identity.username]);
       const sessionToken = sign({...identity,exp:Math.floor(Date.now()/1000)+3600});
