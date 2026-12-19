@@ -839,8 +839,8 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Pi Chess"><span className="brand-mark">♞</span><span>Pi <b>Chess World</b></span></a>
-        <div className="topbar-actions"><div className="language"><Globe2 size={16} /> العربية</div>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}{playerProfile ? ` · ${playerProfile.rating} ELO` : ""}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
+        <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
+        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <a href="#play">♟ اللعب</a>
@@ -850,33 +850,52 @@ export default function App() {
         <a href="#tournaments">♜ البطولات</a>
         <a href="#training">🎯 التدريب</a>
       </nav>
-      <section className="hero">
-        <div className="eyebrow">PI NETWORK · GLOBAL CHESS</div>
-        <h1>فكّر بذكاء، <span>والعب بشغف.</span></h1>
-        <p>منصة شطرنج عالمية بهوية Pi، ومباريات مباشرة بين اللاعبين حول العالم.</p>
-        <div className="hero-auth">
-          {piUser
-            ? <div className="pi-account"><ShieldCheck size={17} /><span>تم تسجيل الدخول بحساب @{piUser.username}</span></div>
-            : <button type="button" className="pi-login hero-pi-login" onClick={loginPi} disabled={authBusy}>
-                <LogIn size={18} />{authBusy ? "جارٍ فتح تسجيل الدخول…" : "سجّل الدخول باستخدام Pi"}
-              </button>}
+      <section className="hero grandmaster-hero">
+        <div className="hero-copy">
+          <div className="eyebrow">PI NETWORK · GLOBAL CHESS EXPERIENCE</div>
+          <div className="hero-kicker"><span className="hero-kicker-dot" /> ساحة الشطرنج العالمية</div>
+          <h1>ارتقِ إلى مستوى <span>الأساتذة.</span></h1>
+          <p>تحدَّ الذكاء الاصطناعي، نافس لاعبين من حول العالم، واصنع اسمك في Pi Chess.</p>
+          <div className="hero-auth">
+            {piUser
+              ? <div className="pi-account hero-account"><ShieldCheck size={17} /><span>حساب Pi متصل · @{piUser.username}</span></div>
+              : <button type="button" className="pi-login hero-pi-login" onClick={loginPi} disabled={authBusy}>
+                  <LogIn size={18} />{authBusy ? "جارٍ فتح تسجيل الدخول…" : "تسجيل دخول آمن عبر Pi"}
+                </button>}
+          </div>
+          <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — اللعب المحلي متاح"}</div>
         </div>
-        <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
+        <div className="hero-chess-art" aria-hidden="true">
+          <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
+          <span className="hero-piece hero-king">♔</span><span className="hero-piece hero-knight">♞</span>
+          <span className="hero-art-caption">THINK · PLAY · MASTER</span>
+        </div>
       </section>
-      <section className="home-actions" aria-label="ابدأ اللعب">
+      <section className="home-actions grandmaster-home" aria-label="ابدأ اللعب">
         <div className="home-actions-heading">
-          <div><div className="eyebrow">CHOOSE YOUR NEXT MATCH</div><h2>ابدأ مغامرتك في الشطرنج</h2><p>اختر طريقة اللعب وانطلق مباشرة.</p></div>
+          <div><div className="eyebrow">YOUR NEXT MOVE</div><h2>ابدأ اللعب الآن</h2><p>اختر ساحة التحدي المناسبة لك.</p></div>
+          <span className="home-rating">${piUser ? (playerProfile?.rating ?? "—") + " ELO" : "PI CHESS"}</span>
         </div>
-        <div className="home-action-grid">
-          <button type="button" className="home-action-card home-action-ai" onClick={() => startFromHome("computer")}>
-            <span className="home-action-icon">♟</span><span className="home-action-copy"><b>ابدأ ضد ذكاء اصطناعي</b><small>تدرّب وتحدَّ محرك Stockfish بمستويات مختلفة.</small></span><span className="home-action-arrow">←</span>
-          </button>
+        <div className="home-action-grid grandmaster-grid">
           <button type="button" className="home-action-card home-action-player" onClick={() => startFromHome("online")}>
-            <span className="home-action-icon">♟♟</span><span className="home-action-copy"><b>ابدأ ضد لاعب</b><small>ابحث عن منافس والعب مباشرة حول العالم.</small></span><span className="home-action-arrow">←</span>
+            <span className="home-action-icon">♟♟</span><span className="home-action-copy"><b>لاعب ضد لاعب</b><small>منافسات مباشرة مع لاعبين حول العالم.</small></span><span className="home-action-arrow">←</span>
+          </button>
+          <button type="button" className="home-action-card home-action-ai" onClick={() => startFromHome("computer")}>
+            <span className="home-action-icon">♞</span><span className="home-action-copy"><b>شطرنج الذكاء الاصطناعي</b><small>تدرّب ضد Stockfish بمستويات متعددة.</small></span><span className="home-action-arrow">←</span>
           </button>
           <button type="button" className="home-action-card home-action-tournament" onClick={openWorldTournaments}>
-            <span className="home-action-icon">🏆</span><span className="home-action-copy"><b>ادخل إلى البطولات العالمية</b><small>استكشف البطولات المفتوحة وتنافس على الصدارة.</small></span><span className="home-action-arrow">←</span>
+            <span className="home-action-icon">🏆</span><span className="home-action-copy"><b>البطولات العالمية</b><small>اكتشف البطولات المفتوحة وانضم للمنافسة.</small></span><span className="home-action-arrow">←</span>
           </button>
+          <button type="button" className="home-action-card home-action-leaderboard" onClick={() => document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+            <span className="home-action-icon">♛</span><span className="home-action-copy"><b>التصنيف العالمي</b><small>تابع أفضل اللاعبين وترتيبك بينهم.</small></span><span className="home-action-arrow">←</span>
+          </button>
+        </div>
+        <div className="featured-event">
+          <div className="featured-event-art"><span>♜</span><small>PI CHESS · GLOBAL ARENA</small></div>
+          <div className="featured-event-copy">
+            <div className="featured-label"><Trophy size={14} /> البطولة المميزة</div>
+            {tournaments.length ? <><h3>{tournaments[0].name}</h3><p>المنظم @{tournaments[0].organizer} · {tournaments[0].entrants}/{tournaments[0].max_players} لاعب</p><button type="button" onClick={() => joinTournament(tournaments[0].id)} disabled={tournaments[0].status !== "open"}>انضم إلى البطولة</button></> : <><h3>بطولات Pi Chess قادمة</h3><p>ستظهر هنا البطولة المنشورة التالية عند توفرها في الساحة العالمية.</p><button type="button" onClick={openWorldTournaments}>استكشف البطولات</button></>}
+          </div>
         </div>
       </section>
       <section className="player-profile" id="profile" aria-label="ملف اللاعب">
