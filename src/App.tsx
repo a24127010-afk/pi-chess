@@ -902,6 +902,7 @@ export default function App() {
             <div className="profile-progress-note"><Target size={15} /> سجل المباريات والنتائج هنا يُحمّل من قاعدة البيانات بعد انتهاء مباريات الإنترنت؛ مباريات الكمبيوتر والمحلي لا تدخل في التصنيف العالمي.</div>
           </div>
         ) : (
+          <>
           <div className="profile-guest"><div className="profile-avatar">♟</div><div><b>أنشئ هويتك كلاعب</b><p>سجّل الدخول باستخدام Pi لعرض تقييمك وميدالياتك وسجل مبارياتك.</p></div><button className="action-button primary" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button></div>
           <div className="profile-achievements">
             <div className="profile-subheading"><b><Trophy size={16} /> الإنجازات والميداليات</b><span>سجّل الدخول وافتح إنجازاتك</span></div>
@@ -917,6 +918,7 @@ export default function App() {
             <div className="profile-subheading"><b><History size={16} /> آخر المباريات</b><span>سجل شخصي</span></div>
             <div className="history-empty"><History size={20} /><span>سجّل الدخول بحساب Pi لعرض نتائج مبارياتك المسجلة.</span></div>
           </div>
+          </>
         )}
       </section>
             <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
