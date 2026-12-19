@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck } from "lucide-react";
+import { RotateCcw, Users, Cpu, Flag, Globe2, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, Medal, History, Target } from "lucide-react";
 import { authenticateWithPi } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
@@ -17,7 +17,8 @@ type Mode = "computer" | "local" | "online";
 type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
-type PlayerProfile = { rating: number; games_played: number; wins: number };
+type PlayerProfile = { rating: number; games_played: number; wins: number; draws: number; losses: number; created_at?: string };
+type PlayerGame = { id: string; opponent: string; outcome: "win" | "loss" | "draw"; color: "white" | "black"; created_at: string; rating_delta: number };
 function cloneGame(source: Chess): Chess {
   const copy = new Chess();
   for (const move of source.history({ verbose: true })) {
@@ -73,6 +74,8 @@ export default function App() {
   const [tournamentCapacity, setTournamentCapacity] = useState("32");
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
+  const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
   const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
   const [chatMessages, setChatMessages] = useState<{ username: string; text: string; sentAt: number }[]>([]);
@@ -357,6 +360,7 @@ export default function App() {
           if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) void startVoice();
           setOnlinePlayers(message.players ?? 1);
           setOnlineResult(message.result === "white-wins" ? "فاز الأبيض" : message.result === "black-wins" ? "فاز الأسود" : message.result === "draw" ? "تعادل" : "");
+          if (message.status === "finished" && token) void loadPlayerData(token);
           setSelected(null);
           setNotice("تمت مزامنة المباراة من الخادم");
         } else if (message.type === "chat" && message.username && message.text) {
@@ -384,6 +388,30 @@ export default function App() {
     };
   }
 
+  async function loadPlayerData(token: string) {
+    if (!apiBase) return;
+    setProfileLoading(true);
+    try {
+      const headers = { Authorization: "Bearer " + token };
+      const [profileResponse, gamesResponse] = await Promise.all([
+        fetch(apiBase + "/api/profile", { headers }),
+        fetch(apiBase + "/api/games?limit=10", { headers })
+      ]);
+      if (profileResponse.ok) {
+        const data = await profileResponse.json() as { profile: PlayerProfile };
+        setPlayerProfile(data.profile);
+      }
+      if (gamesResponse.ok) {
+        const data = await gamesResponse.json() as { games: PlayerGame[] };
+        setPlayerGames(data.games || []);
+      }
+    } catch {
+      setNotice("تعذر تحديث سجل اللاعب حالياً؛ حاول مجدداً بعد قليل.");
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
   async function loginPi() {
     if (authBusy) return;
     setAuthBusy(true);
@@ -400,11 +428,7 @@ export default function App() {
       if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
       setPiUser(data.user);
       setSessionToken(data.sessionToken);
-      const profileResponse = await fetch(apiBase + "/api/profile", { headers: { Authorization: "Bearer " + data.sessionToken } });
-      if (profileResponse.ok) {
-        const profileData = await profileResponse.json() as { profile: PlayerProfile };
-        setPlayerProfile(profileData.profile);
-      }
+      await loadPlayerData(data.sessionToken);
       setNotice("تم التحقق من حساب Pi بنجاح");
       let savedRoom = "";
       try { savedRoom = localStorage.getItem(SAVED_ROOM_KEY) || ""; } catch { /* storage may be unavailable */ }
@@ -831,8 +855,8 @@ export default function App() {
       </section>
       <section className="player-profile" id="profile" aria-label="ملف اللاعب">
         <div className="profile-heading">
-          <div><div className="eyebrow">YOUR CHESS IDENTITY</div><h2>ملف اللاعب</h2><p>إحصائياتك وتقدمك في عالم Pi Chess.</p></div>
-          {piUser && <span className="profile-online"><ShieldCheck size={14} /> حساب Pi موثّق في هذه الجلسة</span>}
+          <div><div className="eyebrow">YOUR CHESS IDENTITY</div><h2>ملف اللاعب</h2><p>إنجازاتك ونتائجك الحقيقية في مباريات Pi Chess العالمية.</p></div>
+          {piUser && <span className="profile-online"><ShieldCheck size={14} /> @{piUser.username}</span>}
         </div>
         {piUser ? (
           <div className="profile-content">
@@ -844,19 +868,44 @@ export default function App() {
               <div><strong>{playerProfile?.rating ?? "—"}</strong><small>التقييم ELO</small></div>
               <div><strong>{playerProfile?.games_played ?? 0}</strong><small>المباريات</small></div>
               <div><strong>{playerProfile?.wins ?? 0}</strong><small>الانتصارات</small></div>
-              <div><strong>{playerProfile && playerProfile.games_played > 0 ? Math.round((playerProfile.wins / playerProfile.games_played) * 100) + "%" : "—"}</strong><small>نسبة الفوز</small></div>
+              <div><strong>{playerProfile?.draws ?? 0}</strong><small>التعادلات</small></div>
             </div>
             <div className="profile-progress">
               <div className="profile-progress-label"><b>تقدم اللاعب</b><span>{(playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15} XP تقديرية</span></div>
               <div className="profile-progress-track"><span style={{ width: ((((playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15) % 500) / 5) + "%" }} /></div>
-              <small>نقاط الخبرة تقديرية من سجل المباريات، وليست رصيداً أو مكافأة قابلة للصرف.</small>
+              <small>الخبرة محسوبة من المباريات المسجلة وليست رصيداً مالياً.</small>
             </div>
+            <div className="profile-achievements">
+              <div className="profile-subheading"><b><Trophy size={16} /> الإنجازات والميداليات</b><span>تُفتح تلقائياً حسب نتائجك</span></div>
+              <div className="achievement-grid">
+                {[
+                  { icon: "♟", title: "أول مباراة", detail: "أكمل مباراة مسجلة", earned: (playerProfile?.games_played ?? 0) >= 1 },
+                  { icon: "🥉", title: "خمسة انتصارات", detail: "حقق 5 انتصارات", earned: (playerProfile?.wins ?? 0) >= 5 },
+                  { icon: "🏅", title: "لاعب مثابر", detail: "أكمل 25 مباراة", earned: (playerProfile?.games_played ?? 0) >= 25 },
+                  { icon: "⭐", title: "نخبة 1500", detail: "بلوغ تقييم 1500", earned: (playerProfile?.rating ?? 0) >= 1500 },
+                  { icon: "🤝", title: "روح رياضية", detail: "حقق 5 تعادلات", earned: (playerProfile?.draws ?? 0) >= 5 }
+                ].map(item => <div className={item.earned ? "achievement earned" : "achievement locked"} key={item.title}>
+                  <span className="achievement-icon">{item.icon}</span><span><b>{item.title}</b><small>{item.detail}</small></span><span className="achievement-state">{item.earned ? "مكتسب" : "مقفل"}</span>
+                </div>)}
+              </div>
+            </div>
+            <div className="profile-history">
+              <div className="profile-subheading"><b><History size={16} /> آخر المباريات</b><span>{profileLoading ? "جارٍ التحديث…" : "آخر 10 مباريات عبر الإنترنت"}</span></div>
+              {playerGames.length ? <div className="game-history-list">
+                {playerGames.map(match => <div className="game-history-row" key={match.id}>
+                  <span className={"game-result " + match.outcome}>{match.outcome === "win" ? "فوز" : match.outcome === "loss" ? "خسارة" : "تعادل"}</span>
+                  <span className="game-opponent"><b>ضد @{match.opponent}</b><small>{match.color === "white" ? "لعبت بالأبيض" : "لعبت بالأسود"} · {new Date(match.created_at).toLocaleDateString("ar")}</small></span>
+                  <strong className={match.rating_delta > 0 ? "rating-up" : match.rating_delta < 0 ? "rating-down" : ""}>{match.rating_delta > 0 ? "+" : ""}{match.rating_delta}</strong>
+                </div>)}
+              </div> : <div className="history-empty"><History size={20} /><span>{profileLoading ? "جارٍ تحميل سجل المباريات…" : "لا توجد مباريات إنترنت مسجلة في حسابك بعد."}</span></div>}
+            </div>
+            <div className="profile-progress-note"><Target size={15} /> سجل المباريات والنتائج هنا يُحمّل من قاعدة البيانات بعد انتهاء مباريات الإنترنت؛ مباريات الكمبيوتر والمحلي لا تدخل في التصنيف العالمي.</div>
           </div>
         ) : (
-          <div className="profile-guest"><div className="profile-avatar">♟</div><div><b>أنشئ هويتك كلاعب</b><p>سجّل الدخول باستخدام Pi لعرض تقييمك ومبارياتك وانتصاراتك هنا.</p></div><button className="action-button primary" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button></div>
+          <div className="profile-guest"><div className="profile-avatar">♟</div><div><b>أنشئ هويتك كلاعب</b><p>سجّل الدخول باستخدام Pi لعرض تقييمك وميدالياتك وسجل مبارياتك.</p></div><button className="action-button primary" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button></div>
         )}
       </section>
-      <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
+            <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
       <section className="global-hub" id="arena">
         <div className="hub-heading">
           <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
