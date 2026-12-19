@@ -28,6 +28,7 @@ function cloneGame(source: Chess): Chess {
 }
 const apiBase = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env.VITE_CHESS_API_URL?.replace(/\/$/, "");
 const SAVED_ROOM_KEY = "pi-chess-room-code-v1";
+const PI_SESSION_KEY = "pi-chess-verified-session-v1";
 
 function createEngineWorker() {
   return new Worker("/engine/stockfish-19-lite-single.js");
@@ -428,6 +429,7 @@ export default function App() {
       if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
       setPiUser(data.user);
       setSessionToken(data.sessionToken);
+      try { sessionStorage.setItem(PI_SESSION_KEY, data.sessionToken); } catch { /* session storage may be disabled */ }
       await loadPlayerData(data.sessionToken);
       setNotice("تم التحقق من حساب Pi بنجاح");
       let savedRoom = "";
@@ -506,6 +508,38 @@ export default function App() {
     } catch { localStorage.removeItem("pi-chess-local-game-v1"); }
   }, []);
 
+  // Restore only our own short-lived, server-signed session. Never persist the Pi access token.
+  useEffect(() => {
+    let active = true;
+    async function restorePiSession() {
+      if (!apiBase) return;
+      let savedToken = "";
+      try { savedToken = sessionStorage.getItem(PI_SESSION_KEY) || ""; } catch { return; }
+      if (!savedToken) return;
+      try {
+        const response = await fetch(apiBase + "/api/me", {
+          method: "GET",
+          headers: { Authorization: "Bearer " + savedToken },
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) {
+          try { sessionStorage.removeItem(PI_SESSION_KEY); } catch { /* storage may be unavailable */ }
+          return;
+        }
+        const verified = await response.json() as { uid?: string; username?: string };
+        if (!active || typeof verified.uid !== "string" || typeof verified.username !== "string") return;
+        setPiUser({ uid: verified.uid, username: verified.username });
+        setSessionToken(savedToken);
+        await loadPlayerData(savedToken);
+        if (active) setNotice("تم استعادة جلسة Pi الموثّقة بأمان.");
+      } catch {
+        if (active) setNotice("تعذر استعادة جلسة Pi الآن؛ تحقق من الاتصال ثم أعد المحاولة.");
+      }
+    }
+    void restorePiSession();
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (mode !== "computer") {
       workerRef.current?.terminate();
