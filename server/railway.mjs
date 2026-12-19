@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import pg from "pg";
+import { Chess } from "chess.js";
+import { WebSocketServer, WebSocket } from "ws";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -66,6 +68,22 @@ async function initDb() {
       uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       expires_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS chess_rooms (
+      id VARCHAR(12) PRIMARY KEY,
+      fen TEXT NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'waiting',
+      result VARCHAR(20),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS chess_room_players (
+      room_id VARCHAR(12) NOT NULL REFERENCES chess_rooms(id) ON DELETE CASCADE,
+      uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
+      color CHAR(1) NOT NULL CHECK (color IN ('w','b')),
+      joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(room_id,uid),
+      UNIQUE(room_id,color)
     );
     CREATE TABLE IF NOT EXISTS tournaments (
       id VARCHAR(12) PRIMARY KEY,
@@ -152,6 +170,18 @@ const server = createServer(async (req,res) => {
       const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
       return send(res,200,{profile:result.rows[0] || null,games:[]},origin);
     }
+    if (req.method === "POST" && url.pathname === "/api/rooms") {
+      const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("INSERT INTO chess_rooms(id,fen,status) VALUES($1,$2,'waiting')",[id,new Chess().fen()]);
+        await client.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,'w')",[id,session.uid]);
+        await client.query("COMMIT");
+        return send(res,201,{roomId:id},origin);
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
+    }
     if (req.method === "GET" && url.pathname === "/api/games") return send(res,200,{games:[]},origin);
     if (req.method === "POST" && url.pathname === "/api/tournaments") {
       const input = await bodyJson(req);
@@ -181,7 +211,7 @@ const server = createServer(async (req,res) => {
       finally { client.release(); }
     }
     if (url.pathname.startsWith("/api/rooms") || url.pathname.startsWith("/api/matchmaking"))
-      return send(res,501,{error:"Multiplayer service migration is in progress; Cloudflare remains the active multiplayer backend until Railway WebSocket rooms pass tests."},origin);
+      return send(res,404,{error:"Room endpoint not found"},origin);
     return send(res,404,{error:"Not found"},origin);
   } catch (error) {
     const status = Number(error?.status) || 500;
@@ -189,6 +219,92 @@ const server = createServer(async (req,res) => {
     return send(res,status,{error:status === 500 ? "Internal server error" : error.message},origin);
   }
 });
+
+const webSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+const roomConnections = new Map();
+function roomClients(roomId) { return roomConnections.get(roomId) || new Map(); }
+function broadcastRoom(roomId, payload) {
+  for (const [client, info] of roomClients(roomId)) {
+    if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ ...payload, you: info.color }));
+  }
+}
+async function publishRoomState(roomId) {
+  const result = await pool.query("SELECT fen,status,result FROM chess_rooms WHERE id=$1",[roomId]);
+  if (!result.rowCount) return;
+  const connected = roomClients(roomId);
+  broadcastRoom(roomId,{type:"state",fen:result.rows[0].fen,status:result.rows[0].status,result:result.rows[0].result || undefined,players:connected.size});
+}
+server.on("upgrade", async (request, socket, head) => {
+  const url = new URL(request.url || "/", "http://localhost");
+  const match = url.pathname.match(/^\\/api\\/rooms\\/([A-Z0-9]{12})$/i);
+  const origin = request.headers.origin || "";
+  if (!match || (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) || !pool) {
+    socket.write("HTTP/1.1 403 Forbidden\\r\\n\\r\\n"); socket.destroy(); return;
+  }
+  const roomId = match[1].toUpperCase();
+  const session = verify(url.searchParams.get("session"));
+  if (!session) { socket.write("HTTP/1.1 401 Unauthorized\\r\\n\\r\\n"); socket.destroy(); return; }
+  try {
+    const room = await pool.query("SELECT id,fen,status FROM chess_rooms WHERE id=$1",[roomId]);
+    if (!room.rowCount || room.rows[0].status === "finished") { socket.write("HTTP/1.1 404 Not Found\\r\\n\\r\\n"); socket.destroy(); return; }
+    let seat = await pool.query("SELECT color FROM chess_room_players WHERE room_id=$1 AND uid=$2",[roomId,session.uid]);
+    if (!seat.rowCount) {
+      const seats = await pool.query("SELECT color FROM chess_room_players WHERE room_id=$1",[roomId]);
+      const color = !seats.rows.some(row => row.color === "w") ? "w" : !seats.rows.some(row => row.color === "b") ? "b" : null;
+      if (!color) { socket.write("HTTP/1.1 409 Conflict\\r\\n\\r\\n"); socket.destroy(); return; }
+      await pool.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,$3)",[roomId,session.uid,color]);
+      seat = { rows:[{color}], rowCount:1 };
+    }
+    webSockets.handleUpgrade(request,socket,head,ws => {
+      const clients = roomClients(roomId);
+      clients.set(ws,{uid:session.uid,username:session.username,color:seat.rows[0].color});
+      roomConnections.set(roomId,clients);
+      void publishRoomState(roomId);
+      for (const client of clients.keys()) if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({type:"player-count",count:clients.size}));
+      ws.on("message",async raw=>{
+        try {
+          const message=JSON.parse(String(raw));
+          if (!message || typeof message.type !== "string") return;
+          const info=clients.get(ws);
+          if (!info) return;
+          if (message.type === "move") {
+            const current=await pool.query("SELECT fen,status FROM chess_rooms WHERE id=$1",[roomId]);
+            if (!current.rowCount || current.rows[0].status === "finished") return;
+            const game=new Chess(current.rows[0].fen);
+            if (game.turn() !== info.color) { ws.send(JSON.stringify({type:"error",message:"ليس دورك في اللعب."})); return; }
+            let move;
+            try { move=game.move({from:message.from,to:message.to,promotion:message.promotion || "q"}); }
+            catch { ws.send(JSON.stringify({type:"error",message:"نقلة غير قانونية."})); return; }
+            const result=game.isCheckmate() ? (game.turn()==="w" ? "black-wins":"white-wins") : game.isDraw() ? "draw" : null;
+            await pool.query("UPDATE chess_rooms SET fen=$2,status=$3,result=$4,updated_at=NOW() WHERE id=$1",[roomId,game.fen(),result ? "finished":"playing",result]);
+            await publishRoomState(roomId);
+          } else if (message.type === "chat") {
+            const text=typeof message.text==="string" ? message.text.trim().slice(0,500) : "";
+            if (text) for (const [client] of clients) if (client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"chat",username:info.username,text,sentAt:Date.now()}));
+          } else if (message.type === "rtc-signal") {
+            const signal=message.signal;
+            if (!signal || !["offer","answer","candidate"].includes(signal.type)) return;
+            for (const [client] of clients) if (client!==ws && client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"rtc-signal",signal}));
+          } else if (message.type === "resign") {
+            const result=info.color==="w" ? "black-wins":"white-wins";
+            await pool.query("UPDATE chess_rooms SET status='finished',result=$2,updated_at=NOW() WHERE id=$1",[roomId,result]);
+            await publishRoomState(roomId);
+          } else if (message.type === "rematch") {
+            await pool.query("UPDATE chess_rooms SET fen=$2,status='playing',result=NULL,updated_at=NOW() WHERE id=$1",[roomId,new Chess().fen()]);
+            await publishRoomState(roomId);
+          }
+        } catch (error) { console.error("Room message failed:",error); }
+      });
+      ws.on("close",()=>{
+        clients.delete(ws);
+        for (const [client] of clients) if (client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"player-disconnected"}));
+        if (!clients.size) roomConnections.delete(roomId);
+        else for (const [client] of clients) if (client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"player-count",count:clients.size}));
+      });
+    });
+  } catch (error) { console.error("WebSocket upgrade failed:",error); socket.destroy(); }
+});
+
 server.listen(PORT,"0.0.0.0",async()=>{
   console.log("Pi Chess Railway API listening on",PORT);
   try { await initDb(); console.log("PostgreSQL schema ready"); }
