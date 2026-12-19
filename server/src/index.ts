@@ -163,6 +163,11 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/me") {
       const session = await verifySession(bearer(request), env.SESSION_SECRET);
 
+      return session ? json({ uid: session.uid, username: session.username, expiresAt: session.exp }, 200, headers) : json({ error: "Unauthorized" }, 401, headers);
+    }
+
+    const session = await verifySession(bearer(request), env.SESSION_SECRET);
+
     // Pi payments are verified server-side. Prices are configured as Worker secrets/vars;
     // no client-provided amount is ever trusted.
     if (url.pathname === "/api/payments/approve" && request.method === "POST") {
@@ -250,11 +255,6 @@ export default {
       const membership = await env.DB.prepare("SELECT expires_at, expires_at > CURRENT_TIMESTAMP AS active FROM premium_memberships WHERE uid = ?").bind(session.uid).first();
       return json({ membership: membership || { active: false, expires_at: null } }, 200, headers);
     }
-
-      return session ? json({ uid: session.uid, username: session.username, expiresAt: session.exp }, 200, headers) : json({ error: "Unauthorized" }, 401, headers);
-    }
-
-    const session = await verifySession(bearer(request), env.SESSION_SECRET);
 
     if (url.pathname === "/api/leaderboard" && request.method === "GET") {
       if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
