@@ -4,6 +4,9 @@ interface Env {
   MATCHMAKING: DurableObjectNamespace;
   ALLOWED_ORIGIN?: string;
   SESSION_SECRET: string;
+  PI_API_KEY?: string;
+  PREMIUM_MONTHLY_PI?: string;
+  TOURNAMENT_ENTRY_PI?: string;
   DB?: D1Database;
 }
 
@@ -115,6 +118,95 @@ export default {
     if (origin && origin !== env.ALLOWED_ORIGIN) return json({ error: "Origin not allowed" }, 403, headers);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) return json({ error: "Server session secret is not configured" }, 503, headers);
+
+
+    // Pi payments are verified server-side. Prices are configured as Worker secrets/vars;
+    // no client-provided amount is ever trusted.
+    if (url.pathname === "/api/payments/approve" && request.method === "POST") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      if (!env.PI_API_KEY || !env.DB) return json({ error: "Pi payments are not configured on the server" }, 503, headers);
+      let body: { paymentId?: string; product?: string; tournamentId?: string };
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      const paymentId = typeof body.paymentId === "string" ? body.paymentId.trim() : "";
+      const product = body.product;
+      if (!paymentId || paymentId.length > 128 || (product !== "premium_monthly" && product !== "tournament_entry")) {
+        return json({ error: "Invalid payment details" }, 400, headers);
+      }
+      if (product === "tournament_entry" && (typeof body.tournamentId !== "string" || !/^[A-Z0-9]{12}$/i.test(body.tournamentId))) {
+        return json({ error: "A valid tournament ID is required" }, 400, headers);
+      }
+      const configuredPrice = product === "premium_monthly" ? Number(env.PREMIUM_MONTHLY_PI) : Number(env.TOURNAMENT_ENTRY_PI);
+      if (!Number.isFinite(configuredPrice) || configuredPrice <= 0) return json({ error: "This Pi price has not been configured yet" }, 503, headers);
+      const piHeaders = { Authorization: "Key " + env.PI_API_KEY, "Content-Type": "application/json" };
+      const lookup = await fetch("https://api.minepi.com/v2/payments/" + encodeURIComponent(paymentId), { headers: piHeaders, signal: AbortSignal.timeout(10000) }).catch(() => null);
+      if (!lookup) return json({ error: "Pi payment service unavailable" }, 502, headers);
+      if (!lookup.ok) return json({ error: "Pi payment could not be verified" }, 400, headers);
+      const payment = await lookup.json() as { identifier?: string; amount?: number; user_uid?: string; metadata?: { product?: string; uid?: string; tournamentId?: string }; status?: { developer_approved?: boolean; developer_completed?: boolean; cancelled?: boolean } };
+      if (payment.user_uid !== session.uid || payment.metadata?.uid !== session.uid ||
+          payment.metadata?.product !== product || (product === "tournament_entry" && payment.metadata?.tournamentId !== body.tournamentId) ||
+          Number(payment.amount) !== configuredPrice || payment.status?.cancelled || payment.status?.developer_completed) {
+        return json({ error: "Payment does not match the signed-in Pi user or expected purchase" }, 400, headers);
+      }
+      await env.DB.prepare(`INSERT INTO pi_payments (payment_id, uid, product, tournament_id, amount, status)
+        VALUES (?, ?, ?, ?, ?, 'pending') ON CONFLICT(payment_id) DO NOTHING`)
+        .bind(paymentId, session.uid, product, product === "tournament_entry" ? body.tournamentId!.toUpperCase() : null, configuredPrice).run();
+      if (!payment.status?.developer_approved) {
+        const approval = await fetch("https://api.minepi.com/v2/payments/" + encodeURIComponent(paymentId) + "/approve", {
+          method: "POST", headers: piHeaders, signal: AbortSignal.timeout(10000)
+        }).catch(() => null);
+        if (!approval || !approval.ok) return json({ error: "Pi server approval failed" }, 502, headers);
+      }
+      return json({ approved: true, paymentId }, 200, headers);
+    }
+
+    if (url.pathname === "/api/payments/complete" && request.method === "POST") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      if (!env.PI_API_KEY || !env.DB) return json({ error: "Pi payments are not configured on the server" }, 503, headers);
+      let body: { paymentId?: string; txid?: string };
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON" }, 400, headers); }
+      const paymentId = typeof body.paymentId === "string" ? body.paymentId.trim() : "";
+      const txid = typeof body.txid === "string" ? body.txid.trim() : "";
+      if (!paymentId || paymentId.length > 128 || !txid || txid.length > 256) return json({ error: "Payment ID and transaction ID are required" }, 400, headers);
+      const record = await env.DB.prepare("SELECT uid, product, tournament_id, amount, status FROM pi_payments WHERE payment_id = ?").bind(paymentId).first<{ uid: string; product: string; tournament_id: string | null; amount: number; status: string }>();
+      if (!record || record.uid !== session.uid) return json({ error: "Payment not found for this Pi user" }, 404, headers);
+      if (record.status === "completed") return json({ completed: true, alreadyCompleted: true }, 200, headers);
+      const piHeaders = { Authorization: "Key " + env.PI_API_KEY, "Content-Type": "application/json" };
+      const lookup = await fetch("https://api.minepi.com/v2/payments/" + encodeURIComponent(paymentId), { headers: piHeaders, signal: AbortSignal.timeout(10000) }).catch(() => null);
+      if (!lookup || !lookup.ok) return json({ error: "Pi payment could not be verified" }, 502, headers);
+      const payment = await lookup.json() as { amount?: number; user_uid?: string; transaction?: { txid?: string }; status?: { developer_approved?: boolean; transaction_verified?: boolean; developer_completed?: boolean; cancelled?: boolean } };
+      if (payment.user_uid !== session.uid || Number(payment.amount) !== record.amount || payment.status?.cancelled ||
+          !payment.status?.developer_approved || !payment.status?.transaction_verified ||
+          payment.transaction?.txid !== txid) return json({ error: "Pi transaction verification failed" }, 400, headers);
+      if (!payment.status?.developer_completed) {
+        const completion = await fetch("https://api.minepi.com/v2/payments/" + encodeURIComponent(paymentId) + "/complete", {
+          method: "POST", headers: piHeaders, body: JSON.stringify({ txid }), signal: AbortSignal.timeout(10000)
+        }).catch(() => null);
+        if (!completion || !completion.ok) return json({ error: "Pi payment completion failed" }, 502, headers);
+      }
+      if (record.product === "premium_monthly") {
+        await env.DB.prepare(`INSERT INTO premium_memberships (uid, expires_at, last_payment_id)
+          VALUES (?, datetime('now', '+1 month'), ?)
+          ON CONFLICT(uid) DO UPDATE SET expires_at = datetime(
+            CASE WHEN premium_memberships.expires_at > CURRENT_TIMESTAMP THEN premium_memberships.expires_at ELSE CURRENT_TIMESTAMP END,
+            '+1 month'), last_payment_id = excluded.last_payment_id`).bind(session.uid, paymentId).run();
+      } else if (record.product === "tournament_entry" && record.tournament_id) {
+        const joined = await env.DB.prepare(`INSERT INTO tournament_entries (tournament_id, uid, payment_id, paid_amount)
+          SELECT t.id, ?, ?, ? FROM tournaments t WHERE t.id = ? AND t.status = 'open'
+          AND (SELECT COUNT(*) FROM tournament_entries WHERE tournament_id = t.id) < t.max_players
+          ON CONFLICT(tournament_id, uid) DO NOTHING`)
+          .bind(session.uid, paymentId, record.amount, record.tournament_id).run();
+        if (!joined.meta.changes) return json({ error: "Payment completed, but tournament entry could not be created; contact support with payment ID" }, 409, headers);
+      }
+      await env.DB.prepare("UPDATE pi_payments SET status = 'completed', txid = ?, completed_at = CURRENT_TIMESTAMP WHERE payment_id = ?").bind(txid, paymentId).run();
+      return json({ completed: true, product: record.product }, 200, headers);
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/membership") {
+      if (!session) return json({ error: "Pi sign-in required" }, 401, headers);
+      if (!env.DB) return json({ error: "Global database is not configured" }, 503, headers);
+      const membership = await env.DB.prepare("SELECT expires_at, expires_at > CURRENT_TIMESTAMP AS active FROM premium_memberships WHERE uid = ?").bind(session.uid).first();
+      return json({ membership: membership || { active: false, expires_at: null } }, 200, headers);
+    }
 
     if (request.method === "POST" && url.pathname === "/api/auth/pi") {
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
