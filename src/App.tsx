@@ -422,8 +422,10 @@ export default function App() {
       if (!apiBase) throw new Error("عنوان خادم Pi Chess غير مضبوط بعد.");
       const response = await fetch(apiBase + "/api/auth/pi", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ accessToken: auth.accessToken })
+        headers: { "content-type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ accessToken: auth.accessToken }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000)
       });
       const data = await response.json() as { user?: { uid: string; username: string }; sessionToken?: string; error?: string };
       if (!response.ok || !data.user || !data.sessionToken) throw new Error(data.error || "تعذر التحقق من حساب Pi.");
