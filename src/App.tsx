@@ -903,6 +903,20 @@ export default function App() {
           </div>
         ) : (
           <div className="profile-guest"><div className="profile-avatar">♟</div><div><b>أنشئ هويتك كلاعب</b><p>سجّل الدخول باستخدام Pi لعرض تقييمك وميدالياتك وسجل مبارياتك.</p></div><button className="action-button primary" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button></div>
+          <div className="profile-achievements">
+            <div className="profile-subheading"><b><Trophy size={16} /> الإنجازات والميداليات</b><span>سجّل الدخول وافتح إنجازاتك</span></div>
+            <div className="achievement-grid">
+              <div className="achievement locked"><span className="achievement-icon">♟</span><span><b>أول مباراة</b><small>أكمل مباراة مسجلة</small></span><span className="achievement-state">مقفل</span></div>
+              <div className="achievement locked"><span className="achievement-icon">🥉</span><span><b>خمسة انتصارات</b><small>حقق 5 انتصارات</small></span><span className="achievement-state">مقفل</span></div>
+              <div className="achievement locked"><span className="achievement-icon">🏅</span><span><b>لاعب مثابر</b><small>أكمل 25 مباراة</small></span><span className="achievement-state">مقفل</span></div>
+              <div className="achievement locked"><span className="achievement-icon">⭐</span><span><b>نخبة 1500</b><small>بلوغ تقييم 1500</small></span><span className="achievement-state">مقفل</span></div>
+              <div className="achievement locked"><span className="achievement-icon">🤝</span><span><b>روح رياضية</b><small>حقق 5 تعادلات</small></span><span className="achievement-state">مقفل</span></div>
+            </div>
+          </div>
+          <div className="profile-history">
+            <div className="profile-subheading"><b><History size={16} /> آخر المباريات</b><span>سجل شخصي</span></div>
+            <div className="history-empty"><History size={20} /><span>سجّل الدخول بحساب Pi لعرض نتائج مبارياتك المسجلة.</span></div>
+          </div>
         )}
       </section>
             <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
