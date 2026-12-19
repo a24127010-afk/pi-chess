@@ -4,6 +4,7 @@ import pg from "pg";
 import { Chess } from "chess.js";
 import { WebSocketServer, WebSocket } from "ws";
 import { exchangePiAccessToken, verifiedIdentity } from "./pi-app-studio-auth.mjs";
+import { calculateEloDelta } from "./elo.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -79,9 +80,28 @@ async function initDb() {
       fen TEXT NOT NULL,
       status VARCHAR(20) NOT NULL DEFAULT 'waiting',
       result VARCHAR(20),
+      moves_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      game_number INTEGER NOT NULL DEFAULT 1,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE chess_rooms ADD COLUMN IF NOT EXISTS moves_json JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE chess_rooms ADD COLUMN IF NOT EXISTS game_number INTEGER NOT NULL DEFAULT 1;
+    CREATE TABLE IF NOT EXISTS games (
+      id UUID PRIMARY KEY,
+      room_id VARCHAR(12) NOT NULL REFERENCES chess_rooms(id) ON DELETE CASCADE,
+      game_number INTEGER NOT NULL,
+      white_uid TEXT NOT NULL REFERENCES players(uid),
+      black_uid TEXT NOT NULL REFERENCES players(uid),
+      result VARCHAR(20) NOT NULL CHECK (result IN ('white-wins','black-wins','draw')),
+      moves_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      white_rating_delta INTEGER NOT NULL DEFAULT 0,
+      black_rating_delta INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(room_id, game_number)
+    );
+    CREATE INDEX IF NOT EXISTS idx_games_white_uid ON games(white_uid, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_games_black_uid ON games(black_uid, created_at DESC);
     CREATE TABLE IF NOT EXISTS chess_room_players (
       room_id VARCHAR(12) NOT NULL REFERENCES chess_rooms(id) ON DELETE CASCADE,
       uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
@@ -214,7 +234,27 @@ const server = createServer(async (req,res) => {
       } catch (error) { await client.query("ROLLBACK"); throw error; }
       finally { client.release(); }
     }
-    if (req.method === "GET" && url.pathname === "/api/games") return send(res,200,{games:[]},origin);
+    if (req.method === "GET" && url.pathname === "/api/games") {
+      const requestedLimit = Number(url.searchParams.get("limit") || 10);
+      const limit = Number.isFinite(requestedLimit) ? Math.min(50, Math.max(1, Math.trunc(requestedLimit))) : 10;
+      const result = await pool.query(
+        `SELECT g.id,
+          CASE WHEN g.white_uid=$1 THEN black.username ELSE white.username END AS opponent,
+          CASE WHEN g.result='draw' THEN 'draw'
+               WHEN (g.result='white-wins' AND g.white_uid=$1) OR (g.result='black-wins' AND g.black_uid=$1) THEN 'win'
+               ELSE 'loss' END AS outcome,
+          CASE WHEN g.white_uid=$1 THEN 'white' ELSE 'black' END AS color,
+          g.created_at,
+          CASE WHEN g.white_uid=$1 THEN g.white_rating_delta ELSE g.black_rating_delta END AS rating_delta
+         FROM games g
+         JOIN players white ON white.uid=g.white_uid
+         JOIN players black ON black.uid=g.black_uid
+         WHERE g.white_uid=$1 OR g.black_uid=$1
+         ORDER BY g.created_at DESC LIMIT $2`,
+        [session.uid, limit]
+      );
+      return send(res,200,{games:result.rows},origin);
+    }
     if (req.method === "POST" && url.pathname === "/api/tournaments") {
       const input = await bodyJson(req);
       const name = typeof input.name === "string" ? input.name.trim() : "";
@@ -266,6 +306,58 @@ async function publishRoomState(roomId) {
   const connected = roomClients(roomId);
   broadcastRoom(roomId,{type:"state",fen:result.rows[0].fen,status:result.rows[0].status,result:result.rows[0].result || undefined,players:connected.size});
 }
+
+async function completeGame(client, roomId, gameResult, moves) {
+  const seats = await client.query(
+    "SELECT uid,color FROM chess_room_players WHERE room_id=$1 ORDER BY color",
+    [roomId]
+  );
+  const white = seats.rows.find(row => row.color === "w");
+  const black = seats.rows.find(row => row.color === "b");
+  await client.query(
+    "UPDATE chess_rooms SET status='finished',result=$2,updated_at=NOW() WHERE id=$1",
+    [roomId, gameResult]
+  );
+  if (!white || !black) return;
+
+  const ratings = await client.query(
+    "SELECT uid,rating FROM players WHERE uid=ANY($1::text[]) ORDER BY uid FOR UPDATE",
+    [[white.uid, black.uid]]
+  );
+  const byUid = new Map(ratings.rows.map(row => [row.uid, Number(row.rating)]));
+  const whiteOld = byUid.get(white.uid);
+  const blackOld = byUid.get(black.uid);
+  if (!Number.isFinite(whiteOld) || !Number.isFinite(blackOld)) {
+    throw new Error("Cannot finalize a game without both player profiles.");
+  }
+
+  const delta = calculateEloDelta(whiteOld, blackOld, gameResult, 32);
+  const whiteNew = Math.max(100, Math.min(4000, whiteOld + delta.whiteDelta));
+  const blackNew = Math.max(100, Math.min(4000, blackOld + delta.blackDelta));
+  const whiteDelta = whiteNew - whiteOld;
+  const blackDelta = blackNew - blackOld;
+
+  const updatePlayer = async (uid, rating, outcome) => {
+    await client.query(
+      `UPDATE players SET rating=$2,games_played=games_played+1,
+        wins=wins+$3,draws=draws+$4,losses=losses+$5,updated_at=NOW()
+        WHERE uid=$1`,
+      [uid, rating, outcome === "win" ? 1 : 0, outcome === "draw" ? 1 : 0, outcome === "loss" ? 1 : 0]
+    );
+  };
+  const whiteOutcome = gameResult === "draw" ? "draw" : gameResult === "white-wins" ? "win" : "loss";
+  const blackOutcome = gameResult === "draw" ? "draw" : gameResult === "black-wins" ? "win" : "loss";
+  await updatePlayer(white.uid, whiteNew, whiteOutcome);
+  await updatePlayer(black.uid, blackNew, blackOutcome);
+
+  const room = await client.query("SELECT game_number FROM chess_rooms WHERE id=$1",[roomId]);
+  await client.query(
+    `INSERT INTO games(id,room_id,game_number,white_uid,black_uid,result,moves_json,white_rating_delta,black_rating_delta)
+      VALUES($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9)
+      ON CONFLICT(room_id,game_number) DO NOTHING`,
+    [randomUUID(), roomId, room.rows[0].game_number, white.uid, black.uid, gameResult, JSON.stringify(moves), whiteDelta, blackDelta]
+  );
+}
 server.on("upgrade", async (request, socket, head) => {
   const url = new URL(request.url || "/", "http://localhost");
   const match = url.pathname.match(new RegExp("^/api/rooms/([A-Z0-9]{12})$","i"));
@@ -300,15 +392,53 @@ server.on("upgrade", async (request, socket, head) => {
           const info=clients.get(ws);
           if (!info) return;
           if (message.type === "move") {
-            const current=await pool.query("SELECT fen,status FROM chess_rooms WHERE id=$1",[roomId]);
-            if (!current.rowCount || current.rows[0].status === "finished") return;
-            const game=new Chess(current.rows[0].fen);
-            if (game.turn() !== info.color) { ws.send(JSON.stringify({type:"error",message:"ليس دورك في اللعب."})); return; }
-            let move;
-            try { move=game.move({from:message.from,to:message.to,promotion:message.promotion || "q"}); }
-            catch { ws.send(JSON.stringify({type:"error",message:"نقلة غير قانونية."})); return; }
-            const result=game.isCheckmate() ? (game.turn()==="w" ? "black-wins":"white-wins") : game.isDraw() ? "draw" : null;
-            await pool.query("UPDATE chess_rooms SET fen=$2,status=$3,result=$4,updated_at=NOW() WHERE id=$1",[roomId,game.fen(),result ? "finished":"playing",result]);
+            const client = await pool.connect();
+            try {
+              await client.query("BEGIN");
+              const current = await client.query(
+                "SELECT fen,status,moves_json FROM chess_rooms WHERE id=$1 FOR UPDATE",
+                [roomId]
+              );
+              if (!current.rowCount || current.rows[0].status === "finished") {
+                await client.query("ROLLBACK");
+                return;
+              }
+              const game = new Chess(current.rows[0].fen);
+              if (game.turn() !== info.color) {
+                await client.query("ROLLBACK");
+                ws.send(JSON.stringify({type:"error",message:"ليس دورك في اللعب."}));
+                return;
+              }
+              let move;
+              try { move = game.move({from:message.from,to:message.to,promotion:message.promotion || "q"}); }
+              catch {
+                await client.query("ROLLBACK");
+                ws.send(JSON.stringify({type:"error",message:"نقلة غير قانونية."}));
+                return;
+              }
+              const moves = [...(Array.isArray(current.rows[0].moves_json) ? current.rows[0].moves_json : []), move.san];
+              const result = game.isCheckmate()
+                ? (game.turn() === "w" ? "black-wins" : "white-wins")
+                : game.isDraw() ? "draw" : null;
+              if (result) {
+                await client.query(
+                  "UPDATE chess_rooms SET fen=$2,moves_json=$3::jsonb,updated_at=NOW() WHERE id=$1",
+                  [roomId,game.fen(),JSON.stringify(moves)]
+                );
+                await completeGame(client, roomId, result, moves);
+              } else {
+                await client.query(
+                  "UPDATE chess_rooms SET fen=$2,moves_json=$3::jsonb,status='playing',updated_at=NOW() WHERE id=$1",
+                  [roomId,game.fen(),JSON.stringify(moves)]
+                );
+              }
+              await client.query("COMMIT");
+            } catch (error) {
+              await client.query("ROLLBACK");
+              throw error;
+            } finally {
+              client.release();
+            }
             await publishRoomState(roomId);
           } else if (message.type === "chat") {
             const text=typeof message.text==="string" ? message.text.trim().slice(0,500) : "";
@@ -318,11 +448,49 @@ server.on("upgrade", async (request, socket, head) => {
             if (!signal || !["offer","answer","candidate"].includes(signal.type)) return;
             for (const [client] of clients) if (client!==ws && client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"rtc-signal",signal}));
           } else if (message.type === "resign") {
-            const result=info.color==="w" ? "black-wins":"white-wins";
-            await pool.query("UPDATE chess_rooms SET status='finished',result=$2,updated_at=NOW() WHERE id=$1",[roomId,result]);
+            const client = await pool.connect();
+            try {
+              await client.query("BEGIN");
+              const current = await client.query(
+                "SELECT status,moves_json FROM chess_rooms WHERE id=$1 FOR UPDATE",
+                [roomId]
+              );
+              if (!current.rowCount || current.rows[0].status === "finished") {
+                await client.query("ROLLBACK");
+                return;
+              }
+              const result = info.color === "w" ? "black-wins" : "white-wins";
+              const moves = Array.isArray(current.rows[0].moves_json) ? current.rows[0].moves_json : [];
+              await completeGame(client, roomId, result, moves);
+              await client.query("COMMIT");
+            } catch (error) {
+              await client.query("ROLLBACK");
+              throw error;
+            } finally {
+              client.release();
+            }
             await publishRoomState(roomId);
           } else if (message.type === "rematch") {
-            await pool.query("UPDATE chess_rooms SET fen=$2,status='playing',result=NULL,updated_at=NOW() WHERE id=$1",[roomId,new Chess().fen()]);
+            const client = await pool.connect();
+            try {
+              await client.query("BEGIN");
+              const current = await client.query("SELECT status FROM chess_rooms WHERE id=$1 FOR UPDATE",[roomId]);
+              if (!current.rowCount || current.rows[0].status !== "finished") {
+                await client.query("ROLLBACK");
+                ws.send(JSON.stringify({type:"error",message:"لا يمكن بدء إعادة المباراة قبل انتهاء المباراة الحالية."}));
+                return;
+              }
+              await client.query(
+                "UPDATE chess_rooms SET fen=$2,status='playing',result=NULL,moves_json='[]'::jsonb,game_number=game_number+1,updated_at=NOW() WHERE id=$1",
+                [roomId,new Chess().fen()]
+              );
+              await client.query("COMMIT");
+            } catch (error) {
+              await client.query("ROLLBACK");
+              throw error;
+            } finally {
+              client.release();
+            }
             await publishRoomState(roomId);
           }
         } catch (error) { console.error("Room message failed:",error); }
