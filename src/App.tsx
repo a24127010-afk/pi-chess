@@ -6,6 +6,7 @@ import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type Traini
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
 import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
 import OpeningAcademy from "./OpeningAcademy";
+import PiPaymentsPanel from "./PiPaymentsPanel";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -777,6 +778,7 @@ export default function App() {
         <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — يمكنك مواصلة اللعب محلياً"}</div>
       </section>
       <section className="global-hub">
+        <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
         <div className="hub-heading">
           <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
           <span className={globalReady ? "hub-status ready" : "hub-status"}>{globalReady ? "متصل" : "قيد الإعداد"}</span>
