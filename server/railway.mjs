@@ -232,7 +232,7 @@ const server = createServer(async (req,res) => {
       await pool.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2)",[id,session.uid]);
       return send(res,201,{id:created.rows[0].id},origin);
     }
-    const joinMatch = url.pathname.match(/^\\/api\\/tournaments\\/([A-Z0-9]{12})\\/join$/i);
+    const joinMatch = url.pathname.match(new RegExp("^/api/tournaments/([A-Z0-9]{12})/join$","i"));
     if (req.method === "POST" && joinMatch) {
       const client = await pool.connect();
       try {
@@ -274,7 +274,7 @@ async function publishRoomState(roomId) {
 }
 server.on("upgrade", async (request, socket, head) => {
   const url = new URL(request.url || "/", "http://localhost");
-  const match = url.pathname.match(/^\\/api\\/rooms\\/([A-Z0-9]{12})$/i);
+  const match = url.pathname.match(new RegExp("^/api/rooms/([A-Z0-9]{12})$","i"));
   const origin = request.headers.origin || "";
   if (!match || (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) || !pool) {
     socket.write("HTTP/1.1 403 Forbidden\\r\\n\\r\\n"); socket.destroy(); return;
