@@ -90,6 +90,7 @@ export default function App() {
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const piCallbackStartedRef = useRef(false);
   const voiceRequestedRef = useRef(false);
   const voiceOfferStartedRef = useRef(false);
   const pendingRtcSignalsRef = useRef<{ type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null }[]>([]);
@@ -491,7 +492,8 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (window.location.pathname !== "/signin/callback") return;
+    if (window.location.pathname !== "/signin/callback" || piCallbackStartedRef.current) return;
+    piCallbackStartedRef.current = true;
     setAuthBusy(true);
     setEngineError("");
     try {
