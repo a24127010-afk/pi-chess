@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   deploy-api:
-    name: Apply D1 migrations and deploy Worker
+    name: Typecheck and deploy Worker
     runs-on: ubuntu-latest
     steps:
       - name: Check required secrets
@@ -44,10 +44,10 @@ jobs:
         working-directory: server
         run: npm run typecheck
 
-      - name: Apply production D1 migrations and deploy Worker
+      - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: server
-          command: npm run db:migrate:remote && npm run deploy
+          command: npm run deploy
