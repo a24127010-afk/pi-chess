@@ -164,3 +164,26 @@ footer span { color: #f5a623; padding: 0 5px; }
 .promotion-options button small{font-size:10px;color:#c7d2e2}
 .promotion-cancel{margin-top:15px;padding:8px 15px;border:0;border-radius:8px;background:transparent;color:#aab8cb;cursor:pointer}
 .promotion-cancel:hover{text-decoration:underline}
+
+
+/* Interactive opening academy */
+.opening-academy{margin-top:13px;padding:13px;border:1px solid #f5b13c33;border-radius:13px;background:linear-gradient(145deg,#1b2638,#101827)}
+.opening-academy-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.opening-academy-heading span{display:flex;align-items:center;gap:7px;color:#f5c66f;font-size:13px;font-weight:700}
+.opening-academy-heading small{color:#83e4bd;font-size:10px}
+.opening-select-label{display:block;margin-bottom:5px;color:#aab5c7;font-size:11px}
+.opening-academy select{width:100%;padding:9px;color:#f8fafc;background:#0d1422;border:1px solid #ffffff20;border-radius:8px;font:inherit;font-size:11px}
+.opening-board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,260px);margin:12px auto 9px;overflow:hidden;border:3px solid #273349;border-radius:7px;aspect-ratio:1;direction:ltr}
+.opening-square{display:grid;place-items:center;aspect-ratio:1;font-family:"DejaVu Sans",serif;font-size:clamp(16px,4vw,29px);line-height:1}
+.opening-light{background:#e7dfca;color:#fffdf4;text-shadow:0 1px 2px #26312b}
+.opening-dark{background:#789078;color:#18251f;text-shadow:0 1px 1px #fff8}
+.opening-progress{display:flex;justify-content:space-between;color:#b8c3d4;font-size:10px}
+.opening-progress-track{height:5px;margin-top:6px;overflow:hidden;border-radius:5px;background:#ffffff15}
+.opening-progress-track span{display:block;height:100%;border-radius:5px;background:#f5b13c;transition:width .2s ease}
+.opening-note{min-height:38px;margin:10px 0 5px;color:#e3e9f2;font-size:11px;line-height:1.8}
+.opening-last-move{color:#f5c66f;font-size:10px}
+.opening-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.opening-actions button{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border:1px solid #ffffff1c;border-radius:8px;color:#dce5f2;background:#263247;font:inherit;font-size:10px;cursor:pointer}
+.opening-actions button:disabled{opacity:.35;cursor:not-allowed}
+.opening-complete{margin:9px 0 0;padding:8px;border-radius:8px;color:#9be7c4;background:#163b2b;font-size:10px;line-height:1.7}
+.opening-goal{margin:9px 0 0;color:#8fa0b8;font-size:10px;line-height:1.7}
