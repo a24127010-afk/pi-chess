@@ -666,55 +666,92 @@ export default function App() {
     setEngineThinking(false);
   }
 
-  function completeMove(to: Square, promotion: "q" | "r" | "b" | "n" = "q") {
-    if (!selected) return;
-    const from = selected;
+  function canPlayerMove(): boolean {
+    if (game.isGameOver() || resigned || onlineResult || engineThinking || promotionPending) return false;
+    if (mode === "computer" && game.turn() !== "w") return false;
+    if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return false;
+    return true;
+  }
+
+  function completeMove(to: Square, promotion: "q" | "r" | "b" | "n" = "q", fromOverride?: Square) {
+    const from = fromOverride || selected;
+    if (!from || !canPlayerMove()) return;
+    const legalMoves = game.moves({ square: from, verbose: true });
+    if (!legalMoves.some(move => move.to === to && (!move.promotion || move.promotion === promotion))) {
+      setEngineError("هذه النقلة غير قانونية. اختر مربعاً محدداً بعلامة خضراء.");
+      return;
+    }
     const next = new Chess(game.fen());
     try {
       const move = next.move({ from, to, promotion });
-      if (!move) return;
       setHintMove(null);
       setPromotionPending(null);
       if (mode !== "online") playChessMoveSound(move, soundEnabledRef.current);
       if (mode === "online") {
-        socketRef.current?.send(JSON.stringify({ type: "move", from, to, promotion }));
+        if (socketRef.current?.readyState !== WebSocket.OPEN) {
+          setEngineError("انقطع اتصال المباراة؛ لم تُرسل النقلة.");
+          return;
+        }
+        socketRef.current.send(JSON.stringify({ type: "move", from, to, promotion }));
       } else {
         setGame(next);
       }
       setSelected(null);
       setNotice(move.san);
+      setEngineError("");
     } catch {
-      setEngineError("هذه النقلة غير قانونية.");
+      setEngineError("تعذر تنفيذ النقلة. اختر نقلة قانونية وحاول مجدداً.");
       setPromotionPending(null);
     }
   }
 
   function playSquare(square: Square) {
     if (hintMove) setHintMove(null);
-    if (promotionPending) return;
-    if (game.isGameOver() || resigned || onlineResult || engineThinking) return;
-    if (mode === "computer" && game.turn() === "b") return;
-    if (mode === "online" && (onlinePlayers < 2 || !onlineColor || game.turn() !== onlineColor || socketRef.current?.readyState !== WebSocket.OPEN)) return;
+    if (!canPlayerMove()) return;
     unlockChessAudio();
+
+    // Tapping the selected square again deselects it.
+    if (selected === square) {
+      setSelected(null);
+      return;
+    }
+
     if (selected) {
-      const movingPiece = game.get(selected);
-      const isPromotion = movingPiece?.type === "p" && ((movingPiece.color === "w" && square[1] === "8") || (movingPiece.color === "b" && square[1] === "1"));
-      if (isPromotion && legalTargets.has(square)) {
-        setPromotionPending(square);
-        return;
-      }
-      const next = new Chess(game.fen());
-      try {
-        next.move({ from: selected, to: square });
+      const candidates = game.moves({ square: selected, verbose: true }).filter(move => move.to === square);
+      if (candidates.length) {
+        if (candidates.some(move => move.promotion)) {
+          setPromotionPending(square);
+          return;
+        }
         completeMove(square, "q");
         return;
-      } catch {
-        // Invalid move: allow selecting another own piece.
       }
     }
+
     const piece = game.get(square);
-    if (piece && piece.color === game.turn()) setSelected(square);
-    else setSelected(null);
+    if (piece && piece.color === game.turn()) {
+      setSelected(square);
+      setEngineError("");
+    } else if (!selected) {
+      setSelected(null);
+    }
+  }
+
+  function handleSquareDrop(from: Square, to: Square) {
+    if (!canPlayerMove() || from === to) return;
+    const movingPiece = game.get(from);
+    if (!movingPiece || movingPiece.color !== game.turn()) return;
+    const candidates = game.moves({ square: from, verbose: true }).filter(move => move.to === to);
+    if (!candidates.length) {
+      setEngineError("هذه النقلة غير قانونية.");
+      return;
+    }
+    setSelected(from);
+    if (candidates.some(move => move.promotion)) {
+      setPromotionPending(to);
+      return;
+    }
+    completeMove(to, "q", from);
   }
 
   async function copyPgn() {
@@ -825,6 +862,22 @@ export default function App() {
               return <button key={square} type="button" role="gridcell"
                 aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
                 className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""} ${hintMove?.from === square ? "hint-from" : ""} ${hintMove?.to === square ? "hint-to" : ""} ${lastMove?.from === square ? "last-from" : ""} ${lastMove?.to === square ? "last-to" : ""}`}
+                draggable={Boolean(piece && piece.color === game.turn() && canPlayerMove())}
+                onDragStart={event => {
+                  if (!piece || piece.color !== game.turn() || !canPlayerMove()) {
+                    event.preventDefault();
+                    return;
+                  }
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", square);
+                  setSelected(square);
+                }}
+                onDragOver={event => event.preventDefault()}
+                onDrop={event => {
+                  event.preventDefault();
+                  const from = event.dataTransfer.getData("text/plain") as Square;
+                  if (from) handleSquareDrop(from, square);
+                }}
                 onClick={() => playSquare(square)}>
                 {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
                 {legalTargets.has(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
