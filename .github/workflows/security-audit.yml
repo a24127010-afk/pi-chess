@@ -73,7 +73,7 @@ jobs:
           if [ "$audit_status" -ne 0 ] || [ "$node_status" -ne 0 ]; then exit 1; fi
       - name: Upload audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-audit-${{ matrix.project }}
           path: ${{ matrix.directory }}/npm-audit.json
