@@ -4,6 +4,7 @@ import pg from "pg";
 import { Chess } from "chess.js";
 import { WebSocketServer, WebSocket } from "ws";
 import { exchangePiAccessToken, verifiedIdentity } from "./pi-app-studio-auth.mjs";
+import { verifyPiSignInToken } from "./pi-native-signin-auth.mjs";
 import { calculateEloDelta } from "./elo.mjs";
 
 const { Pool } = pg;
@@ -143,6 +144,24 @@ const server = createServer(async (req,res) => {
     }
     if (!pool) return send(res,503,{error:"DATABASE_URL is not configured"},origin);
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) return send(res,503,{error:"SESSION_SECRET must contain at least 32 characters"},origin);
+
+    if (req.method === "POST" && url.pathname === "/api/auth/pi-signin") {
+      const input = await bodyJson(req);
+      if (typeof input.accessToken !== "string" || input.accessToken.trim().length < 20 || input.accessToken.length > 4096)
+        return send(res,400,{error:"Pi access token required"},origin);
+      let identity;
+      try {
+        identity = await verifyPiSignInToken(input.accessToken);
+      } catch (error) {
+        if (error?.status === 401) return send(res,401,{error:"رفض Pi رمز تسجيل الدخول. أعد تسجيل الدخول من Pi Browser."},origin);
+        return send(res,502,{error:"تعذر التحقق من هوية Pi حالياً."},origin);
+      }
+      await pool.query(`INSERT INTO players(uid,username) VALUES($1,$2)
+        ON CONFLICT(uid) DO UPDATE SET username=EXCLUDED.username,updated_at=NOW()`,[identity.uid,identity.username]);
+      const sessionToken = sign({...identity,exp:Math.floor(Date.now()/1000)+3600});
+      await pool.query("INSERT INTO player_sessions(id,uid,expires_at) VALUES($1,$2,NOW()+INTERVAL '1 hour')",[randomUUID(),identity.uid]);
+      return send(res,200,{user:identity,sessionToken,expiresIn:3600},origin);
+    }
 
     if (req.method === "POST" && url.pathname === "/api/auth/pi") {
       const input = await bodyJson(req);
