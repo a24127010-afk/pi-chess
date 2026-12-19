@@ -837,7 +837,7 @@ export default function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" id="home">
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
         <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
@@ -871,10 +871,20 @@ export default function App() {
           <span className="hero-art-caption">THINK · PLAY · MASTER</span>
         </div>
       </section>
+      <section className="showcase-account" aria-label="حساب اللاعب">
+        <div className="showcase-account-heading"><div><span className="eyebrow">PLAYER IDENTITY</span><h2>{piUser ? "مرحباً بعودتك، " + piUser.username : "مرحباً بك في Pi Chess"}</h2><p>{piUser ? "ملفك متصل بهوية Pi Network." : "سجّل الدخول لعرض تقييمك وترتيبك الحقيقي."}</p></div><span className={piUser ? "verified-pill" : "guest-pill"}>{piUser ? "✓ VERIFIED ACCOUNT" : "GUEST PLAYER"}</span></div>
+        <div className="showcase-account-body">
+          <div className="showcase-avatar">{piUser ? piUser.username.slice(0,1).toUpperCase() : "♟"}</div>
+          <div className="showcase-player-name"><b>{piUser ? "@" + piUser.username : "لاعب زائر"}</b><small>{piUser ? "Connected via Pi Network · Signed in with Pi Account" : "Pi Network account not connected"}</small></div>
+          <div className="showcase-stat"><small>RATING</small><b>{playerProfile ? playerProfile.rating : "—"}</b><span>{playerProfile ? "ELO" : "بعد تسجيل الدخول"}</span></div>
+          <div className="showcase-stat"><small>WORLD RANK</small><b>{piUser && leaderboard.findIndex(player => player.username.toLowerCase() === piUser.username.toLowerCase()) >= 0 ? "#" + (leaderboard.findIndex(player => player.username.toLowerCase() === piUser.username.toLowerCase()) + 1) : "—"}</b><span>{globalReady ? "من قائمة أفضل 10" : "غير متاح حالياً"}</span></div>
+        </div>
+        <div className="showcase-account-footer"><span>◈ {piUser ? "Connected via Pi Network" : "Secure Pi Network Login"}</span><span>{piUser ? "✓ Pi account verified in this session" : "سجّل الدخول لربط حسابك"}</span>{!piUser && <button type="button" className="pi-login" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "تسجيل الدخول عبر Pi"}</button>}</div>
+      </section>
       <section className="home-actions grandmaster-home" aria-label="ابدأ اللعب">
         <div className="home-actions-heading">
           <div><div className="eyebrow">YOUR NEXT MOVE</div><h2>ابدأ اللعب الآن</h2><p>اختر ساحة التحدي المناسبة لك.</p></div>
-          <span className="home-rating">${piUser ? (playerProfile?.rating ?? "—") + " ELO" : "PI CHESS"}</span>
+          <span className="home-rating">{piUser ? (playerProfile?.rating ?? "—") + " ELO" : "PI CHESS"}</span>
         </div>
         <div className="home-action-grid grandmaster-grid">
           <button type="button" className="home-action-card home-action-player" onClick={() => startFromHome("online")}>
@@ -995,6 +1005,11 @@ export default function App() {
             </div>
           </div>
         </div>
+      </section>
+      <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
+        <div><span className="eyebrow">LIVE POSITION ANALYSIS</span><h2>تحليل المباراة</h2><p>ملخص مباشر لحالة الرقعة وسجل النقلات الحالية.</p></div>
+        <div className="analysis-metrics"><div><small>حالة المباراة</small><b>{status}</b></div><div><small>عدد النقلات</small><b>{game.history().length}</b></div><div><small>الدور الحالي</small><b>{turnLabel}</b></div><div><small>آخر نقلة</small><b>{lastMove ? lastMove.san : "—"}</b></div></div>
+        <p className="analysis-note">هذا ملخص لحالة المباراة الحالية؛ لا يعرض تقييماً رقمياً للموقف ما لم يكن تحليل المحرك متاحاً.</p>
       </section>
       <section className="game-layout" id="play">
         <div className="board-card">
@@ -1122,6 +1137,13 @@ export default function App() {
         </aside>
       </section>
       <footer>Pi Chess <span>·</span> مشروع مستقل مفتوح المصدر</footer>
+      <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
+        <a href="#home" onClick={event => { event.preventDefault(); window.scrollTo({top:0,behavior:"smooth"}); }}><span>⌂</span><small>الرئيسية</small></a>
+        <a href="#tournaments"><span>♜</span><small>البطولات</small></a>
+        <a href="#analysis"><span>⌁</span><small>التحليل</small></a>
+        <a href="#leaderboard"><span>♛</span><small>التصنيف</small></a>
+        <a href="#profile"><span>♙</span><small>الملف</small></a>
+      </nav>
     </main>
   );
 }
