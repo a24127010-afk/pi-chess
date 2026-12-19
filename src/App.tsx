@@ -5,6 +5,7 @@ import { authenticateWithPi } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
 import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
+import OpeningAcademy from "./OpeningAcademy";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -874,6 +875,7 @@ export default function App() {
               <small>{engineReady ? "المحرك جاهز" : "جارٍ تحميل المحرك…"}</small>
               <small>{trainingGoal[difficulty]}</small>
               <button className="action-button" onClick={requestTrainingHint} disabled={!engineReady || offlineEngine || engineThinking || game.turn() !== "w" || game.isGameOver() || resigned}>احصل على تلميح تدريبي</button>
+              <OpeningAcademy />
             </div>}
             {mode === "online" && <div className="online-controls">
               {matchmakingState === "waiting" ? <button className="action-button primary" onClick={cancelQuickMatch}>إلغاء البحث عن لاعب</button> : <button className="action-button primary" onClick={startQuickMatch}>مطابقة عالمية سريعة</button>}
