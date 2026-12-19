@@ -1,7 +1,7 @@
 export interface PiUser { uid: string; username: string }
 export interface PiAuthResult { accessToken: string; user: PiUser }
 export interface PiSdkApi {
-  init(options: { version: "2.0"; sandbox?: boolean }): void | Promise<void>;
+  init(options: { version: "2.0" }): void | Promise<void>;
   authenticate(scopes: string[], onIncompletePaymentFound: (payment: unknown) => void): Promise<PiAuthResult>;
   createPayment(paymentData: { amount: number; memo: string; metadata: Record<string, string> }, callbacks: {
     onReadyForServerApproval(paymentId: string): void | Promise<void>;
@@ -29,7 +29,7 @@ export function initializePiSdk(): Promise<void> {
   if (!window.Pi) return Promise.reject(new Error("تعذر تحميل Pi SDK. أغلق Pi Browser وافتح التطبيق مجدداً مع اتصال إنترنت."));
   if (!initialization) {
     initialization = withTimeout(
-      Promise.resolve(window.Pi.init({ version: "2.0", sandbox: false })).then(() => undefined),
+      Promise.resolve(window.Pi.init({ version: "2.0" })).then(() => undefined),
       15000,
       "استغرق تهيئة Pi SDK وقتاً طويلاً. أعد فتح التطبيق داخل Pi Browser."
     ).catch((error) => {
