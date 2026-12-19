@@ -18,7 +18,8 @@ type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 type PlayerProfile = { rating: number; games_played: number; wins: number; draws: number; losses: number; created_at?: string };
-type PlayerGame = { id: string; opponent: string; outcome: "win" | "loss" | "draw"; color: "white" | "black"; created_at: string; rating_delta: number };\ntype BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
+type PlayerGame = { id: string; opponent: string; outcome: "win" | "loss" | "draw"; color: "white" | "black"; created_at: string; rating_delta: number };
+type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 function cloneGame(source: Chess): Chess {
   const copy = new Chess();
   for (const move of source.history({ verbose: true })) {
@@ -78,7 +79,10 @@ export default function App() {
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
-  const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);\n  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);\n  const [appInstalled, setAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches ?? false);\n  const [focusedSquare, setFocusedSquare] = useState<Square>("e2");
+  const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [appInstalled, setAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches ?? false);
+  const [focusedSquare, setFocusedSquare] = useState<Square>("e2");
   const [chatMessages, setChatMessages] = useState<{ username: string; text: string; sentAt: number }[]>([]);
   const [chatDraft, setChatDraft] = useState("");
   const [voiceStatus, setVoiceStatus] = useState("الصوت متوقف");
@@ -1078,6 +1082,22 @@ export default function App() {
               const isDark = (rowIndex + colIndex) % 2 === 1;
               return <button key={square} type="button" role="gridcell"
                 aria-label={`${square} ${piece ? piece.color === "w" ? "قطعة بيضاء" : "قطعة سوداء" : "فارغ"}`}
+                aria-selected={selected === square}
+                data-square={square}
+                tabIndex={focusedSquare === square ? 0 : -1}
+                onFocus={() => setFocusedSquare(square)}
+                onKeyDown={event => {
+                  const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+                  const delta = moves[event.key];
+                  if (!delta) return;
+                  event.preventDefault();
+                  const nextRow = rowIndex + delta[0];
+                  const nextCol = colIndex + delta[1];
+                  if (nextRow < 0 || nextRow > 7 || nextCol < 0 || nextCol > 7) return;
+                  const nextSquare = `${boardFiles[nextCol]}${onlineColor === "b" ? nextRow + 1 : 8 - nextRow}` as Square;
+                  setFocusedSquare(nextSquare);
+                  document.querySelector<HTMLButtonElement>(`[data-square="${nextSquare}"]`)?.focus();
+                }}
                 className={`square ${isDark ? "dark" : "light"} ${selected === square ? "selected" : ""} ${hintMove?.from === square ? "hint-from" : ""} ${hintMove?.to === square ? "hint-to" : ""} ${lastMove?.from === square ? "last-from" : ""} ${lastMove?.to === square ? "last-to" : ""}`}
                 draggable={Boolean(piece && piece.color === game.turn() && canPlayerMove())}
                 onDragStart={event => {
