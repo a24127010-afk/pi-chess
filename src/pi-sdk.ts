@@ -29,7 +29,7 @@ export function initializePiSdk(): Promise<void> {
   if (!window.Pi) return Promise.reject(new Error("تعذر تحميل Pi SDK. أغلق Pi Browser وافتح التطبيق مجدداً مع اتصال إنترنت."));
   if (!initialization) {
     initialization = withTimeout(
-      Promise.resolve(window.Pi.init({ version: "2.0" })).then(() => undefined),
+      Promise.resolve(window.Pi.init({ version: "2.0", sandbox: false })).then(() => undefined),
       15000,
       "استغرق تهيئة Pi SDK وقتاً طويلاً. أعد فتح التطبيق داخل Pi Browser."
     ).catch((error) => {
@@ -44,11 +44,15 @@ export async function authenticateWithPi(): Promise<PiAuthResult> {
   await initializePiSdk();
   const pi = window.Pi;
   if (!pi) throw new Error("فُقد اتصال Pi SDK. أعد تحميل التطبيق داخل Pi Browser.");
-  return withTimeout(
+  const result = await withTimeout(
     pi.authenticate(["username"], () => {
-      // Incomplete payments are not enabled in this release.
+      // Payments are not requested during sign-in in this release.
     }),
-    45000,
-    "لم يستجب تسجيل الدخول من Pi خلال 45 ثانية. تحقق من نافذة الموافقة في Pi Browser ثم أعد المحاولة."
+    120000,
+    "لم تكتمل موافقة Pi خلال دقيقتين. تأكد من ظهور نافذة Pi ووافق عليها ثم أعد المحاولة."
   );
+  if (!result || typeof result.accessToken !== "string" || result.accessToken.trim().length < 20) {
+    throw new Error("لم يُرجع Pi رمز وصول صالحاً. أعد فتح التطبيق داخل Pi Browser.");
+  }
+  return result;
 }
