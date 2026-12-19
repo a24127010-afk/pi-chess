@@ -95,6 +95,32 @@ export default function App() {
   const pendingRtcSignalsRef = useRef<{ type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null }[]>([]);
   const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
 
+  useEffect(() => {
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setAppInstalled(true);
+      setInstallPrompt(null);
+      setNotice("تم تثبيت Pi Chess على جهازك بنجاح.");
+    };
+    const displayMode = window.matchMedia("(display-mode: standalone)");
+    const updateInstalledState = () => {
+      const iosStandalone = Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+      setAppInstalled(displayMode.matches || iosStandalone);
+    };
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    window.addEventListener("appinstalled", handleInstalled);
+    displayMode.addEventListener?.("change", updateInstalledState);
+    updateInstalledState();
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+      window.removeEventListener("appinstalled", handleInstalled);
+      displayMode.removeEventListener?.("change", updateInstalledState);
+    };
+  }, []);
+
   const board = useMemo(() => game.board(), [game]);
   const boardRows = useMemo(() => onlineColor === "b" ? board.slice().reverse().map(rank => rank.slice().reverse()) : board, [board, onlineColor]);
   const boardFiles = onlineColor === "b" ? [...files].reverse() : files;
