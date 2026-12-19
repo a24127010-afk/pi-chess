@@ -1,12 +1,7 @@
-name: Deploy Pi Chess API
+name: Legacy Manual Cloudflare Worker Deploy
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "server/**"
-      - ".github/workflows/deploy-api.yml"
 
 permissions:
   contents: read
