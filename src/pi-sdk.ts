@@ -22,7 +22,7 @@ export async function authenticateWithPi(): Promise<PiAuthResult> {
     initialization = Promise.resolve(window.Pi.init({ version: "2.0" })).then(() => undefined);
   }
   await initialization;
-  return window.Pi.authenticate(["username", "payments"], () => {
-    // Payments are intentionally disabled in this release.
+  return window.Pi.authenticate(["username"], () => {
+    // Incomplete payments are not enabled in this release.
   });
 }
