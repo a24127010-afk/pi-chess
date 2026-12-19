@@ -67,6 +67,21 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       expires_at TIMESTAMPTZ NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS tournaments (
+      id VARCHAR(12) PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'registration',
+      starts_at TIMESTAMPTZ,
+      max_players INTEGER NOT NULL CHECK (max_players BETWEEN 2 AND 256),
+      organizer_uid TEXT NOT NULL REFERENCES players(uid),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS tournament_players (
+      tournament_id VARCHAR(12) NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+      uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
+      joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tournament_id, uid)
+    );
   `);
 }
 const server = createServer(async (req,res) => {
@@ -113,6 +128,18 @@ const server = createServer(async (req,res) => {
       return send(res,200,{user:identity,sessionToken,expiresIn:3600},origin);
     }
 
+    if (req.method === "GET" && url.pathname === "/api/leaderboard") {
+      const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || 10)));
+      const result = await pool.query("SELECT username,rating,games_played,wins FROM players ORDER BY rating DESC,games_played DESC LIMIT $1",[limit]);
+      return send(res,200,{players:result.rows},origin);
+    }
+    if (req.method === "GET" && url.pathname === "/api/tournaments") {
+      const result = await pool.query(`SELECT t.id,t.name,t.status,t.starts_at,t.max_players,p.username AS organizer,
+        COUNT(tp.uid)::int AS entrants FROM tournaments t JOIN players p ON p.uid=t.organizer_uid
+        LEFT JOIN tournament_players tp ON tp.tournament_id=t.id
+        GROUP BY t.id,p.username ORDER BY t.created_at DESC LIMIT 100`);
+      return send(res,200,{tournaments:result.rows},origin);
+    }
     const auth = String(req.headers.authorization || "");
     const session = verify(auth.startsWith("Bearer ") ? auth.slice(7) : "");
     if (req.method === "GET" && url.pathname === "/api/me") {
@@ -125,13 +152,34 @@ const server = createServer(async (req,res) => {
       const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
       return send(res,200,{profile:result.rows[0] || null,games:[]},origin);
     }
-    if (req.method === "GET" && url.pathname === "/api/leaderboard") {
-      const limit = Math.min(50,Math.max(1,Number(url.searchParams.get("limit") || 10)));
-      const result = await pool.query("SELECT username,rating,games_played,wins FROM players ORDER BY rating DESC,games_played DESC LIMIT $1",[limit]);
-      return send(res,200,{players:result.rows},origin);
-    }
     if (req.method === "GET" && url.pathname === "/api/games") return send(res,200,{games:[]},origin);
-    if (req.method === "GET" && url.pathname === "/api/tournaments") return send(res,200,{tournaments:[]},origin);
+    if (req.method === "POST" && url.pathname === "/api/tournaments") {
+      const input = await bodyJson(req);
+      const name = typeof input.name === "string" ? input.name.trim() : "";
+      const maxPlayers = Number(input.maxPlayers);
+      if (name.length < 3 || name.length > 100 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 256)
+        return send(res,400,{error:"اسم البطولة أو عدد اللاعبين غير صالح."},origin);
+      const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
+      const created = await pool.query("INSERT INTO tournaments(id,name,max_players,organizer_uid) VALUES($1,$2,$3,$4) RETURNING id",[id,name,maxPlayers,session.uid]);
+      await pool.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2)",[id,session.uid]);
+      return send(res,201,{id:created.rows[0].id},origin);
+    }
+    const joinMatch = url.pathname.match(/^\\/api\\/tournaments\\/([A-Z0-9]{12})\\/join$/i);
+    if (req.method === "POST" && joinMatch) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const found = await client.query("SELECT max_players,status FROM tournaments WHERE id=$1 FOR UPDATE",[joinMatch[1].toUpperCase()]);
+        if (!found.rowCount) { await client.query("ROLLBACK"); return send(res,404,{error:"البطولة غير موجودة."},origin); }
+        if (found.rows[0].status !== "registration") { await client.query("ROLLBACK"); return send(res,409,{error:"التسجيل في هذه البطولة مغلق."},origin); }
+        const count = await client.query("SELECT COUNT(*)::int AS n FROM tournament_players WHERE tournament_id=$1",[joinMatch[1].toUpperCase()]);
+        if (count.rows[0].n >= found.rows[0].max_players) { await client.query("ROLLBACK"); return send(res,409,{error:"اكتمل عدد المشاركين."},origin); }
+        await client.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2) ON CONFLICT DO NOTHING",[joinMatch[1].toUpperCase(),session.uid]);
+        await client.query("COMMIT");
+        return send(res,200,{joined:true},origin);
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
+    }
     if (url.pathname.startsWith("/api/rooms") || url.pathname.startsWith("/api/matchmaking"))
       return send(res,501,{error:"Multiplayer service migration is in progress; Cloudflare remains the active multiplayer backend until Railway WebSocket rooms pass tests."},origin);
     return send(res,404,{error:"Not found"},origin);
