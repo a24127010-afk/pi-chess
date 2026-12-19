@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target } from "lucide-react";
+import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download } from "lucide-react";
 import { authenticateWithPi } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
@@ -18,7 +18,7 @@ type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
 type PlayerProfile = { rating: number; games_played: number; wins: number; draws: number; losses: number; created_at?: string };
-type PlayerGame = { id: string; opponent: string; outcome: "win" | "loss" | "draw"; color: "white" | "black"; created_at: string; rating_delta: number };
+type PlayerGame = { id: string; opponent: string; outcome: "win" | "loss" | "draw"; color: "white" | "black"; created_at: string; rating_delta: number };\ntype BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 function cloneGame(source: Chess): Chess {
   const copy = new Chess();
   for (const move of source.history({ verbose: true })) {
@@ -78,7 +78,7 @@ export default function App() {
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
-  const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
+  const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);\n  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);\n  const [appInstalled, setAppInstalled] = useState(() => window.matchMedia?.("(display-mode: standalone)").matches ?? false);\n  const [focusedSquare, setFocusedSquare] = useState<Square>("e2");
   const [chatMessages, setChatMessages] = useState<{ username: string; text: string; sentAt: number }[]>([]);
   const [chatDraft, setChatDraft] = useState("");
   const [voiceStatus, setVoiceStatus] = useState("الصوت متوقف");
@@ -117,6 +117,27 @@ export default function App() {
         : game.isCheck()
           ? `كش على ${turnLabel}`
           : `الدور على ${turnLabel}`);
+
+  async function installApp() {
+    if (!installPrompt) {
+      setNotice("للتثبيت: افتح قائمة المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».");
+      return;
+    }
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setAppInstalled(true);
+        setNotice("جارٍ تثبيت Pi Chess على جهازك.");
+      } else {
+        setNotice("يمكنك تثبيت Pi Chess لاحقاً من قائمة المتصفح.");
+      }
+    } catch {
+      setNotice("افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+    } finally {
+      setInstallPrompt(null);
+    }
+  }
 
   async function loadGlobalData() {
     if (!apiBase) return;
@@ -876,7 +897,7 @@ export default function App() {
     <main className="app-shell" id="home">
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
-        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
+        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <a href="#play">♟ اللعب</a>
