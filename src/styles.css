@@ -1259,3 +1259,6 @@ footer { color: #8190a5; padding: 24px 0 32px; }
 @media (max-width:520px) {
   .history-replay-button { grid-column:2/-1;justify-self:start; }
 }
+
+/* Global leaderboard readability */
+.leader-row{transition:background .18s ease,transform .18s ease}.leader-row:hover{background:rgba(212,174,91,.07);transform:translateX(-2px)}
