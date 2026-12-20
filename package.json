@@ -24,7 +24,7 @@
     "react-dom": "^18.3.1",
     "pg": "^8.16.3",
     "ws": "^8.18.3",
-    "pi-backend": "^1.0.0"
+    "pi-backend": "next"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
