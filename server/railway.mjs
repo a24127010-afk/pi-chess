@@ -490,8 +490,8 @@ const server = createServer(async (req,res) => {
              CASE WHEN q.queued_at < NOW()-INTERVAL '20 seconds' THEN 0 ELSE 1 END,
              ABS(candidate.rating-current_player.rating),
              q.queued_at ASC
-           FOR UPDATE OF q SKIP LOCKED
-           LIMIT 1`,
+           LIMIT 1
+           FOR UPDATE OF q SKIP LOCKED`,
           [session.uid]
         );
         if (!opponent.rowCount) {
