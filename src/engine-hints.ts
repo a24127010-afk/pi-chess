@@ -8,19 +8,23 @@ export interface EngineHint {
 }
 
 export function parseEngineHint(infoLines: string[], bestMoveLine: string): EngineHint | null {
-  const bestMove = bestMoveLine.trim().split(/\s+/)[1];
+  const bestMove = bestMoveLine.trim().split(/\\s+/)[1];
   if (!bestMove || bestMove === "(none)" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(bestMove)) return null;
 
-  let depth: number | null = null;
-  let evaluation: string | null = null;
-  let principalVariation: string[] = [];
+  // Keep evaluation and principal variation from the same deepest UCI info record.
+  // Mixing fields from separate records can show a score that does not describe the
+  // displayed line, especially while Stockfish is still searching.
+  let selected: { depth: number; evaluation: string | null; principalVariation: string[] } | null = null;
 
   for (const line of infoLines) {
     if (!line.startsWith("info ")) continue;
-    const tokens = line.trim().split(/\s+/);
+    const tokens = line.trim().split(/\\s+/);
     const depthIndex = tokens.indexOf("depth");
-    if (depthIndex >= 0 && /^\d+$/.test(tokens[depthIndex + 1] || "")) depth = Number(tokens[depthIndex + 1]);
+    if (depthIndex < 0 || !/^\\d+$/.test(tokens[depthIndex + 1] || "")) continue;
+    const depth = Number(tokens[depthIndex + 1]);
+    if (selected && depth < selected.depth) continue;
 
+    let evaluation: string | null = null;
     const scoreIndex = tokens.indexOf("score");
     if (scoreIndex >= 0) {
       const kind = tokens[scoreIndex + 1];
@@ -30,10 +34,18 @@ export function parseEngineHint(infoLines: string[], bestMoveLine: string): Engi
     }
 
     const pvIndex = tokens.indexOf("pv");
-    if (pvIndex >= 0) principalVariation = tokens.slice(pvIndex + 1).filter(token => /^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(token)).slice(0, 8);
+    const principalVariation = pvIndex >= 0
+      ? tokens.slice(pvIndex + 1).filter(token => /^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(token)).slice(0, 8)
+      : [];
+    selected = { depth, evaluation, principalVariation };
   }
 
-  return { bestMove, depth, evaluation, principalVariation };
+  return {
+    bestMove,
+    depth: selected?.depth ?? null,
+    evaluation: selected?.evaluation ?? null,
+    principalVariation: selected?.principalVariation ?? []
+  };
 }
 
 export function describeEngineHint(hint: EngineHint, fen = new Chess().fen()): string {
