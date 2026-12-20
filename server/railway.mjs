@@ -6,6 +6,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { exchangePiAccessToken, verifiedIdentity } from "./pi-app-studio-auth.mjs";
 import { verifyPiSignInToken } from "./pi-native-signin-auth.mjs";
 import { calculateEloDelta } from "./elo.mjs";
+import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -120,6 +121,17 @@ async function initDb() {
       organizer_uid TEXT NOT NULL REFERENCES players(uid),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS pi_a2u_test_payouts (
+      id UUID PRIMARY KEY,
+      recipient_uid TEXT NOT NULL UNIQUE REFERENCES players(uid),
+      payment_id TEXT UNIQUE,
+      txid TEXT UNIQUE,
+      amount NUMERIC(12,8) NOT NULL CHECK (amount > 0),
+      status VARCHAR(32) NOT NULL,
+      error_message TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS tournament_players (
       tournament_id VARCHAR(12) NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
       uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
@@ -144,6 +156,92 @@ const server = createServer(async (req,res) => {
     }
     if (!pool) return send(res,503,{error:"DATABASE_URL is not configured"},origin);
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) return send(res,503,{error:"SESSION_SECRET must contain at least 32 characters"},origin);
+
+    if (req.method === "POST" && url.pathname === "/api/admin/testnet/a2u") {
+      const configuredAdminToken = process.env.PI_A2U_ADMIN_TOKEN || "";
+      const suppliedAdminToken = String(req.headers["x-pi-a2u-admin-token"] || "");
+      const expectedToken = Buffer.from(configuredAdminToken);
+      const actualToken = Buffer.from(suppliedAdminToken);
+      if (expectedToken.length < 32 || actualToken.length !== expectedToken.length ||
+          !timingSafeEqual(actualToken, expectedToken)) {
+        return send(res, 401, { error: "Unauthorized" }, origin);
+      }
+      if (process.env.PI_A2U_NETWORK !== "testnet") {
+        return send(res, 503, { error: "Testnet A2U is not enabled on this server." }, origin);
+      }
+      const input = await bodyJson(req);
+      const uid = typeof input.uid === "string" ? input.uid.trim() : "";
+      if (!uid || uid.length > 256) return send(res, 400, { error: "A valid authenticated Pi user UID is required." }, origin);
+      const player = await pool.query("SELECT uid FROM players WHERE uid=$1", [uid]);
+      if (!player.rowCount) return send(res, 404, { error: "The recipient must first sign in to PICHESS with Pi." }, origin);
+
+      const client = await pool.connect();
+      const payoutId = randomUUID();
+      try {
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(741202620)");
+        const existing = await client.query("SELECT status,payment_id,txid FROM pi_a2u_test_payouts WHERE recipient_uid=$1", [uid]);
+        if (existing.rowCount) {
+          await client.query("ROLLBACK");
+          return send(res, 409, { error: "A payout record already exists for this user; it will not be paid twice.", payout: existing.rows[0] }, origin);
+        }
+        const count = await client.query("SELECT COUNT(*)::int AS total FROM pi_a2u_test_payouts");
+        if (count.rows[0].total >= 5) {
+          await client.query("ROLLBACK");
+          return send(res, 409, { error: "The five-recipient Testnet verification batch is already full." }, origin);
+        }
+        await client.query(
+          "INSERT INTO pi_a2u_test_payouts(id,recipient_uid,amount,status) VALUES($1,$2,$3,'processing')",
+          [payoutId, uid, TESTNET_A2U_AMOUNT]
+        );
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      try {
+        const pi = createTestnetPiClient();
+        const paymentId = await pi.createPayment({
+          amount: TESTNET_A2U_AMOUNT,
+          memo: TESTNET_A2U_MEMO,
+          metadata: { app: "PICHESS", purpose: "testnet-a2u-eligibility", payoutId },
+          uid
+        });
+        await pool.query(
+          "UPDATE pi_a2u_test_payouts SET payment_id=$2,status='created',updated_at=NOW() WHERE id=$1",
+          [payoutId, paymentId]
+        );
+        const txid = await pi.submitPayment(paymentId);
+        await pool.query(
+          "UPDATE pi_a2u_test_payouts SET txid=$2,status='submitted',updated_at=NOW() WHERE id=$1",
+          [payoutId, txid]
+        );
+        const completed = await pi.completePayment(paymentId, txid);
+        const paymentStatus = completed?.status || {};
+        if (paymentStatus.transaction_verified !== true || paymentStatus.developer_completed !== true) {
+          await pool.query(
+            "UPDATE pi_a2u_test_payouts SET status='verification_pending',updated_at=NOW() WHERE id=$1",
+            [payoutId]
+          );
+          return send(res, 202, { status: "verification_pending", paymentId, txid, message: "Pi has not yet confirmed every completion flag. Do not retry this recipient." }, origin);
+        }
+        await pool.query(
+          "UPDATE pi_a2u_test_payouts SET status='completed',updated_at=NOW() WHERE id=$1",
+          [payoutId]
+        );
+        const total = await pool.query("SELECT COUNT(*)::int AS total FROM pi_a2u_test_payouts WHERE status='completed'");
+        return send(res, 200, { status: "completed", paymentId, txid, completedRecipients: total.rows[0].total, requiredRecipients: 5 }, origin);
+      } catch (error) {
+        await pool.query(
+          "UPDATE pi_a2u_test_payouts SET status=CASE WHEN payment_id IS NULL THEN 'failed_before_creation' ELSE 'needs_reconciliation' END,error_message=$2,updated_at=NOW() WHERE id=$1",
+          [payoutId, String(error?.message || "Pi A2U payment failed").slice(0, 500)]
+        );
+        return send(res, 502, { error: "The payout did not complete cleanly. Its record is locked against duplicate payment and must be reconciled before any retry." }, origin);
+      }
+    }
 
     if (req.method === "POST" && url.pathname === "/api/auth/pi-signin") {
       const input = await bodyJson(req);
