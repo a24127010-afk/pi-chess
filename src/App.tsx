@@ -84,6 +84,7 @@ export default function App() {
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
   const [expandedReplayId, setExpandedReplayId] = useState("");
   const [replayMoves, setReplayMoves] = useState<string[]>([]);
+  const [replayPly, setReplayPly] = useState(0);
   const [replayLoading, setReplayLoading] = useState(false);
   const [replayError, setReplayError] = useState("");
   const [profileLoading, setProfileLoading] = useState(false);
@@ -480,12 +481,14 @@ export default function App() {
     if (expandedReplayId === gameId) {
       setExpandedReplayId("");
       setReplayMoves([]);
+      setReplayPly(0);
       setReplayError("");
       return;
     }
     if (!apiBase || !sessionToken) return;
     setExpandedReplayId(gameId);
     setReplayMoves([]);
+    setReplayPly(0);
     setReplayError("");
     setReplayLoading(true);
     try {
@@ -1103,7 +1106,7 @@ export default function App() {
                   <strong className={match.rating_delta > 0 ? "rating-up" : match.rating_delta < 0 ? "rating-down" : ""}>{match.rating_delta > 0 ? "+" : ""}{match.rating_delta}</strong>
                   <button type="button" className="history-replay-button" onClick={() => void toggleGameReplay(match.id)} aria-expanded={expandedReplayId === match.id}>{expandedReplayId === match.id ? "إخفاء النقلات" : "عرض النقلات"}</button>
                   {expandedReplayId === match.id && <div className="history-replay">
-                    {replayLoading ? "جارٍ تحميل النقلات…" : replayError || (replayMoves.length ? replayMoves.map((move,index) => <span key={index}>{index + 1}. {move}</span>) : "لا توجد نقلات محفوظة لهذه المباراة.")}
+                    {replayLoading ? "جارٍ تحميل النقلات…" : replayError || (replayMoves.length ? <><div className="replay-toolbar"><button type="button" onClick={() => setReplayPly(0)} disabled={replayPly === 0}>البداية</button><button type="button" onClick={() => setReplayPly(value => Math.max(0, value - 1))} disabled={replayPly === 0}>السابق</button><strong>النقلة {replayPly} / {replayMoves.length}</strong><button type="button" onClick={() => setReplayPly(value => Math.min(replayMoves.length, value + 1))} disabled={replayPly >= replayMoves.length}>التالي</button><button type="button" onClick={() => setReplayPly(replayMoves.length)} disabled={replayPly >= replayMoves.length}>النهاية</button></div><div className="replay-current">{replayPly === 0 ? "بداية المباراة" : "آخر نقلة: " + replayMoves[replayPly - 1]}</div><div className="replay-move-list">{replayMoves.map((move,index) => <button type="button" key={index} className={index === replayPly - 1 ? "active" : ""} onClick={() => setReplayPly(index + 1)}>{index + 1}. {move}</button>)}</div></> : "لا توجد نقلات محفوظة لهذه المباراة.")}
                   </div>}
                 </div>)}
               </div> : <div className="history-empty"><History size={20} /><span>{profileLoading ? "جارٍ تحميل سجل المباريات…" : "لا توجد مباريات إنترنت مسجلة في حسابك بعد."}</span></div>}
