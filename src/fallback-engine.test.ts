@@ -15,6 +15,11 @@ describe("offline fallback opponent", () => {
     })).not.toThrow();
   });
 
+  it("takes a safe high-value capture instead of leaving the attacked piece", () => {
+    const game = new Chess("7k/8/6q1/8/8/8/6R1/K7 b - - 0 1");
+    expect(chooseFallbackMove(game.fen())).toBe("g6g2");
+  });
+
   it("returns null when it is not Black's turn or the game is over", () => {
     expect(chooseFallbackMove(new Chess().fen())).toBeNull();
     const finished = new Chess();
