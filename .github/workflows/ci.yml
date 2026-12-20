@@ -29,6 +29,7 @@ jobs:
         with:
           node-version: 22
       - run: node --check server/railway.mjs
+      - run: node --check server/pi-a2u.mjs
       - run: node --check server/pi-app-studio-auth.mjs
       - run: node --check server/elo.mjs
 
