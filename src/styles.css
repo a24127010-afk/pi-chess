@@ -1272,3 +1272,12 @@ footer { color: #8190a5; padding: 24px 0 32px; }
 
 /* Tournament registration feedback */
 .tournament-info{flex:1;min-width:0}.tournament-capacity{height:5px;margin:8px 0 5px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.08)}.tournament-capacity span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a9843f,#e4c477);transition:width .25s ease}.tournament-state{font-size:10px;opacity:.8}.tournament-row button:disabled,.tournament-create button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Interactive match replay controls */
+.replay-toolbar{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.replay-toolbar button,.replay-move-list button{border:1px solid #ffffff20;border-radius:8px;padding:6px 10px;background:#202a3d;color:#e8edf7;font:inherit;font-size:11px;cursor:pointer}
+.replay-toolbar button:disabled{opacity:.4;cursor:not-allowed}
+.replay-toolbar strong{font-size:11px;color:#e4c477;padding:0 5px}
+.replay-current{margin:0 0 8px;text-align:center;color:#e4c477;font-size:12px;font-weight:700}
+.replay-move-list{display:flex;flex-wrap:wrap;gap:5px}
+.replay-move-list button.active{background:#a9843f;color:#101522;border-color:#e4c477;font-weight:700}
