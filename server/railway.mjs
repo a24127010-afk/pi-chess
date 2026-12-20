@@ -340,7 +340,7 @@ const server = createServer(async (req,res) => {
          JOIN players white ON white.uid=g.white_uid
          JOIN players black ON black.uid=g.black_uid
          WHERE g.white_uid=$1 OR g.black_uid=$1
-         ORDER BY g.created_at DESC LIMIT 30`,
+         ORDER BY g.created_at DESC LIMIT 10`,
         [session.uid]
       );
       return send(res,200,{profile:result.rows[0] || null,games:recent.rows},origin);
