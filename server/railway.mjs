@@ -357,7 +357,12 @@ const server = createServer(async (req,res) => {
       return send(res,200,{players:result.rows},origin);
     }
     if (req.method === "GET" && url.pathname === "/api/challenges") {
-      await pool.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE status='pending' AND expires_at<=NOW()");
+      await pool.query(`WITH expired AS (
+        UPDATE chess_challenges SET status='expired',responded_at=NOW()
+        WHERE status='pending' AND expires_at<=NOW() RETURNING room_id
+      )
+      UPDATE chess_rooms SET status='finished',updated_at=NOW()
+      WHERE id IN (SELECT room_id FROM expired)`);
       const result = await pool.query(
         `SELECT c.id,c.room_id,c.status,c.created_at,c.expires_at,
           challenger.username AS challenger,challenged.username AS challenged,
@@ -417,12 +422,16 @@ const server = createServer(async (req,res) => {
         const challenge = found.rows[0];
         if (challenge.challenged_uid !== session.uid) { await client.query("ROLLBACK"); return send(res,403,{error:"هذا التحدي ليس موجهاً إليك."},origin); }
         if (challenge.status !== "pending" || new Date(challenge.expires_at).getTime() <= Date.now()) {
-          if (challenge.status === "pending") await client.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE id=$1",[challengeId]);
+          if (challenge.status === "pending") {
+            await client.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE id=$1",[challengeId]);
+            await client.query("UPDATE chess_rooms SET status='finished',updated_at=NOW() WHERE id=$1",[challenge.room_id]);
+          }
           await client.query("COMMIT");
           return send(res,409,{error:"انتهت صلاحية هذا التحدي أو تمت الإجابة عنه."},origin);
         }
         if (action === "decline") {
           await client.query("UPDATE chess_challenges SET status='declined',responded_at=NOW() WHERE id=$1",[challengeId]);
+          await client.query("UPDATE chess_rooms SET status='finished',updated_at=NOW() WHERE id=$1",[challenge.room_id]);
           await client.query("COMMIT");
           return send(res,200,{status:"declined"},origin);
         }
