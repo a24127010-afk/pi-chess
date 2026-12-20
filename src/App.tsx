@@ -77,6 +77,8 @@ export default function App() {
   const [globalError, setGlobalError] = useState("");
   const [tournamentName, setTournamentName] = useState("");
   const [tournamentCapacity, setTournamentCapacity] = useState("32");
+  const [tournamentBusy, setTournamentBusy] = useState(false);
+  const [joiningTournamentId, setJoiningTournamentId] = useState("");
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
@@ -235,9 +237,12 @@ export default function App() {
   }
 
   async function createTournament() {
+    if (tournamentBusy) return;
+    if (!apiBase) { setEngineError("خادم البطولات غير مضبوط."); return; }
     if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi لإنشاء بطولة."); return; }
     const name = tournamentName.trim();
     if (name.length < 3) { setEngineError("اسم البطولة يجب أن يتكون من 3 أحرف على الأقل."); return; }
+    setTournamentBusy(true);
     try {
       const response = await fetch(apiBase + "/api/tournaments", {
         method: "POST",
@@ -251,10 +256,13 @@ export default function App() {
       setEngineError("");
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر إنشاء البطولة");
-    }
+    } finally { setTournamentBusy(false); }
   }
 
   async function joinTournament(id: string) {
+    if (joiningTournamentId) return;
+    if (!apiBase) { setEngineError("خادم البطولات غير مضبوط."); return; }
+    setJoiningTournamentId(id);
     if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi للانضمام إلى البطولة."); return; }
     try {
       const response = await fetch(apiBase + "/api/tournaments/" + id + "/join", {
@@ -263,9 +271,10 @@ export default function App() {
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error || "تعذر الانضمام إلى البطولة");
       await loadGlobalData();
+      setEngineError("");
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر الانضمام إلى البطولة");
-    }
+    } finally { setJoiningTournamentId(""); }
   }
 
   function stopVoice() {
@@ -1138,16 +1147,16 @@ export default function App() {
           </div>
           <div className="hub-card" id="tournaments">
             <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
-            {tournaments.length ? tournaments.map(event => <div className="tournament-row" key={event.id}>
-              <div><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small></div>
-              <button onClick={() => joinTournament(event.id)} disabled={event.status !== "open"}>انضم</button>
-            </div>) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. يمكنك إنشاء أول بطولة بعد ربط D1.</div>}
+            {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <div className="tournament-row" key={event.id}>
+              <div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: progress + "%" }} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div>
+              <button onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : event.status !== "open" ? "مغلقة" : "انضم"}</button>
+            </div>; }) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. أنشئ بطولة مجانية وادعُ اللاعبين.</div>}
             <div className="tournament-create">
               <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" />
               <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)}>
                 <option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option>
               </select>
-              <button onClick={createTournament}>إنشاء بطولة مجانية</button>
+              <button onClick={createTournament} disabled={tournamentBusy}>{tournamentBusy ? "جارٍ إنشاء البطولة…" : "إنشاء بطولة مجانية"}</button>
             </div>
           </div>
         </div>
