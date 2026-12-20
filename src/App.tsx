@@ -7,6 +7,7 @@ import { describeEngineHint, parseEngineHint } from "./engine-hints";
 import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
 import OpeningAcademy from "./OpeningAcademy";
 import PiPaymentsPanel from "./PiPaymentsPanel";
+import ChallengesPanel from "./ChallengesPanel";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -1113,6 +1114,12 @@ export default function App() {
           </div>
         </div>
       </section>
+      <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
+        setRoomCode(roomId);
+        setMode("online");
+        try { localStorage.setItem(SAVED_ROOM_KEY, roomId); } catch { /* storage may be unavailable */ }
+        connectOnline(roomId, sessionToken);
+      }} />
       <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
         <div><span className="eyebrow">LIVE POSITION ANALYSIS</span><h2>تحليل المباراة</h2><p>ملخص مباشر لحالة الرقعة وسجل النقلات الحالية.</p></div>
         <div className="analysis-metrics"><div><small>حالة المباراة</small><b>{status}</b></div><div><small>عدد النقلات</small><b>{game.history().length}</b></div><div><small>الدور الحالي</small><b>{turnLabel}</b></div><div><small>آخر نقلة</small><b>{lastMove ? lastMove.san : "—"}</b></div></div>
