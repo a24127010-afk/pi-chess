@@ -78,6 +78,10 @@ export default function App() {
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
+  const [expandedReplayId, setExpandedReplayId] = useState("");
+  const [replayMoves, setReplayMoves] = useState<string[]>([]);
+  const [replayLoading, setReplayLoading] = useState(false);
+  const [replayError, setReplayError] = useState("");
   const [profileLoading, setProfileLoading] = useState(false);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
   const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
@@ -463,6 +467,33 @@ export default function App() {
       setNotice("تعذر تحديث سجل اللاعب حالياً؛ حاول مجدداً بعد قليل.");
     } finally {
       setProfileLoading(false);
+    }
+  }
+
+  async function toggleGameReplay(gameId: string) {
+    if (expandedReplayId === gameId) {
+      setExpandedReplayId("");
+      setReplayMoves([]);
+      setReplayError("");
+      return;
+    }
+    if (!apiBase || !sessionToken) return;
+    setExpandedReplayId(gameId);
+    setReplayMoves([]);
+    setReplayError("");
+    setReplayLoading(true);
+    try {
+      const response = await fetch(apiBase + "/api/games/" + encodeURIComponent(gameId), {
+        headers: { Authorization: "Bearer " + sessionToken },
+        cache: "no-store"
+      });
+      const data = await response.json() as { game?: { moves_json?: string[] }; error?: string };
+      if (!response.ok || !data.game) throw new Error(data.error || "تعذر تحميل نقلات المباراة");
+      setReplayMoves(Array.isArray(data.game.moves_json) ? data.game.moves_json : []);
+    } catch (error) {
+      setReplayError(error instanceof Error ? error.message : "تعذر تحميل النقلات");
+    } finally {
+      setReplayLoading(false);
     }
   }
 
@@ -1059,6 +1090,10 @@ export default function App() {
                   <span className={"game-result " + match.outcome}>{match.outcome === "win" ? "فوز" : match.outcome === "loss" ? "خسارة" : "تعادل"}</span>
                   <span className="game-opponent"><b>ضد @{match.opponent}</b><small>{match.color === "white" ? "لعبت بالأبيض" : "لعبت بالأسود"} · {new Date(match.created_at).toLocaleDateString("ar")}</small></span>
                   <strong className={match.rating_delta > 0 ? "rating-up" : match.rating_delta < 0 ? "rating-down" : ""}>{match.rating_delta > 0 ? "+" : ""}{match.rating_delta}</strong>
+                  <button type="button" className="history-replay-button" onClick={() => void toggleGameReplay(match.id)} aria-expanded={expandedReplayId === match.id}>{expandedReplayId === match.id ? "إخفاء النقلات" : "عرض النقلات"}</button>
+                  {expandedReplayId === match.id && <div className="history-replay">
+                    {replayLoading ? "جارٍ تحميل النقلات…" : replayError || (replayMoves.length ? replayMoves.map((move,index) => <span key={index}>{index + 1}. {move}</span>) : "لا توجد نقلات محفوظة لهذه المباراة.")}
+                  </div>}
                 </div>)}
               </div> : <div className="history-empty"><History size={20} /><span>{profileLoading ? "جارٍ تحميل سجل المباريات…" : "لا توجد مباريات إنترنت مسجلة في حسابك بعد."}</span></div>}
             </div>
