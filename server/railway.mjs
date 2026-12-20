@@ -510,8 +510,10 @@ const server = createServer(async (req,res) => {
       finally { client.release(); }
     }
     if (req.method === "GET" && url.pathname === "/api/matchmaking/status") {
+      // Polling is the queue heartbeat: active waiters must not be removed as stale.
+      await pool.query("UPDATE matchmaking_queue SET queued_at=NOW() WHERE uid=$1 AND room_id IS NULL",[session.uid]);
       const result=await pool.query("SELECT room_id FROM matchmaking_queue WHERE uid=$1",[session.uid]);
-      return send(res,200,result.rows[0]?.room_id ? {status:"matched",roomId:result.rows[0].room_id}:{status:"waiting"},origin);
+      return send(res,200,result.rows[0]?.room_id ? {status:"matched",roomId:result.rows[0].room_id}:{status:result.rowCount ? "waiting" : "idle"},origin);
     }
     if (req.method === "POST" && url.pathname === "/api/matchmaking/leave") {
       await pool.query("DELETE FROM matchmaking_queue WHERE uid=$1",[session.uid]);
