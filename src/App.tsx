@@ -5,6 +5,7 @@ import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCh
 import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
+import { chooseFallbackMove } from "./fallback-engine";
 import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
 import OpeningAcademy from "./OpeningAcademy";
 import PiPaymentsPanel from "./PiPaymentsPanel";
@@ -764,7 +765,9 @@ export default function App() {
       };
       worker.postMessage("uci");
     } catch {
-      setEngineError("متصفحك لا يدعم تشغيل محرك الشطرنج في Worker.");
+      setOfflineEngine(true);
+      setEngineReady(true);
+      setEngineError("تعذر تشغيل Stockfish؛ تم تفعيل الخصم الاحتياطي المحدود القوة.");
     }
     return () => {
       active = false;
@@ -777,15 +780,25 @@ export default function App() {
   useEffect(() => {
     if (mode !== "computer" || !offlineEngine || game.turn() !== "b" || game.isGameOver() || resigned || engineThinking) return;
     const timer = window.setTimeout(() => {
-      const moves = game.moves({ verbose: true });
-      if (!moves.length) return;
+      const uci = chooseFallbackMove(game.fen());
+      if (!uci) {
+        setEngineError("تعذر إيجاد نقلة قانونية في وضع الكمبيوتر الاحتياطي.");
+        return;
+      }
       const next = cloneGame(game);
-      const move = moves[Math.floor(Math.random() * moves.length)];
-      const playedMove = next.move({ from: move.from, to: move.to, promotion: "q" });
-      playChessMoveSound(playedMove, soundEnabledRef.current);
-      setGame(next);
-      setNotice("نقلة الكمبيوتر المحلي: " + move.san);
-    }, 450);
+      try {
+        const playedMove = next.move({
+          from: uci.slice(0, 2) as Square,
+          to: uci.slice(2, 4) as Square,
+          ...(uci[4] ? { promotion: uci[4] as "q" | "r" | "b" | "n" } : {})
+        });
+        playChessMoveSound(playedMove, soundEnabledRef.current);
+        setGame(next);
+        setNotice("نقلة الكمبيوتر الاحتياطي (تحليل مادي وردّ الخصم): " + playedMove.san);
+      } catch {
+        setEngineError("تعذر تطبيق نقلة الكمبيوتر الاحتياطي؛ أعد تشغيل المباراة.");
+      }
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [game, mode, offlineEngine, resigned, engineThinking]);
 
