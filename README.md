@@ -44,7 +44,11 @@ Never store the Pi access token in local storage, expose server secrets in front
 
 ## Payments and release boundaries
 
-Pi payments are intentionally disabled in this release. No Pi is charged, no wagering is enabled, and paid tournament entry must not be advertised as available. The visible payment panel explains this limitation.
+User-facing purchases remain disabled in release 1.0.0. A separate, server-only Pi Testnet App-to-User verification route has been added solely to support the Developer Portal's five-unique-recipient Testnet requirement. It is disabled unless the API service has all four server variables configured: `PI_A2U_NETWORK=testnet`, `PI_API_KEY`, `PI_APP_WALLET_SECRET`, and a high-entropy `PI_A2U_ADMIN_TOKEN` (at least 32 characters).
+
+The route is `POST /api/admin/testnet/a2u`, accepts an already authenticated PICHESS player's Pi UID, and sends a fixed 0.01 Pi Testnet payout. It permits no more than five unique recipients and records payment IDs and transaction IDs to prevent accidental duplicate payouts. Operators must verify each recipient has knowingly signed in to PICHESS and consented to the relevant Pi wallet access before sending. Never expose the app wallet Secret Seed, Server API Key, or admin token to the frontend, GitHub, logs, or chat. Configure secrets only on the Railway API service. A payout error is locked for reconciliation; do not retry it blindly.
+
+This Testnet verification tooling does not enable Mainnet payments, public withdrawals, wagering, or paid tournament entry. The Mainnet App Wallet application remains a separate step and must not be submitted until the Developer Portal shows an eligible connected wallet and the Testnet requirement is met.
 
 The Cloudflare Worker under `server/src` is a separate legacy/optional implementation. Railway is the active production backend for the published Railway URLs above. Do not change Pi Developer Portal URLs or App Studio registration without an explicit release decision.
 
