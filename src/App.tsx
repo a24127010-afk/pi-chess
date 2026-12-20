@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
+import { buildReplayPosition } from "./replay";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download } from "lucide-react";
 import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
@@ -7,6 +8,7 @@ import { describeEngineHint, parseEngineHint } from "./engine-hints";
 import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
 import OpeningAcademy from "./OpeningAcademy";
 import PiPaymentsPanel from "./PiPaymentsPanel";
+import ChallengesPanel from "./ChallengesPanel";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -69,14 +71,38 @@ export default function App() {
   const [sessionToken, setSessionToken] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardQuery, setLeaderboardQuery] = useState("");
+  const [showAllLeaders, setShowAllLeaders] = useState(false);
   const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);
   const [globalReady, setGlobalReady] = useState(false);
   const [globalError, setGlobalError] = useState("");
   const [tournamentName, setTournamentName] = useState("");
   const [tournamentCapacity, setTournamentCapacity] = useState("32");
+  const [tournamentBusy, setTournamentBusy] = useState(false);
+  const [joiningTournamentId, setJoiningTournamentId] = useState("");
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
+  const profileAnalytics = useMemo(() => {
+    const played = playerProfile?.games_played ?? 0;
+    const wins = playerProfile?.wins ?? 0;
+    const draws = playerProfile?.draws ?? 0;
+    const losses = playerProfile?.losses ?? Math.max(0, played - wins - draws);
+    const winRate = played ? Math.round(wins / played * 100) : 0;
+    const recent = playerGames.slice(0, 10);
+    let streak = 0;
+    if (recent.length) {
+      const first = recent[0].outcome;
+      if (first !== "draw") for (const match of recent) { if (match.outcome !== first) break; streak++; }
+    }
+    const recentDelta = recent.reduce((sum, match) => sum + (Number(match.rating_delta) || 0), 0);
+    return { played, wins, draws, losses, winRate, streak, streakType: recent[0]?.outcome ?? "none", recentDelta };
+  }, [playerProfile, playerGames]);
+  const [expandedReplayId, setExpandedReplayId] = useState("");
+  const [replayMoves, setReplayMoves] = useState<string[]>([]);
+  const [replayPly, setReplayPly] = useState(0);
+  const [replayLoading, setReplayLoading] = useState(false);
+  const [replayError, setReplayError] = useState("");
   const [profileLoading, setProfileLoading] = useState(false);
   const [notice, setNotice] = useState("اختر طريقة اللعب وابدأ المباراة");
   const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine);
@@ -124,6 +150,21 @@ export default function App() {
 
   const board = useMemo(() => game.board(), [game]);
   const boardRows = useMemo(() => onlineColor === "b" ? board.slice().reverse().map(rank => rank.slice().reverse()) : board, [board, onlineColor]);
+  const replayBoard = useMemo(() => {
+    const replay = buildReplayPosition(replayMoves, replayPly);
+    const rows = replay.board;
+    const playerColor = playerGames.find(match => match.id === expandedReplayId)?.color;
+    const rotated = playerColor === "black";
+    return {
+      rows: rotated ? rows.slice().reverse().map(rank => rank.slice().reverse()) : rows,
+      files: rotated ? [...files].reverse() : files,
+      moveNumber: replay.moveNumber,
+      appliedPly: replay.appliedPly,
+      lastMove: replay.lastMove,
+      turn: replay.turn === "w" ? "الأبيض" : "الأسود",
+      fen: replay.fen
+    };
+  }, [replayMoves, replayPly, playerGames, expandedReplayId]);
   const boardFiles = onlineColor === "b" ? [...files].reverse() : files;
   const legalTargets = useMemo(() => new Set<Square>(selected ? game.moves({ square: selected, verbose: true }).map(move => move.to) : []), [game, selected]);
   const lastMove = useMemo(() => {
@@ -174,7 +215,7 @@ export default function App() {
     if (!apiBase) return;
     try {
       const [leadersResponse, tournamentsResponse] = await Promise.all([
-        fetch(apiBase + "/api/leaderboard?limit=10"),
+        fetch(apiBase + "/api/leaderboard?limit=50"),
         fetch(apiBase + "/api/tournaments")
       ]);
       if (leadersResponse.status === 503 || tournamentsResponse.status === 503) {
@@ -228,9 +269,12 @@ export default function App() {
   }
 
   async function createTournament() {
+    if (tournamentBusy) return;
+    if (!apiBase) { setEngineError("خادم البطولات غير مضبوط."); return; }
     if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi لإنشاء بطولة."); return; }
     const name = tournamentName.trim();
     if (name.length < 3) { setEngineError("اسم البطولة يجب أن يتكون من 3 أحرف على الأقل."); return; }
+    setTournamentBusy(true);
     try {
       const response = await fetch(apiBase + "/api/tournaments", {
         method: "POST",
@@ -244,10 +288,13 @@ export default function App() {
       setEngineError("");
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر إنشاء البطولة");
-    }
+    } finally { setTournamentBusy(false); }
   }
 
   async function joinTournament(id: string) {
+    if (joiningTournamentId) return;
+    if (!apiBase) { setEngineError("خادم البطولات غير مضبوط."); return; }
+    setJoiningTournamentId(id);
     if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi للانضمام إلى البطولة."); return; }
     try {
       const response = await fetch(apiBase + "/api/tournaments/" + id + "/join", {
@@ -256,9 +303,10 @@ export default function App() {
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error || "تعذر الانضمام إلى البطولة");
       await loadGlobalData();
+      setEngineError("");
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر الانضمام إلى البطولة");
-    }
+    } finally { setJoiningTournamentId(""); }
   }
 
   function stopVoice() {
@@ -445,23 +493,47 @@ export default function App() {
     if (!apiBase) return;
     setProfileLoading(true);
     try {
-      const headers = { Authorization: "Bearer " + token };
-      const [profileResponse, gamesResponse] = await Promise.all([
-        fetch(apiBase + "/api/profile", { headers }),
-        fetch(apiBase + "/api/games?limit=10", { headers })
-      ]);
-      if (profileResponse.ok) {
-        const data = await profileResponse.json() as { profile: PlayerProfile };
-        setPlayerProfile(data.profile);
-      }
-      if (gamesResponse.ok) {
-        const data = await gamesResponse.json() as { games: PlayerGame[] };
-        setPlayerGames(data.games || []);
-      }
+      const response = await fetch(apiBase + "/api/profile", {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("تعذر تحميل ملف اللاعب");
+      const data = await response.json() as { profile: PlayerProfile | null; games?: PlayerGame[] };
+      setPlayerProfile(data.profile);
+      setPlayerGames(data.games || []);
     } catch {
       setNotice("تعذر تحديث سجل اللاعب حالياً؛ حاول مجدداً بعد قليل.");
     } finally {
       setProfileLoading(false);
+    }
+  }
+
+  async function toggleGameReplay(gameId: string) {
+    if (expandedReplayId === gameId) {
+      setExpandedReplayId("");
+      setReplayMoves([]);
+      setReplayPly(0);
+      setReplayError("");
+      return;
+    }
+    if (!apiBase || !sessionToken) return;
+    setExpandedReplayId(gameId);
+    setReplayMoves([]);
+    setReplayPly(0);
+    setReplayError("");
+    setReplayLoading(true);
+    try {
+      const response = await fetch(apiBase + "/api/games/" + encodeURIComponent(gameId), {
+        headers: { Authorization: "Bearer " + sessionToken },
+        cache: "no-store"
+      });
+      const data = await response.json() as { game?: { moves_json?: string[] }; error?: string };
+      if (!response.ok || !data.game) throw new Error(data.error || "تعذر تحميل نقلات المباراة");
+      setReplayMoves(Array.isArray(data.game.moves_json) ? data.game.moves_json : []);
+    } catch (error) {
+      setReplayError(error instanceof Error ? error.message : "تعذر تحميل النقلات");
+    } finally {
+      setReplayLoading(false);
     }
   }
 
@@ -750,8 +822,13 @@ export default function App() {
           window.clearInterval(poll);
           setMatchmakingState("matched");
           setRoomCode(data.roomId);
+          try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
           setMode("online");
           connectOnline(data.roomId, sessionToken);
+        } else if (data.status === "idle") {
+          window.clearInterval(poll);
+          setMatchmakingState("idle");
+          setEngineError("انتهى البحث عن المباراة. ابدأ المطابقة مجدداً للانضمام إلى الطابور.");
         }
       } catch { /* retry on next poll */ }
     }, 3000);
@@ -1037,6 +1114,16 @@ export default function App() {
               <div className="profile-progress-track"><span style={{ width: ((((playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15) % 500) / 5) + "%" }} /></div>
               <small>الخبرة محسوبة من المباريات المسجلة وليست رصيداً مالياً.</small>
             </div>
+            <div className="profile-analytics">
+              <div className="profile-subheading"><b><Target size={16} /> تحليل الأداء</b><span>ملخص إحصائي لحسابك</span></div>
+              <div className="analytics-grid">
+                <div className="analytics-tile"><small>نسبة الفوز</small><strong>{profileAnalytics.winRate}%</strong><span>{profileAnalytics.wins} من {profileAnalytics.played} مباراة</span></div>
+                <div className="analytics-tile"><small>الخسائر</small><strong>{profileAnalytics.losses}</strong><span>مباريات مسجلة</span></div>
+                <div className="analytics-tile"><small>سلسلة النتائج</small><strong>{profileAnalytics.streak}</strong><span>{profileAnalytics.streakType === "win" ? "انتصارات متتالية" : profileAnalytics.streakType === "loss" ? "خسائر متتالية" : "لا توجد سلسلة حالياً"}</span></div>
+                <div className="analytics-tile"><small>تغير التقييم</small><strong className={profileAnalytics.recentDelta > 0 ? "rating-up" : profileAnalytics.recentDelta < 0 ? "rating-down" : ""}>{profileAnalytics.recentDelta > 0 ? "+" : ""}{profileAnalytics.recentDelta}</strong><span>آخر {playerGames.length} مباريات محمّلة</span></div>
+              </div>
+              <div className="analytics-ratio"><div className="analytics-ratio-label"><span>انتصارات</span><b>{profileAnalytics.winRate}%</b></div><div className="analytics-ratio-track"><span style={{ width: profileAnalytics.winRate + "%" }} /></div><small>نسبة الفوز من إجمالي المباريات المسجلة، وليست توقعاً لنتيجة المباراة القادمة.</small></div>
+            </div>
             <div className="profile-achievements">
               <div className="profile-subheading"><b><Trophy size={16} /> الإنجازات والميداليات</b><span>تُفتح تلقائياً حسب نتائجك</span></div>
               <div className="achievement-grid">
@@ -1058,6 +1145,24 @@ export default function App() {
                   <span className={"game-result " + match.outcome}>{match.outcome === "win" ? "فوز" : match.outcome === "loss" ? "خسارة" : "تعادل"}</span>
                   <span className="game-opponent"><b>ضد @{match.opponent}</b><small>{match.color === "white" ? "لعبت بالأبيض" : "لعبت بالأسود"} · {new Date(match.created_at).toLocaleDateString("ar")}</small></span>
                   <strong className={match.rating_delta > 0 ? "rating-up" : match.rating_delta < 0 ? "rating-down" : ""}>{match.rating_delta > 0 ? "+" : ""}{match.rating_delta}</strong>
+                  <button type="button" className="history-replay-button" onClick={() => void toggleGameReplay(match.id)} aria-expanded={expandedReplayId === match.id}>{expandedReplayId === match.id ? "إخفاء النقلات" : "عرض النقلات"}</button>
+                  {expandedReplayId === match.id && <div className="history-replay">
+                    {replayLoading ? "جارٍ تحميل النقلات…" : replayError || (replayMoves.length ? <><div className="replay-board-wrap" aria-label="رقعة إعادة مشاهدة المباراة">
+                      <div className="replay-board">
+                        {replayBoard.rows.map((rank,rowIndex) => rank.map((piece,colIndex) => {
+                          const displayRank = playerGames.find(match => match.id === expandedReplayId)?.color === "black" ? rowIndex + 1 : 8 - rowIndex;
+                          const square = `${replayBoard.files[colIndex]}${displayRank}`;
+                          const isLastMove = replayBoard.lastMove?.from === square || replayBoard.lastMove?.to === square;
+                          return <div key={square} className={`replay-square ${(rowIndex + colIndex) % 2 ? "dark" : "light"} ${isLastMove ? "replay-last-move" : ""}`} aria-label={square}>
+                            {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
+                            {colIndex === 0 && <small className="replay-rank">{displayRank}</small>}
+                            {rowIndex === 7 && <small className="replay-file">{replayBoard.files[colIndex]}</small>}
+                          </div>;
+                        }))}
+                      </div>
+                      <div className="replay-board-meta"><span>النقلة {replayBoard.appliedPly} · {replayMoves.length}</span><span>الدور: {replayBoard.turn}</span></div>
+                    </div><div className="replay-toolbar"><button type="button" onClick={() => setReplayPly(0)} disabled={replayPly === 0}>البداية</button><button type="button" onClick={() => setReplayPly(value => Math.max(0, value - 1))} disabled={replayPly === 0}>السابق</button><strong>النقلة {replayPly} / {replayMoves.length}</strong><button type="button" onClick={() => setReplayPly(value => Math.min(replayMoves.length, value + 1))} disabled={replayPly >= replayMoves.length}>التالي</button><button type="button" onClick={() => setReplayPly(replayMoves.length)} disabled={replayPly >= replayMoves.length}>النهاية</button></div><div className="replay-current">{replayPly === 0 ? "بداية المباراة" : "آخر نقلة: " + replayMoves[replayPly - 1]}</div><div className="replay-move-list">{replayMoves.map((move,index) => <button type="button" key={index} className={index === replayPly - 1 ? "active" : ""} onClick={() => setReplayPly(index + 1)}>{index + 1}. {move}</button>)}</div></> : "لا توجد نقلات محفوظة لهذه المباراة.")}
+                  </div>}
                 </div>)}
               </div> : <div className="history-empty"><History size={20} /><span>{profileLoading ? "جارٍ تحميل سجل المباريات…" : "لا توجد مباريات إنترنت مسجلة في حسابك بعد."}</span></div>}
             </div>
@@ -1092,27 +1197,34 @@ export default function App() {
         {globalError && <div className="hub-message">{globalError}</div>}
         <div className="hub-grid">
           <div className="hub-card" id="leaderboard">
-            <div className="hub-card-heading"><b>أفضل اللاعبين</b><span>TOP 10</span></div>
-            {leaderboard.length ? leaderboard.map((player, index) => <div className="leader-row" key={player.username}>
-              <span className="leader-rank">{index + 1}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
-            </div>) : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تفعيل قاعدة البيانات وبدء تسجيل النتائج.</div>}
+            <div className="hub-card-heading"><b>التصنيف العالمي</b><span>TOP 50 · ELO</span></div>
+            <input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" />
+            {leaderboard.length ? (() => { const filtered = leaderboard.filter(player => player.username.toLowerCase().includes(leaderboardQuery.trim().replace(/^@/, "").toLowerCase())); const visible = showAllLeaders ? filtered : filtered.slice(0, 10); return <><div className="leader-search-meta">{filtered.length} نتيجة مطابقة</div>{visible.map(player => { const rank = leaderboard.findIndex(item => item.username === player.username) + 1; return <div className="leader-row" key={player.username}>
+              <span className="leader-rank">{rank <= 3 ? ["🥇","🥈","🥉"][rank - 1] : rank}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
+            </div>; })}{filtered.length === 0 && <div className="hub-empty">لا توجد نتائج مطابقة.</div>}{filtered.length > 10 && <button className="leader-more-button" type="button" onClick={() => setShowAllLeaders(value => !value)}>{showAllLeaders ? "عرض أفضل 10" : "عرض جميع النتائج"}</button>}</>; })() : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تسجيل نتائج مباريات الإنترنت.</div>}
           </div>
           <div className="hub-card" id="tournaments">
             <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
-            {tournaments.length ? tournaments.map(event => <div className="tournament-row" key={event.id}>
-              <div><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small></div>
-              <button onClick={() => joinTournament(event.id)} disabled={event.status !== "open"}>انضم</button>
-            </div>) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. يمكنك إنشاء أول بطولة بعد ربط D1.</div>}
+            {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <div className="tournament-row" key={event.id}>
+              <div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: progress + "%" }} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div>
+              <button onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : event.status !== "open" ? "مغلقة" : "انضم"}</button>
+            </div>; }) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. أنشئ بطولة مجانية وادعُ اللاعبين.</div>}
             <div className="tournament-create">
               <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" />
               <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)}>
                 <option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option>
               </select>
-              <button onClick={createTournament}>إنشاء بطولة مجانية</button>
+              <button onClick={createTournament} disabled={tournamentBusy}>{tournamentBusy ? "جارٍ إنشاء البطولة…" : "إنشاء بطولة مجانية"}</button>
             </div>
           </div>
         </div>
       </section>
+      <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
+        setRoomCode(roomId);
+        setMode("online");
+        try { localStorage.setItem(SAVED_ROOM_KEY, roomId); } catch { /* storage may be unavailable */ }
+        connectOnline(roomId, sessionToken);
+      }} />
       <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
         <div><span className="eyebrow">LIVE POSITION ANALYSIS</span><h2>تحليل المباراة</h2><p>ملخص مباشر لحالة الرقعة وسجل النقلات الحالية.</p></div>
         <div className="analysis-metrics"><div><small>حالة المباراة</small><b>{status}</b></div><div><small>عدد النقلات</small><b>{game.history().length}</b></div><div><small>الدور الحالي</small><b>{turnLabel}</b></div><div><small>آخر نقلة</small><b>{lastMove ? lastMove.san : "—"}</b></div></div>
