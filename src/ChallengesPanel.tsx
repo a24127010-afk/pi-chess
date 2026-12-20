@@ -119,6 +119,7 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
 
   const incoming = items.filter(item => item.incoming && item.status === "pending");
   const outgoing = items.filter(item => !item.incoming && item.status === "pending");
+  const acceptedOutgoing = items.filter(item => !item.incoming && item.status === "accepted");
 
   return (
     <section className="challenges-panel" id="challenges" aria-labelledby="challenges-title">
@@ -159,10 +160,15 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
         </div>
         <div className="challenge-list">
           <h3>دعوات أرسلتها <span>{outgoing.length}</span></h3>
-          {outgoing.length ? outgoing.map(item => <article className="challenge-row" key={item.id}>
+          {acceptedOutgoing.map(item => <article className="challenge-row" key={item.id}>
+            <div><b>@{item.challenged}</b><small><Check size={12} /> قبل التحدي — المباراة جاهزة</small></div>
+            <button type="button" className="challenge-open-room" onClick={() => onJoinRoom(item.room_id)}>دخول الغرفة</button>
+          </article>)}
+          {outgoing.map(item => <article className="challenge-row" key={item.id}>
             <div><b>@{item.challenged}</b><small><Clock3 size={12} /> بانتظار الرد</small></div>
             <span className="challenge-pending">قيد الانتظار</span>
-          </article>) : <p className="challenge-empty">لم ترسل دعوات معلّقة.</p>}
+          </article>)}
+          {!outgoing.length && !acceptedOutgoing.length && <p className="challenge-empty">لم ترسل دعوات معلّقة.</p>}
         </div>
       </div>
       {message && <p className="challenge-message" role="status">{message}</p>}
