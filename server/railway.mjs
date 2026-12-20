@@ -379,7 +379,12 @@ const server = createServer(async (req,res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/challenges") {
       const input = await bodyJson(req);
-      await pool.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE status='pending' AND expires_at<=NOW()");
+      await pool.query(`WITH expired AS (
+        UPDATE chess_challenges SET status='expired',responded_at=NOW()
+        WHERE status='pending' AND expires_at<=NOW() RETURNING room_id
+      )
+      UPDATE chess_rooms SET status='finished',updated_at=NOW()
+      WHERE id IN (SELECT room_id FROM expired)`);
       const username = typeof input.username === "string" ? input.username.trim().replace(/^@/,"").slice(0,64) : "";
       if (!username) return send(res,400,{error:"أدخل اسم لاعب Pi لإرسال التحدي."},origin);
       const opponent = await pool.query("SELECT uid,username FROM players WHERE LOWER(username)=LOWER($1)",[username]);
