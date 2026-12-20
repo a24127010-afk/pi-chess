@@ -157,7 +157,7 @@ const server = createServer(async (req,res) => {
     if (!pool) return send(res,503,{error:"DATABASE_URL is not configured"},origin);
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) return send(res,503,{error:"SESSION_SECRET must contain at least 32 characters"},origin);
 
-    if (req.method === "POST" && url.pathname === "/api/admin/testnet/a2u") {
+    if ((req.method === "POST" || req.method === "GET") && url.pathname === "/api/admin/testnet/a2u") {
       const configuredAdminToken = process.env.PI_A2U_ADMIN_TOKEN || "";
       const suppliedAdminToken = String(req.headers["x-pi-a2u-admin-token"] || "");
       const expectedToken = Buffer.from(configuredAdminToken);
@@ -168,6 +168,17 @@ const server = createServer(async (req,res) => {
       }
       if (process.env.PI_A2U_NETWORK !== "testnet") {
         return send(res, 503, { error: "Testnet A2U is not enabled on this server." }, origin);
+      }
+      if (req.method === "GET") {
+        const recipients = await pool.query(
+          `SELECT p.uid,p.username,COALESCE(a.status,'not_paid') AS payout_status
+           FROM players p LEFT JOIN pi_a2u_test_payouts a ON a.recipient_uid=p.uid
+           ORDER BY p.created_at ASC LIMIT 100`
+        );
+        const totals = await pool.query(
+          "SELECT COUNT(*) FILTER (WHERE status='completed')::int AS completed, COUNT(*)::int AS reserved FROM pi_a2u_test_payouts"
+        );
+        return send(res, 200, { recipients: recipients.rows, completedRecipients: totals.rows[0].completed, reservedRecipients: totals.rows[0].reserved, requiredRecipients: 5 }, origin);
       }
       const input = await bodyJson(req);
       const uid = typeof input.uid === "string" ? input.uid.trim() : "";
