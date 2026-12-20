@@ -1283,3 +1283,17 @@ footer { color: #8190a5; padding: 24px 0 32px; }
 .replay-move-list button.active{background:#a9843f;color:#101522;border-color:#e4c477;font-weight:700}
 
 .profile-analytics{margin:18px 0;padding:16px;border:1px solid #ffffff12;border-radius:16px;background:#0d1422aa}.analytics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}.analytics-tile{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border-radius:12px;background:#ffffff08}.analytics-tile small,.analytics-tile span{color:#9aa6bb;font-size:10px}.analytics-tile strong{font-size:22px;color:#f2d28a;line-height:1.2}.analytics-ratio{margin-top:14px}.analytics-ratio-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px}.analytics-ratio-track{height:7px;border-radius:10px;overflow:hidden;background:#ffffff12}.analytics-ratio-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#98713b,#e4c477)}.analytics-ratio>small{display:block;margin-top:6px;color:#8793a8;font-size:10px}@media(max-width:620px){.analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-tile{padding:10px}}
+
+
+/* Visual chessboard for historical match replay */
+.replay-board-wrap{width:min(100%,340px);margin:4px auto 14px;padding:10px;border:1px solid rgba(228,196,119,.22);border-radius:13px;background:linear-gradient(145deg,#111b2b,#0a101b);box-shadow:0 12px 28px rgba(0,0,0,.22)}
+.replay-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border:3px solid #29364a;border-radius:5px;overflow:hidden}
+.replay-square{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1}
+.replay-square.light{background:#d9d2c3}.replay-square.dark{background:#71836f}
+.replay-square .piece{font-size:clamp(19px,5vw,35px);line-height:1;user-select:none}
+.replay-square .white-piece{text-shadow:0 1px 2px #202735,0 0 1px #202735}
+.replay-square .black-piece{text-shadow:0 1px 1px #d9d2c3}
+.replay-rank,.replay-file{position:absolute;font-size:8px;font-weight:800;line-height:1;opacity:.75;color:#17202b}
+.replay-rank{top:3px;left:3px}.replay-file{right:3px;bottom:2px}
+.replay-board-meta{display:flex;justify-content:space-between;gap:10px;padding:9px 2px 0;color:#d9bd7d;font-size:10px;font-weight:700}
+@media(max-width:520px){.replay-board-wrap{width:min(100%,300px);padding:7px}.replay-square .piece{font-size:clamp(18px,6vw,30px)}}
