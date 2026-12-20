@@ -8,7 +8,7 @@ export interface EngineHint {
 }
 
 export function parseEngineHint(infoLines: string[], bestMoveLine: string): EngineHint | null {
-  const bestMoveMatch = bestMoveLine.trim().match(/^bestmove\\s+([a-h][1-8][a-h][1-8][qrbn]?)(?:\\s|$)/i);
+  const bestMoveMatch = bestMoveLine.trim().match(/^bestmove\s+([a-h][1-8][a-h][1-8][qrbn]?)(?:\s|$)/i);
   const bestMove = bestMoveMatch?.[1];
   if (!bestMove) return null;
 
@@ -18,10 +18,10 @@ export function parseEngineHint(infoLines: string[], bestMoveLine: string): Engi
   let selected: { depth: number; evaluation: string; principalVariation: string[] } | null = null;
 
   for (const line of infoLines) {
-    if (!/^info\\s/.test(line)) continue;
-    const tokens = line.trim().split(/\\s+/);
+    if (!/^info\s/.test(line)) continue;
+    const tokens = line.trim().split(/\s+/);
     const depthIndex = tokens.indexOf("depth");
-    if (depthIndex < 0 || !/^\\d+$/.test(tokens[depthIndex + 1] || "")) continue;
+    if (depthIndex < 0 || !/^\d+$/.test(tokens[depthIndex + 1] || "")) continue;
     const depth = Number(tokens[depthIndex + 1]);
     if (selected && depth < selected.depth) continue;
 
@@ -29,7 +29,7 @@ export function parseEngineHint(infoLines: string[], bestMoveLine: string): Engi
     if (scoreIndex < 0) continue;
     const kind = tokens[scoreIndex + 1];
     const rawToken = tokens[scoreIndex + 2];
-    if (!/^-?\\d+$/.test(rawToken || "") || (kind !== "cp" && kind !== "mate")) continue;
+    if (!/^-?\d+$/.test(rawToken || "") || (kind !== "cp" && kind !== "mate")) continue;
     const raw = Number(rawToken);
     const evaluation = kind === "cp"
       ? (raw >= 0 ? "+" : "") + (raw / 100).toFixed(2)
