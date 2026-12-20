@@ -10,6 +10,7 @@ import { playChessMoveSound, unlockChessAudio } from "./move-sounds";
 import OpeningAcademy from "./OpeningAcademy";
 import PiPaymentsPanel from "./PiPaymentsPanel";
 import ChallengesPanel from "./ChallengesPanel";
+import TacticsTrainer from "./TacticsTrainer";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const unicodePieces: Record<string, string> = {
@@ -1352,6 +1353,7 @@ export default function App() {
               <small>{trainingGoal[difficulty]}</small>
               <button className="action-button" onClick={requestTrainingHint} disabled={!engineReady || offlineEngine || engineThinking || game.turn() !== "w" || game.isGameOver() || resigned}>احصل على تلميح تدريبي</button>
               <OpeningAcademy />
+              <TacticsTrainer />
             </div>}
             {mode === "online" && <div className="online-controls">
               {matchmakingState === "waiting" ? <button className="action-button primary" onClick={cancelQuickMatch}>إلغاء البحث عن لاعب</button> : <button className="action-button primary" onClick={startQuickMatch}>مطابقة عالمية سريعة</button>}
