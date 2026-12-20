@@ -22,6 +22,8 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
   const [username, setUsername] = useState("");
   const [playerQuery, setPlayerQuery] = useState("");
   const [players, setPlayers] = useState<Array<{username:string;rating:number;games_played:number;wins:number}>>([]);
+  const [playersLoading, setPlayersLoading] = useState(false);
+  const [playerSearchError, setPlayerSearchError] = useState("");
   const [items, setItems] = useState<Challenge[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -42,23 +44,34 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
   }, [apiBase, sessionToken]);
 
   useEffect(() => {
-    if (!apiBase || !sessionToken || playerQuery.trim().replace(/^@/,"").length < 2) {
+    const query = playerQuery.trim().replace(/^@/, "");
+    if (!apiBase || !sessionToken || query.length < 2) {
       setPlayers([]);
+      setPlayersLoading(false);
+      setPlayerSearchError("");
       return;
     }
     const controller = new AbortController();
+    setPlayers([]);
+    setPlayersLoading(true);
+    setPlayerSearchError("");
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(apiBase + "/api/players?q=" + encodeURIComponent(playerQuery.trim()), {
+        const response = await fetch(apiBase + "/api/players?q=" + encodeURIComponent(query), {
           headers: { Authorization: "Bearer " + sessionToken },
           cache: "no-store",
           signal: controller.signal
         });
-        if (!response.ok) throw new Error("تعذر البحث عن اللاعبين");
+        if (!response.ok) throw new Error("تعذر البحث عن اللاعبين. حاول مرة أخرى.");
         const data = await response.json() as { players?: Array<{username:string;rating:number;games_played:number;wins:number}> };
-        setPlayers(data.players || []);
+        if (!controller.signal.aborted) setPlayers(data.players || []);
       } catch (error) {
-        if (!(error instanceof DOMException && error.name === "AbortError")) setPlayers([]);
+        if (!controller.signal.aborted) {
+          setPlayers([]);
+          setPlayerSearchError(error instanceof Error ? error.message : "تعذر البحث عن اللاعبين.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setPlayersLoading(false);
       }
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
@@ -130,14 +143,28 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
       </div>
       <div className="challenge-player-search">
         <label htmlFor="challenge-search">اكتشف اللاعبين</label>
-        <input id="challenge-search" value={playerQuery} onChange={event => setPlayerQuery(event.target.value)} maxLength={64} placeholder="ابحث باسم اللاعب…" autoComplete="off" />
-        {players.length > 0 && <div className="challenge-player-results">
-          {players.map(player => <button type="button" key={player.username} onClick={() => { setUsername(player.username); setPlayerQuery(""); setPlayers([]); }}>
+        <input
+          id="challenge-search"
+          value={playerQuery}
+          onChange={event => setPlayerQuery(event.target.value)}
+          maxLength={64}
+          placeholder="ابحث باسم اللاعب…"
+          autoComplete="off"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="challenge-player-results"
+          aria-expanded={players.length > 0}
+          aria-busy={playersLoading}
+        />
+        {playersLoading && <p className="challenge-search-status" role="status">جارٍ البحث عن اللاعبين…</p>}
+        {playerSearchError && <p className="challenge-search-error" role="alert">{playerSearchError}</p>}
+        {players.length > 0 && <div className="challenge-player-results" id="challenge-player-results" role="listbox" aria-label="نتائج البحث عن اللاعبين">
+          {players.map(player => <button type="button" role="option" aria-selected="false" key={player.username} onClick={() => { setUsername(player.username); setPlayerQuery(""); setPlayers([]); setPlayerSearchError(""); }}>
             <span><b>@{player.username}</b><small>{player.games_played} مباراة · {player.wins} فوز</small></span>
             <strong>{player.rating} ELO</strong>
           </button>)}
         </div>}
-        {playerQuery.trim().length >= 2 && players.length === 0 && <p className="challenge-hint">اكتب اسم لاعب مسجّل للعثور عليه.</p>}
+        {!playersLoading && !playerSearchError && playerQuery.trim().replace(/^@/, "").length >= 2 && players.length === 0 && <p className="challenge-hint" role="status">لم نعثر على لاعب بهذا الاسم. جرّب جزءاً آخر من اسم المستخدم.</p>}
       </div>
       <form className="challenge-compose" onSubmit={sendChallenge}>
         <label htmlFor="challenge-player">اسم لاعب Pi</label>

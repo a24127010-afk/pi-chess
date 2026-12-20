@@ -1299,3 +1299,11 @@ footer { color: #8190a5; padding: 24px 0 32px; }
 @media(max-width:520px){.replay-board-wrap{width:min(100%,300px);padding:7px}.replay-square .piece{font-size:clamp(18px,6vw,30px)}}
 
 .replay-square.replay-last-move{box-shadow:inset 0 0 0 3px rgba(245,190,74,.92);background-image:linear-gradient(rgba(245,190,74,.22),rgba(245,190,74,.22))}
+
+
+/* Player discovery: explicit loading, empty and error states */
+.challenge-search-status,.challenge-search-error{margin:8px 0 0;padding:9px 11px;border-radius:10px;font-size:11px;line-height:1.6}
+.challenge-search-status{color:#a8c8d8;background:rgba(98,217,208,.07);border:1px solid rgba(98,217,208,.16)}
+.challenge-search-error{color:#ffb1a8;background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.2)}
+.challenge-player-search input[aria-busy="true"]{border-color:rgba(98,217,208,.42)}
+.challenge-player-results [role="option"]:focus-visible{outline:2px solid #62d9d0;outline-offset:-3px}
