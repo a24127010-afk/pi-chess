@@ -478,7 +478,22 @@ const server = createServer(async (req,res) => {
         if (existing.rows[0]?.room_id) {
           await client.query("DELETE FROM matchmaking_queue WHERE uid=$1",[session.uid]);
         }
-        const opponent = await client.query("SELECT uid FROM matchmaking_queue WHERE uid<>$1 AND room_id IS NULL ORDER BY queued_at FOR UPDATE SKIP LOCKED LIMIT 1",[session.uid]);
+        // Remove abandoned queue entries, then prefer a close-rated opponent without starving older players.
+        await client.query("DELETE FROM matchmaking_queue WHERE room_id IS NULL AND queued_at < NOW()-INTERVAL '5 minutes'");
+        const opponent = await client.query(
+          `SELECT q.uid
+           FROM matchmaking_queue q
+           JOIN players candidate ON candidate.uid=q.uid
+           JOIN players current_player ON current_player.uid=$1
+           WHERE q.uid<>$1 AND q.room_id IS NULL
+           ORDER BY
+             CASE WHEN q.queued_at < NOW()-INTERVAL '20 seconds' THEN 0 ELSE 1 END,
+             ABS(candidate.rating-current_player.rating),
+             q.queued_at ASC
+           FOR UPDATE OF q SKIP LOCKED
+           LIMIT 1`,
+          [session.uid]
+        );
         if (!opponent.rowCount) {
           await client.query("INSERT INTO matchmaking_queue(uid,room_id) VALUES($1,NULL) ON CONFLICT(uid) DO UPDATE SET queued_at=NOW(),room_id=NULL",[session.uid]);
           await client.query("COMMIT");
