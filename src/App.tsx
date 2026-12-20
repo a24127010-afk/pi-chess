@@ -158,9 +158,11 @@ export default function App() {
     return {
       rows: rotated ? rows.slice().reverse().map(rank => rank.slice().reverse()) : rows,
       files: rotated ? [...files].reverse() : files,
-      moveNumber: replay.moveNumber(),
-      turn: replay.turn() === "w" ? "الأبيض" : "الأسود",
-      fen: replay.fen()
+      moveNumber: replay.moveNumber,
+      appliedPly: replay.appliedPly,
+      lastMove: replay.lastMove,
+      turn: replay.turn === "w" ? "الأبيض" : "الأسود",
+      fen: replay.fen
     };
   }, [replayMoves, replayPly, playerGames, expandedReplayId]);
   const boardFiles = onlineColor === "b" ? [...files].reverse() : files;
