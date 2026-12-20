@@ -145,6 +145,7 @@ async function initDb() {
     );
     CREATE INDEX IF NOT EXISTS idx_challenges_inbox ON chess_challenges(challenged_uid,status,created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_challenges_outbox ON chess_challenges(challenger_uid,status,created_at DESC);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_challenges_unique_pending ON chess_challenges(challenger_uid,challenged_uid) WHERE status='pending';
     CREATE TABLE IF NOT EXISTS tournament_players (
       tournament_id VARCHAR(12) NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
       uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
@@ -378,6 +379,7 @@ const server = createServer(async (req,res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/challenges") {
       const input = await bodyJson(req);
+      await pool.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE status='pending' AND expires_at<=NOW()");
       const username = typeof input.username === "string" ? input.username.trim().replace(/^@/,"").slice(0,64) : "";
       if (!username) return send(res,400,{error:"أدخل اسم لاعب Pi لإرسال التحدي."},origin);
       const opponent = await pool.query("SELECT uid,username FROM players WHERE LOWER(username)=LOWER($1)",[username]);
@@ -404,7 +406,11 @@ const server = createServer(async (req,res) => {
         );
         await client.query("COMMIT");
         return send(res,201,{challengeId:id,roomId,opponent:opponent.rows[0].username,status:"pending"},origin);
-      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      } catch (error) {
+        await client.query("ROLLBACK");
+        if (error?.code === "23505") return send(res,409,{error:"لديك تحدٍّ معلّق لهذا اللاعب بالفعل."},origin);
+        throw error;
+      }
       finally { client.release(); }
     }
     const challengeAction = url.pathname.match(/^\/api\/challenges\/([A-Z0-9]{12})\/(accept|decline)$/i);
