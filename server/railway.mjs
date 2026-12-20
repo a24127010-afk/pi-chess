@@ -531,7 +531,7 @@ const server = createServer(async (req,res) => {
       } catch (error) { await client.query("ROLLBACK"); throw error; }
       finally { client.release(); }
     }
-    const gameDetailMatch = url.pathname.match(/^\\/api\\/games\\/([0-9a-f-]{36})$/i);
+    const gameDetailMatch = url.pathname.match(/^\/api\/games\/([0-9a-f-]{36})$/i);
     if (req.method === "GET" && gameDetailMatch) {
       const result = await pool.query(
         `SELECT g.id,g.result,g.moves_json,g.created_at,
