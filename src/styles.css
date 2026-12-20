@@ -1269,3 +1269,6 @@ footer { color: #8190a5; padding: 24px 0 32px; }
 .leader-search-meta{margin:0 0 8px;color:var(--muted,#9aa3ad);font-size:11px}
 .leader-more-button{width:100%;margin-top:12px;padding:11px;border:1px solid rgba(212,174,91,.32);border-radius:10px;background:rgba(212,174,91,.08);color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .leader-more-button:hover{background:rgba(212,174,91,.15)}
+
+/* Tournament registration feedback */
+.tournament-info{flex:1;min-width:0}.tournament-capacity{height:5px;margin:8px 0 5px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.08)}.tournament-capacity span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a9843f,#e4c477);transition:width .25s ease}.tournament-state{font-size:10px;opacity:.8}.tournament-row button:disabled,.tournament-create button:disabled{opacity:.55;cursor:not-allowed}
