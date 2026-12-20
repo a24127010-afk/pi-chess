@@ -557,9 +557,19 @@ const server = createServer(async (req,res) => {
       if (name.length < 3 || name.length > 100 || !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 256)
         return send(res,400,{error:"اسم البطولة أو عدد اللاعبين غير صالح."},origin);
       const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
-      const created = await pool.query("INSERT INTO tournaments(id,name,max_players,organizer_uid,status) VALUES($1,$2,$3,$4,'open') RETURNING id",[id,name,maxPlayers,session.uid]);
-      await pool.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2)",[id,session.uid]);
-      return send(res,201,{id:created.rows[0].id},origin);
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("INSERT INTO tournaments(id,name,max_players,organizer_uid,status) VALUES($1,$2,$3,$4,'open')",[id,name,maxPlayers,session.uid]);
+        await client.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2)",[id,session.uid]);
+        await client.query("COMMIT");
+        return send(res,201,{id},origin);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
     }
     const joinMatch = url.pathname.match(new RegExp("^/api/tournaments/([A-Z0-9]{12})/join$","i"));
     if (req.method === "POST" && joinMatch) {
@@ -569,9 +579,15 @@ const server = createServer(async (req,res) => {
         const found = await client.query("SELECT max_players,status FROM tournaments WHERE id=$1 FOR UPDATE",[joinMatch[1].toUpperCase()]);
         if (!found.rowCount) { await client.query("ROLLBACK"); return send(res,404,{error:"البطولة غير موجودة."},origin); }
         if (!["registration","open"].includes(found.rows[0].status)) { await client.query("ROLLBACK"); return send(res,409,{error:"التسجيل في هذه البطولة مغلق."},origin); }
-        const count = await client.query("SELECT COUNT(*)::int AS n FROM tournament_players WHERE tournament_id=$1",[joinMatch[1].toUpperCase()]);
+        const tournamentId = joinMatch[1].toUpperCase();
+        const alreadyJoined = await client.query("SELECT 1 FROM tournament_players WHERE tournament_id=$1 AND uid=$2",[tournamentId,session.uid]);
+        if (alreadyJoined.rowCount) {
+          await client.query("COMMIT");
+          return send(res,200,{joined:true,alreadyJoined:true},origin);
+        }
+        const count = await client.query("SELECT COUNT(*)::int AS n FROM tournament_players WHERE tournament_id=$1",[tournamentId]);
         if (count.rows[0].n >= found.rows[0].max_players) { await client.query("ROLLBACK"); return send(res,409,{error:"اكتمل عدد المشاركين."},origin); }
-        await client.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2) ON CONFLICT DO NOTHING",[joinMatch[1].toUpperCase(),session.uid]);
+        await client.query("INSERT INTO tournament_players(tournament_id,uid) VALUES($1,$2)",[tournamentId,session.uid]);
         await client.query("COMMIT");
         return send(res,200,{joined:true},origin);
       } catch (error) { await client.query("ROLLBACK"); throw error; }
