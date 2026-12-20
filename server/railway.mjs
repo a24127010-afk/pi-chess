@@ -347,14 +347,12 @@ const server = createServer(async (req,res) => {
     if (req.method === "GET" && url.pathname === "/api/players") {
       const query = String(url.searchParams.get("q") || "").trim().replace(/^@/,"").slice(0,64);
       if (query.length < 2) return send(res,200,{players:[]},origin);
+      const escaped = query.replace(/[\\%_]/g, character => "\\" + character);
       const result = await pool.query(
         `SELECT username,rating,games_played,wins
-         FROM players WHERE uid<>$1 AND username ILIKE $2
+         FROM players WHERE uid<>$1 AND username ILIKE $2 ESCAPE E'\\\\'
          ORDER BY rating DESC,games_played DESC LIMIT 20`,
-        [session.uid,"%"+query.replace(/[\\%_]/g,"\\\\    if (req.method === "GET" && url.pathname === "/api/profile") {
-      const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
-      return send(res,200,{profile:result.rows[0] || null,games:[]},origin);
-    }")+"%"]
+        [session.uid,"%"+escaped+"%"]
       );
       return send(res,200,{players:result.rows},origin);
     }
