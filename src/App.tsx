@@ -450,19 +450,14 @@ export default function App() {
     if (!apiBase) return;
     setProfileLoading(true);
     try {
-      const headers = { Authorization: "Bearer " + token };
-      const [profileResponse, gamesResponse] = await Promise.all([
-        fetch(apiBase + "/api/profile", { headers }),
-        fetch(apiBase + "/api/games?limit=10", { headers })
-      ]);
-      if (profileResponse.ok) {
-        const data = await profileResponse.json() as { profile: PlayerProfile };
-        setPlayerProfile(data.profile);
-      }
-      if (gamesResponse.ok) {
-        const data = await gamesResponse.json() as { games: PlayerGame[] };
-        setPlayerGames(data.games || []);
-      }
+      const response = await fetch(apiBase + "/api/profile", {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("تعذر تحميل ملف اللاعب");
+      const data = await response.json() as { profile: PlayerProfile | null; games?: PlayerGame[] };
+      setPlayerProfile(data.profile);
+      setPlayerGames(data.games || []);
     } catch {
       setNotice("تعذر تحديث سجل اللاعب حالياً؛ حاول مجدداً بعد قليل.");
     } finally {
