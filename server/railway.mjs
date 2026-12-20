@@ -328,7 +328,35 @@ const server = createServer(async (req,res) => {
 
     if (req.method === "GET" && url.pathname === "/api/profile") {
       const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
+      const recent = await pool.query(
+        `SELECT g.id,g.result,g.created_at,g.white_rating_delta,g.black_rating_delta,
+          CASE WHEN g.white_uid=$1 THEN black.username ELSE white.username END AS opponent,
+          CASE WHEN g.white_uid=$1 THEN 'white' ELSE 'black' END AS color,
+          CASE WHEN g.white_uid=$1 THEN g.white_rating_delta ELSE g.black_rating_delta END AS rating_delta,
+          CASE WHEN (g.result='white-wins' AND g.white_uid=$1) OR (g.result='black-wins' AND g.black_uid=$1) THEN 'win'
+               WHEN g.result='draw' THEN 'draw' ELSE 'loss' END AS outcome
+         FROM games g
+         JOIN players white ON white.uid=g.white_uid
+         JOIN players black ON black.uid=g.black_uid
+         WHERE g.white_uid=$1 OR g.black_uid=$1
+         ORDER BY g.created_at DESC LIMIT 30`,
+        [session.uid]
+      );
+      return send(res,200,{profile:result.rows[0] || null,games:recent.rows},origin);
+    }
+    if (req.method === "GET" && url.pathname === "/api/players") {
+      const query = String(url.searchParams.get("q") || "").trim().replace(/^@/,"").slice(0,64);
+      if (query.length < 2) return send(res,200,{players:[]},origin);
+      const result = await pool.query(
+        `SELECT username,rating,games_played,wins
+         FROM players WHERE uid<>$1 AND username ILIKE $2
+         ORDER BY rating DESC,games_played DESC LIMIT 20`,
+        [session.uid,"%"+query.replace(/[\\%_]/g,"\\\\    if (req.method === "GET" && url.pathname === "/api/profile") {
+      const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
       return send(res,200,{profile:result.rows[0] || null,games:[]},origin);
+    }")+"%"]
+      );
+      return send(res,200,{players:result.rows},origin);
     }
     if (req.method === "GET" && url.pathname === "/api/challenges") {
       await pool.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE status='pending' AND expires_at<=NOW()");
