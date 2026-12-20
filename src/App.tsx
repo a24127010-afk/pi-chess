@@ -179,7 +179,7 @@ export default function App() {
     if (!apiBase) return;
     try {
       const [leadersResponse, tournamentsResponse] = await Promise.all([
-        fetch(apiBase + "/api/leaderboard?limit=10"),
+        fetch(apiBase + "/api/leaderboard?limit=50"),
         fetch(apiBase + "/api/tournaments")
       ]);
       if (leadersResponse.status === 503 || tournamentsResponse.status === 503) {
@@ -1128,7 +1128,7 @@ export default function App() {
         {globalError && <div className="hub-message">{globalError}</div>}
         <div className="hub-grid">
           <div className="hub-card" id="leaderboard">
-            <div className="hub-card-heading"><b>أفضل اللاعبين</b><span>TOP 10</span></div>
+            <div className="hub-card-heading"><b>أفضل 50 لاعباً</b><span>GLOBAL TOP 50</span></div>
             {leaderboard.length ? leaderboard.map((player, index) => <div className="leader-row" key={player.username}>
               <span className="leader-rank">{index + 1}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
             </div>) : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تفعيل قاعدة البيانات وبدء تسجيل النتائج.</div>}
