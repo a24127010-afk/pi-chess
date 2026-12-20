@@ -1151,7 +1151,8 @@ export default function App() {
                       <div className="replay-board">
                         {replayBoard.rows.map((rank,rowIndex) => rank.map((piece,colIndex) => {
                           const displayRank = playerGames.find(match => match.id === expandedReplayId)?.color === "black" ? rowIndex + 1 : 8 - rowIndex;
-                          const square = `${replayBoard.files[colIndex]}${displayRank}`;\n                          const isLastMove = replayBoard.lastMove?.from === square || replayBoard.lastMove?.to === square;
+                          const square = `${replayBoard.files[colIndex]}${displayRank}`;
+                          const isLastMove = replayBoard.lastMove?.from === square || replayBoard.lastMove?.to === square;
                           return <div key={square} className={`replay-square ${(rowIndex + colIndex) % 2 ? "dark" : "light"} ${isLastMove ? "replay-last-move" : ""}`} aria-label={square}>
                             {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
                             {colIndex === 0 && <small className="replay-rank">{displayRank}</small>}
