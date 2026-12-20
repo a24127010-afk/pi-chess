@@ -132,6 +132,19 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS chess_challenges (
+      id VARCHAR(12) PRIMARY KEY,
+      challenger_uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
+      challenged_uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
+      room_id VARCHAR(12) NOT NULL UNIQUE REFERENCES chess_rooms(id) ON DELETE CASCADE,
+      status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','expired')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '24 hours',
+      responded_at TIMESTAMPTZ,
+      CHECK (challenger_uid <> challenged_uid)
+    );
+    CREATE INDEX IF NOT EXISTS idx_challenges_inbox ON chess_challenges(challenged_uid,status,created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_challenges_outbox ON chess_challenges(challenger_uid,status,created_at DESC);
     CREATE TABLE IF NOT EXISTS tournament_players (
       tournament_id VARCHAR(12) NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
       uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
@@ -316,6 +329,89 @@ const server = createServer(async (req,res) => {
     if (req.method === "GET" && url.pathname === "/api/profile") {
       const result = await pool.query("SELECT rating,games_played,wins,draws,losses,created_at FROM players WHERE uid=$1",[session.uid]);
       return send(res,200,{profile:result.rows[0] || null,games:[]},origin);
+    }
+    if (req.method === "GET" && url.pathname === "/api/challenges") {
+      await pool.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE status='pending' AND expires_at<=NOW()");
+      const result = await pool.query(
+        `SELECT c.id,c.room_id,c.status,c.created_at,c.expires_at,
+          challenger.username AS challenger,challenged.username AS challenged,
+          (c.challenged_uid=$1) AS incoming
+         FROM chess_challenges c
+         JOIN players challenger ON challenger.uid=c.challenger_uid
+         JOIN players challenged ON challenged.uid=c.challenged_uid
+         WHERE c.challenger_uid=$1 OR c.challenged_uid=$1
+         ORDER BY c.created_at DESC LIMIT 30`,
+        [session.uid]
+      );
+      return send(res,200,{challenges:result.rows},origin);
+    }
+    if (req.method === "POST" && url.pathname === "/api/challenges") {
+      const input = await bodyJson(req);
+      const username = typeof input.username === "string" ? input.username.trim().replace(/^@/,"").slice(0,64) : "";
+      if (!username) return send(res,400,{error:"أدخل اسم لاعب Pi لإرسال التحدي."},origin);
+      const opponent = await pool.query("SELECT uid,username FROM players WHERE LOWER(username)=LOWER($1)",[username]);
+      if (!opponent.rowCount) return send(res,404,{error:"لم يتم العثور على لاعب مسجل بهذا الاسم."},origin);
+      if (opponent.rows[0].uid === session.uid) return send(res,400,{error:"لا يمكنك تحدي نفسك."},origin);
+      const client = await pool.connect();
+      const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
+      const roomId = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
+      try {
+        await client.query("BEGIN");
+        const duplicate = await client.query(
+          "SELECT id FROM chess_challenges WHERE challenger_uid=$1 AND challenged_uid=$2 AND status='pending' AND expires_at>NOW()",
+          [session.uid,opponent.rows[0].uid]
+        );
+        if (duplicate.rowCount) {
+          await client.query("ROLLBACK");
+          return send(res,409,{error:"لديك تحدٍّ معلّق لهذا اللاعب بالفعل.",challengeId:duplicate.rows[0].id},origin);
+        }
+        await client.query("INSERT INTO chess_rooms(id,fen,status) VALUES($1,$2,'waiting')",[roomId,new Chess().fen()]);
+        await client.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,'w')",[roomId,session.uid]);
+        await client.query(
+          "INSERT INTO chess_challenges(id,challenger_uid,challenged_uid,room_id) VALUES($1,$2,$3,$4)",
+          [id,session.uid,opponent.rows[0].uid,roomId]
+        );
+        await client.query("COMMIT");
+        return send(res,201,{challengeId:id,roomId,opponent:opponent.rows[0].username,status:"pending"},origin);
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
+    }
+    const challengeAction = url.pathname.match(/^\\/api\\/challenges\\/([A-Z0-9]{12})\\/(accept|decline)$/i);
+    if (req.method === "POST" && challengeAction) {
+      const challengeId = challengeAction[1].toUpperCase();
+      const action = challengeAction[2].toLowerCase();
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const found = await client.query(
+          "SELECT id,challenger_uid,challenged_uid,room_id,status,expires_at FROM chess_challenges WHERE id=$1 FOR UPDATE",
+          [challengeId]
+        );
+        if (!found.rowCount) { await client.query("ROLLBACK"); return send(res,404,{error:"التحدي غير موجود."},origin); }
+        const challenge = found.rows[0];
+        if (challenge.challenged_uid !== session.uid) { await client.query("ROLLBACK"); return send(res,403,{error:"هذا التحدي ليس موجهاً إليك."},origin); }
+        if (challenge.status !== "pending" || new Date(challenge.expires_at).getTime() <= Date.now()) {
+          if (challenge.status === "pending") await client.query("UPDATE chess_challenges SET status='expired',responded_at=NOW() WHERE id=$1",[challengeId]);
+          await client.query("COMMIT");
+          return send(res,409,{error:"انتهت صلاحية هذا التحدي أو تمت الإجابة عنه."},origin);
+        }
+        if (action === "decline") {
+          await client.query("UPDATE chess_challenges SET status='declined',responded_at=NOW() WHERE id=$1",[challengeId]);
+          await client.query("COMMIT");
+          return send(res,200,{status:"declined"},origin);
+        }
+        const room = await client.query("SELECT status FROM chess_rooms WHERE id=$1 FOR UPDATE",[challenge.room_id]);
+        if (!room.rowCount || room.rows[0].status !== "waiting") {
+          await client.query("ROLLBACK");
+          return send(res,409,{error:"الغرفة لم تعد متاحة."},origin);
+        }
+        await client.query("INSERT INTO chess_room_players(room_id,uid,color) VALUES($1,$2,'b')",[challenge.room_id,session.uid]);
+        await client.query("UPDATE chess_rooms SET status='playing',updated_at=NOW() WHERE id=$1",[challenge.room_id]);
+        await client.query("UPDATE chess_challenges SET status='accepted',responded_at=NOW() WHERE id=$1",[challengeId]);
+        await client.query("COMMIT");
+        return send(res,200,{status:"accepted",roomId:challenge.room_id},origin);
+      } catch (error) { await client.query("ROLLBACK"); throw error; }
+      finally { client.release(); }
     }
     if (req.method === "POST" && url.pathname === "/api/matchmaking/join") {
       const client = await pool.connect();
