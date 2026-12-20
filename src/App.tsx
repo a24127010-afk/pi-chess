@@ -721,6 +721,9 @@ export default function App() {
           const uci = line.split(/\s+/)[1];
           if (pendingHintRef.current) {
             pendingHintRef.current = false;
+            // Hints temporarily use full engine strength; restore the selected training level
+            // before the next computer turn so a hint does not silently change match difficulty.
+            worker.postMessage("setoption name Skill Level value " + trainingSkill[difficulty]);
             const hint = parseEngineHint(pendingHintInfoRef.current, line);
             pendingHintInfoRef.current = [];
             if (active && hint) {
