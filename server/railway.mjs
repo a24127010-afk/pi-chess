@@ -529,6 +529,22 @@ const server = createServer(async (req,res) => {
       } catch (error) { await client.query("ROLLBACK"); throw error; }
       finally { client.release(); }
     }
+    const gameDetailMatch = url.pathname.match(/^\\/api\\/games\\/([0-9a-f-]{36})$/i);
+    if (req.method === "GET" && gameDetailMatch) {
+      const result = await pool.query(
+        `SELECT g.id,g.result,g.moves_json,g.created_at,
+          CASE WHEN g.white_uid=$1 THEN black.username ELSE white.username END AS opponent,
+          CASE WHEN g.white_uid=$1 THEN 'white' ELSE 'black' END AS color,
+          CASE WHEN g.white_uid=$1 THEN g.white_rating_delta ELSE g.black_rating_delta END AS rating_delta
+         FROM games g
+         JOIN players white ON white.uid=g.white_uid
+         JOIN players black ON black.uid=g.black_uid
+         WHERE g.id=$2 AND (g.white_uid=$1 OR g.black_uid=$1)`,
+        [session.uid,gameDetailMatch[1]]
+      );
+      if (!result.rowCount) return send(res,404,{error:"المباراة غير موجودة أو لا تملك صلاحية عرضها."},origin);
+      return send(res,200,{game:result.rows[0]},origin);
+    }
     if (req.method === "GET" && url.pathname === "/api/games") {
       const requestedLimit = Number(url.searchParams.get("limit") || 10);
       const limit = Number.isFinite(requestedLimit) ? Math.min(50, Math.max(1, Math.trunc(requestedLimit))) : 10;
