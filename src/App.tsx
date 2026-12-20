@@ -82,6 +82,21 @@ export default function App() {
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
+  const profileAnalytics = useMemo(() => {
+    const played = playerProfile?.games_played ?? 0;
+    const wins = playerProfile?.wins ?? 0;
+    const draws = playerProfile?.draws ?? 0;
+    const losses = playerProfile?.losses ?? Math.max(0, played - wins - draws);
+    const winRate = played ? Math.round(wins / played * 100) : 0;
+    const recent = playerGames.slice(0, 10);
+    let streak = 0;
+    if (recent.length) {
+      const first = recent[0].outcome;
+      if (first !== "draw") for (const match of recent) { if (match.outcome !== first) break; streak++; }
+    }
+    const recentDelta = recent.reduce((sum, match) => sum + (Number(match.rating_delta) || 0), 0);
+    return { played, wins, draws, losses, winRate, streak, streakType: recent[0]?.outcome ?? "none", recentDelta };
+  }, [playerProfile, playerGames]);
   const [expandedReplayId, setExpandedReplayId] = useState("");
   const [replayMoves, setReplayMoves] = useState<string[]>([]);
   const [replayPly, setReplayPly] = useState(0);
@@ -1082,6 +1097,16 @@ export default function App() {
               <div className="profile-progress-label"><b>تقدم اللاعب</b><span>{(playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15} XP تقديرية</span></div>
               <div className="profile-progress-track"><span style={{ width: ((((playerProfile?.games_played ?? 0) * 25 + (playerProfile?.wins ?? 0) * 15) % 500) / 5) + "%" }} /></div>
               <small>الخبرة محسوبة من المباريات المسجلة وليست رصيداً مالياً.</small>
+            </div>
+            <div className="profile-analytics">
+              <div className="profile-subheading"><b><Target size={16} /> تحليل الأداء</b><span>ملخص إحصائي لحسابك</span></div>
+              <div className="analytics-grid">
+                <div className="analytics-tile"><small>نسبة الفوز</small><strong>{profileAnalytics.winRate}%</strong><span>{profileAnalytics.wins} من {profileAnalytics.played} مباراة</span></div>
+                <div className="analytics-tile"><small>الخسائر</small><strong>{profileAnalytics.losses}</strong><span>مباريات مسجلة</span></div>
+                <div className="analytics-tile"><small>سلسلة النتائج</small><strong>{profileAnalytics.streak}</strong><span>{profileAnalytics.streakType === "win" ? "انتصارات متتالية" : profileAnalytics.streakType === "loss" ? "خسائر متتالية" : "لا توجد سلسلة حالياً"}</span></div>
+                <div className="analytics-tile"><small>تغير التقييم</small><strong className={profileAnalytics.recentDelta > 0 ? "rating-up" : profileAnalytics.recentDelta < 0 ? "rating-down" : ""}>{profileAnalytics.recentDelta > 0 ? "+" : ""}{profileAnalytics.recentDelta}</strong><span>آخر {playerGames.length} مباريات محمّلة</span></div>
+              </div>
+              <div className="analytics-ratio"><div className="analytics-ratio-label"><span>انتصارات</span><b>{profileAnalytics.winRate}%</b></div><div className="analytics-ratio-track"><span style={{ width: profileAnalytics.winRate + "%" }} /></div><small>نسبة الفوز من إجمالي المباريات المسجلة، وليست توقعاً لنتيجة المباراة القادمة.</small></div>
             </div>
             <div className="profile-achievements">
               <div className="profile-subheading"><b><Trophy size={16} /> الإنجازات والميداليات</b><span>تُفتح تلقائياً حسب نتائجك</span></div>
