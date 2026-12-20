@@ -376,7 +376,7 @@ const server = createServer(async (req,res) => {
       } catch (error) { await client.query("ROLLBACK"); throw error; }
       finally { client.release(); }
     }
-    const challengeAction = url.pathname.match(/^\\/api\\/challenges\\/([A-Z0-9]{12})\\/(accept|decline)$/i);
+    const challengeAction = url.pathname.match(/^\/api\/challenges\/([A-Z0-9]{12})\/(accept|decline)$/i);
     if (req.method === "POST" && challengeAction) {
       const challengeId = challengeAction[1].toUpperCase();
       const action = challengeAction[2].toLowerCase();
