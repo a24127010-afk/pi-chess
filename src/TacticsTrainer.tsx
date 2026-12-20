@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { ChevronLeft, ChevronRight, RotateCcw, Target } from "lucide-react";
+import { ChevronLeft, RotateCcw, Target } from "lucide-react";
 import { evaluateTacticMove, tacticPuzzles } from "./tactics";
 
 const pieces: Record<string, string> = {
