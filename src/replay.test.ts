@@ -8,7 +8,7 @@ describe("historical game replay", () => {
     expect(position.lastMove).toEqual({ from: "g1", to: "f3" });
     expect(position.turn).toBe("b");
     expect(position.moveNumber).toBe(2);
-    expect(position.fen).toContain("rnbqkb1r/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R");
+    expect(position.fen).toContain("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R");
   });
 
   it("clamps the requested ply to the available history", () => {
