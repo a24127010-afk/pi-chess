@@ -765,7 +765,9 @@ export default function App() {
       };
       worker.postMessage("uci");
     } catch {
-      setEngineError("متصفحك لا يدعم تشغيل محرك الشطرنج في Worker.");
+      setOfflineEngine(true);
+      setEngineReady(true);
+      setEngineError("تعذر تشغيل Stockfish؛ تم تفعيل الخصم الاحتياطي المحدود القوة.");
     }
     return () => {
       active = false;
