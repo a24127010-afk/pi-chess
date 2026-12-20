@@ -754,6 +754,8 @@ server.on("upgrade", async (request, socket, head) => {
       roomConnections.set(roomId,clients);
       void publishRoomState(roomId);
       for (const client of clients.keys()) if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({type:"player-count",count:clients.size}));
+      let lastChatAt = 0;
+      let lastSignalAt = 0;
       ws.on("message",async raw=>{
         try {
           const message=JSON.parse(String(raw));
@@ -810,11 +812,19 @@ server.on("upgrade", async (request, socket, head) => {
             }
             await publishRoomState(roomId);
           } else if (message.type === "chat") {
+            const now = Date.now();
+            if (now - lastChatAt < 700) return;
+            lastChatAt = now;
             const text=typeof message.text==="string" ? message.text.trim().slice(0,500) : "";
-            if (text) for (const [client] of clients) if (client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"chat",username:info.username,text,sentAt:Date.now()}));
+            if (text) for (const [client] of clients) if (client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"chat",username:info.username,text,sentAt:now}));
           } else if (message.type === "rtc-signal") {
+            const now = Date.now();
+            if (now - lastSignalAt < 40) return;
+            lastSignalAt = now;
             const signal=message.signal;
             if (!signal || !["offer","answer","candidate"].includes(signal.type)) return;
+            if (signal.type === "candidate" && (typeof signal.candidate !== "string" || signal.candidate.length > 4096)) return;
+            if (signal.type !== "candidate" && (typeof signal.sdp !== "string" || signal.sdp.length > 12000)) return;
             for (const [client] of clients) if (client!==ws && client.readyState===WebSocket.OPEN) client.send(JSON.stringify({type:"rtc-signal",signal}));
           } else if (message.type === "resign") {
             const client = await pool.connect();
