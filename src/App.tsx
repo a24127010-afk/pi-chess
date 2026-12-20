@@ -777,8 +777,13 @@ export default function App() {
           window.clearInterval(poll);
           setMatchmakingState("matched");
           setRoomCode(data.roomId);
+          try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
           setMode("online");
           connectOnline(data.roomId, sessionToken);
+        } else if (data.status === "idle") {
+          window.clearInterval(poll);
+          setMatchmakingState("idle");
+          setEngineError("انتهى البحث عن المباراة. ابدأ المطابقة مجدداً للانضمام إلى الطابور.");
         }
       } catch { /* retry on next poll */ }
     }, 3000);
