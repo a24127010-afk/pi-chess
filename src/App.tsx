@@ -70,6 +70,8 @@ export default function App() {
   const [sessionToken, setSessionToken] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardQuery, setLeaderboardQuery] = useState("");
+  const [showAllLeaders, setShowAllLeaders] = useState(false);
   const [tournaments, setTournaments] = useState<TournamentEntry[]>([]);
   const [globalReady, setGlobalReady] = useState(false);
   const [globalError, setGlobalError] = useState("");
@@ -1128,10 +1130,11 @@ export default function App() {
         {globalError && <div className="hub-message">{globalError}</div>}
         <div className="hub-grid">
           <div className="hub-card" id="leaderboard">
-            <div className="hub-card-heading"><b>أفضل 50 لاعباً</b><span>GLOBAL TOP 50</span></div>
-            {leaderboard.length ? leaderboard.map((player, index) => <div className="leader-row" key={player.username}>
-              <span className="leader-rank">{index + 1}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
-            </div>) : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تفعيل قاعدة البيانات وبدء تسجيل النتائج.</div>}
+            <div className="hub-card-heading"><b>التصنيف العالمي</b><span>TOP 50 · ELO</span></div>
+            <input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" />
+            {leaderboard.length ? (() => { const filtered = leaderboard.filter(player => player.username.toLowerCase().includes(leaderboardQuery.trim().replace(/^@/, "").toLowerCase())); const visible = showAllLeaders ? filtered : filtered.slice(0, 10); return <><div className="leader-search-meta">{filtered.length} نتيجة مطابقة</div>{visible.map(player => { const rank = leaderboard.findIndex(item => item.username === player.username) + 1; return <div className="leader-row" key={player.username}>
+              <span className="leader-rank">{rank <= 3 ? ["🥇","🥈","🥉"][rank - 1] : rank}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
+            </div>; })}{filtered.length === 0 && <div className="hub-empty">لا توجد نتائج مطابقة.</div>}{filtered.length > 10 && <button className="leader-more-button" type="button" onClick={() => setShowAllLeaders(value => !value)}>{showAllLeaders ? "عرض أفضل 10" : "عرض جميع النتائج"}</button>}</>; })() : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تسجيل نتائج مباريات الإنترنت.</div>}
           </div>
           <div className="hub-card" id="tournaments">
             <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
