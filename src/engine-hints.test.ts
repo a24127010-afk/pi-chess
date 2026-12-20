@@ -54,4 +54,46 @@ describe("Stockfish training hints", () => {
     expect(hint?.evaluation).toBe("M2");
     expect(hint?.principalVariation).toEqual(["d2d4", "d7d5"]);
   });
+
+  it("does not let a deeper incomplete UCI record erase a complete hint", () => {
+    const hint = parseEngineHint([
+      "info depth 12 score cp 42 pv d2d4 d7d5 c2c4",
+      "info depth 18 nodes 9000",
+      "info depth 20 score cp 50"
+    ], "bestmove d2d4 ponder d7d5");
+    expect(hint).toEqual({
+      bestMove: "d2d4",
+      depth: 12,
+      evaluation: "+0.42",
+      principalVariation: ["d2d4", "d7d5", "c2c4"]
+    });
+  });
+
+  it("rejects a search record whose principal variation conflicts with bestmove", () => {
+    const hint = parseEngineHint([
+      "info depth 16 score cp 80 pv e2e4 e7e5"
+    ], "bestmove d2d4");
+    expect(hint).toEqual({
+      bestMove: "d2d4",
+      depth: null,
+      evaluation: null,
+      principalVariation: []
+    });
+  });
+
+  it("ignores malformed score values and accepts valid UCI whitespace", () => {
+    const hint = parseEngineHint([
+      "info depth 20 score cp NaN pv d2d4 d7d5",
+      "info   depth 14 score mate -2 pv d2d4 d7d5"
+    ], "  bestmove   d2d4   ponder d7d5  ");
+    expect(hint?.depth).toBe(14);
+    expect(hint?.evaluation).toBe("M-2");
+    expect(hint?.principalVariation).toEqual(["d2d4", "d7d5"]);
+  });
+
+  it("rejects malformed bestmove UCI responses", () => {
+    expect(parseEngineHint(["info depth 10 score cp 20 pv e2e4"], "bestmove e2e4x")).toBeNull();
+    expect(parseEngineHint(["info depth 10 score cp 20 pv e2e4"], "bestmove")).toBeNull();
+  });
+
 });
