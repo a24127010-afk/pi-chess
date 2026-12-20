@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
+import { buildReplayPosition } from "./replay";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download } from "lucide-react";
 import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
@@ -150,11 +151,8 @@ export default function App() {
   const board = useMemo(() => game.board(), [game]);
   const boardRows = useMemo(() => onlineColor === "b" ? board.slice().reverse().map(rank => rank.slice().reverse()) : board, [board, onlineColor]);
   const replayBoard = useMemo(() => {
-    const replay = new Chess();
-    for (const san of replayMoves.slice(0, replayPly)) {
-      try { replay.move(san); } catch { break; }
-    }
-    const rows = replay.board();
+    const replay = buildReplayPosition(replayMoves, replayPly);
+    const rows = replay.board;
     const playerColor = playerGames.find(match => match.id === expandedReplayId)?.color;
     const rotated = playerColor === "black";
     return {
@@ -1151,15 +1149,15 @@ export default function App() {
                       <div className="replay-board">
                         {replayBoard.rows.map((rank,rowIndex) => rank.map((piece,colIndex) => {
                           const displayRank = playerGames.find(match => match.id === expandedReplayId)?.color === "black" ? rowIndex + 1 : 8 - rowIndex;
-                          const square = `${replayBoard.files[colIndex]}${displayRank}`;
-                          return <div key={square} className={`replay-square ${(rowIndex + colIndex) % 2 ? "dark" : "light"}`} aria-label={square}>
+                          const square = `${replayBoard.files[colIndex]}${displayRank}`;\n                          const isLastMove = replayBoard.lastMove?.from === square || replayBoard.lastMove?.to === square;
+                          return <div key={square} className={`replay-square ${(rowIndex + colIndex) % 2 ? "dark" : "light"} ${isLastMove ? "replay-last-move" : ""}`} aria-label={square}>
                             {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
                             {colIndex === 0 && <small className="replay-rank">{displayRank}</small>}
                             {rowIndex === 7 && <small className="replay-file">{replayBoard.files[colIndex]}</small>}
                           </div>;
                         }))}
                       </div>
-                      <div className="replay-board-meta"><span>النقلة {replayPly} · {replayMoves.length}</span><span>الدور: {replayBoard.turn}</span></div>
+                      <div className="replay-board-meta"><span>النقلة {replayBoard.appliedPly} · {replayMoves.length}</span><span>الدور: {replayBoard.turn}</span></div>
                     </div><div className="replay-toolbar"><button type="button" onClick={() => setReplayPly(0)} disabled={replayPly === 0}>البداية</button><button type="button" onClick={() => setReplayPly(value => Math.max(0, value - 1))} disabled={replayPly === 0}>السابق</button><strong>النقلة {replayPly} / {replayMoves.length}</strong><button type="button" onClick={() => setReplayPly(value => Math.min(replayMoves.length, value + 1))} disabled={replayPly >= replayMoves.length}>التالي</button><button type="button" onClick={() => setReplayPly(replayMoves.length)} disabled={replayPly >= replayMoves.length}>النهاية</button></div><div className="replay-current">{replayPly === 0 ? "بداية المباراة" : "آخر نقلة: " + replayMoves[replayPly - 1]}</div><div className="replay-move-list">{replayMoves.map((move,index) => <button type="button" key={index} className={index === replayPly - 1 ? "active" : ""} onClick={() => setReplayPly(index + 1)}>{index + 1}. {move}</button>)}</div></> : "لا توجد نقلات محفوظة لهذه المباراة.")}
                   </div>}
                 </div>)}
