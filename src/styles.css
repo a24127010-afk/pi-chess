@@ -1233,3 +1233,10 @@ footer { color: #8190a5; padding: 24px 0 32px; }
 .challenge-player-results button b { font-size:12px; }
 .challenge-player-results button small { color:var(--pc-muted);font-size:10px; }
 .challenge-player-results button strong { color:#edc47f;font-size:11px;white-space:nowrap; }
+
+.challenge-open-room {
+  padding:8px 11px;border:1px solid rgba(233,180,91,.35);border-radius:9px;
+  color:#f2cc8a;background:rgba(233,180,91,.1);font:inherit;font-size:10px;font-weight:800;
+  white-space:nowrap;cursor:pointer;
+}
+.challenge-open-room:hover { background:rgba(233,180,91,.18); }
