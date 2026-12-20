@@ -20,7 +20,7 @@ describe("interactive tactics", () => {
 
   it("distinguishes a legal mistake from an illegal move", () => {
     const puzzle = tacticPuzzles[0];
-    expect(evaluateTacticMove(puzzle.fen, "g1", "g3", puzzle.solution)).toBe("incorrect");
+    expect(evaluateTacticMove(puzzle.fen, "g1", "f1", puzzle.solution)).toBe("incorrect");
     expect(evaluateTacticMove(puzzle.fen, "a1", "a8", puzzle.solution)).toBe("illegal");
   });
 });
