@@ -1240,3 +1240,22 @@ footer { color: #8190a5; padding: 24px 0 32px; }
   white-space:nowrap;cursor:pointer;
 }
 .challenge-open-room:hover { background:rgba(233,180,91,.18); }
+
+.history-replay-button {
+  border:1px solid rgba(233,180,91,.28);border-radius:8px;padding:6px 9px;
+  background:rgba(233,180,91,.07);color:#e9c47f;font:inherit;font-size:10px;font-weight:800;
+  white-space:nowrap;cursor:pointer;
+}
+.history-replay-button:hover { background:rgba(233,180,91,.15); }
+.history-replay {
+  grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px;padding:10px 12px;
+  border:1px solid var(--pc-line);border-radius:10px;background:rgba(5,12,22,.42);
+  color:var(--pc-muted);font-size:11px;line-height:1.7;
+}
+.history-replay span {
+  display:inline-flex;gap:4px;padding:3px 7px;border-radius:6px;
+  background:rgba(255,255,255,.045);color:#e6ebf2;font-variant-numeric:tabular-nums;
+}
+@media (max-width:520px) {
+  .history-replay-button { grid-column:2/-1;justify-self:start; }
+}
