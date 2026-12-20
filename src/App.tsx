@@ -294,8 +294,11 @@ export default function App() {
   async function joinTournament(id: string) {
     if (joiningTournamentId) return;
     if (!apiBase) { setEngineError("خادم البطولات غير مضبوط."); return; }
+    if (!sessionToken) {
+      setEngineError("سجّل الدخول بحساب Pi للانضمام إلى البطولة.");
+      return;
+    }
     setJoiningTournamentId(id);
-    if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi للانضمام إلى البطولة."); return; }
     try {
       const response = await fetch(apiBase + "/api/tournaments/" + id + "/join", {
         method: "POST", headers: { Authorization: "Bearer " + sessionToken }
