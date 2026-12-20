@@ -8,7 +8,7 @@ export interface EngineHint {
 }
 
 export function parseEngineHint(infoLines: string[], bestMoveLine: string): EngineHint | null {
-  const bestMove = bestMoveLine.trim().split(/\\s+/)[1];
+  const bestMove = bestMoveLine.trim().split(/\s+/)[1];
   if (!bestMove || bestMove === "(none)" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(bestMove)) return null;
 
   // Keep evaluation and principal variation from the same deepest UCI info record.
@@ -18,9 +18,9 @@ export function parseEngineHint(infoLines: string[], bestMoveLine: string): Engi
 
   for (const line of infoLines) {
     if (!line.startsWith("info ")) continue;
-    const tokens = line.trim().split(/\\s+/);
+    const tokens = line.trim().split(/\s+/);
     const depthIndex = tokens.indexOf("depth");
-    if (depthIndex < 0 || !/^\\d+$/.test(tokens[depthIndex + 1] || "")) continue;
+    if (depthIndex < 0 || !/^\d+$/.test(tokens[depthIndex + 1] || "")) continue;
     const depth = Number(tokens[depthIndex + 1]);
     if (selected && depth < selected.depth) continue;
 
