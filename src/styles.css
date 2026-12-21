@@ -1521,3 +1521,71 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
 .app-shell[data-page="home"] > footer { order:8; }
 .app-shell[data-page="home"] > .showcase-bottom-nav { order:9; }
 .app-shell:not([data-page="home"]) > .main-nav { display:none !important; }
+
+
+/* Final navy-and-gold palette override — supersedes the earlier temporary wood theme. */
+:root { color:#f7f4ec;background:#050914; }
+body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#09172b 42%,#040812 100%); }
+.app-shell { color:#f7f4ec; }
+.topbar { border-bottom:1px solid rgba(245,197,66,.24); }
+.brand { color:#fff4d5; }
+.brand b { color:#f5c542; }
+.brand-mark { background:linear-gradient(145deg,#ffe18a,#bd8426);color:#171421;border:1px solid #ffe7a6;box-shadow:0 0 20px rgba(245,197,66,.22); }
+.header-rating { color:#ffdc77; }
+.showcase-account,.home-actions,.player-profile,.global-hub,.board-card,.panel-card,.online-card,.training-panel {
+  background:linear-gradient(145deg,rgba(20,39,66,.98),rgba(7,16,31,.99)) !important;
+  border:1px solid rgba(245,197,66,.34) !important;
+  border-radius:20px !important;
+  box-shadow:0 16px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.055) !important;
+  color:#f7f4ec;
+}
+.hero.grandmaster-hero {
+  background:linear-gradient(115deg,rgba(7,18,35,.98),rgba(16,42,73,.95)) !important;
+  border:1px solid #e7b94c !important;border-radius:22px !important;
+  box-shadow:0 18px 42px rgba(0,0,0,.42),inset 0 0 35px rgba(245,197,66,.055) !important;
+}
+.hero h1,.showcase-account-heading h2,.home-actions-heading h2,.profile-heading h2 { color:#fff6df !important; }
+.hero h1 span,.eyebrow,.hero-kicker,.featured-label { color:#f5c542 !important; }
+.hero p,.showcase-account-heading p,.home-actions-heading p,.profile-heading p { color:#c3cede !important; }
+.hero-chess-art { background:radial-gradient(circle at 50% 45%,#25466c,#0a172b 72%) !important;border:1px solid rgba(245,197,66,.55) !important;border-radius:18px !important; }
+.hero-piece { color:#ffe7a5;text-shadow:0 7px 4px #02050b,0 0 22px rgba(245,197,66,.38); }
+.hero-knight { color:#f0d9b0; }
+.home-action-card {
+  background:linear-gradient(145deg,#1b3454,#0b192d) !important;
+  border:1px solid rgba(245,197,66,.42) !important;border-radius:17px !important;
+  color:#fff3d6 !important;box-shadow:0 10px 24px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.07) !important;
+}
+.home-action-card:hover { background:linear-gradient(145deg,#29486e,#11233c) !important;border-color:#f5c542 !important; }
+.home-action-icon { background:linear-gradient(145deg,#172d4a,#091426) !important;color:#ffd76a !important;border:1px solid rgba(245,197,66,.42) !important;border-radius:15px !important; }
+.home-action-copy b { color:#fff3d6 !important; }
+.home-action-copy small { color:#b8c5d8 !important; }
+.home-action-arrow { color:#f5c542 !important; }
+.featured-event { background:linear-gradient(110deg,#0b1a30,#152d4d) !important;border:1px solid rgba(245,197,66,.55) !important;border-radius:18px !important; }
+.featured-event-art { background:radial-gradient(circle,#294b70,#0b172b) !important;color:#ffdc77 !important; }
+.featured-event-copy h3 { color:#fff2cf !important; }
+.featured-event-copy p { color:#bdc9d9 !important; }
+.featured-event-copy button,.action-button.primary,.tournament-row button,.tournament-create button {
+  background:linear-gradient(180deg,#ffe18a,#d99b2b) !important;color:#201707 !important;
+  border:1px solid #fff0b9 !important;border-radius:12px !important;
+}
+.pi-login,.install-app-button {
+  background:linear-gradient(135deg,#6d35c5,#421c8c) !important;color:#fff !important;
+  border:1px solid #a98aff !important;border-radius:12px !important;
+}
+.pi-account { background:rgba(27,120,75,.2) !important;color:#9df0bd !important;border:1px solid #2d9d67 !important;border-radius:12px !important; }
+.verified-pill { background:rgba(24,145,83,.18) !important;color:#8ef0b5 !important;border:1px solid #26985f; }
+.guest-pill { background:rgba(245,197,66,.12) !important;color:#ffdc77 !important;border:1px solid rgba(245,197,66,.4); }
+.hub-card,.analytics-tile,.achievement,.profile-identity,.profile-history,.profile-analytics,.profile-achievements {
+  background:rgba(5,15,29,.65) !important;border:1px solid rgba(245,197,66,.22) !important;border-radius:15px !important;
+}
+.hub-card-heading,.leader-row,.tournament-row,.game-history-row { border-color:rgba(245,197,66,.18) !important;color:#f5e9ce; }
+.leader-row strong,.leader-rank,.profile-tier,.analytics-tile strong { color:#ffda75 !important; }
+.tournament-row b,.achievement b,.game-opponent b { color:#fff1d0 !important; }
+.tournament-row small,.analytics-tile span,.achievement small,.game-opponent small { color:#b8c5d8 !important; }
+.notice,.chat-history,.chat-compose input,.online-controls input,.room-code {
+  background:#071326 !important;color:#e7edf7 !important;border:1px solid rgba(245,197,66,.22) !important;border-radius:11px !important;
+}
+.difficulty select,.tournament-create input,.tournament-create select {
+  background:#071326 !important;color:#fff0d0 !important;border:1px solid rgba(245,197,66,.32) !important;border-radius:10px !important;
+}
+.showcase-bottom-nav { background:rgba(4,10,20,.96) !important;border-top:1px solid rgba(245,197,66,.35) !important;backdrop-filter:blur(16px); }
