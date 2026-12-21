@@ -581,6 +581,14 @@ export default function App() {
           if (message.status === "finished" && token) void loadPlayerData(token);
           setSelected(null);
           setNotice("تمت مزامنة المباراة من الخادم");
+        } else if (message.type === "chat-history" && Array.isArray(message.messages)) {
+          setChatMessages(message.messages.filter((entry: unknown): entry is { username: string; text: string; sentAt: number } =>
+            Boolean(entry && typeof entry === "object" &&
+              typeof (entry as { username?: unknown }).username === "string" &&
+              typeof (entry as { text?: unknown }).text === "string" &&
+              typeof (entry as { sentAt?: unknown }).sentAt === "number"
+            )
+          ).slice(-80));
         } else if (message.type === "chat" && message.username && message.text) {
           setChatMessages(messages => [...messages, { username: message.username!, text: message.text!, sentAt: message.sentAt || Date.now() }].slice(-80));
         } else if (message.type === "rtc-signal" && message.signal) {
@@ -602,7 +610,13 @@ export default function App() {
     socket.onclose = () => {
       if (socketRef.current !== socket) return;
       socketRef.current = null;
+      const resumeVoiceAfterDisconnect = voiceRequestedRef.current;
       stopVoice();
+      if (resumeVoiceAfterDisconnect) {
+        // Keep the user's opt-in across the automatic socket reconnect.
+        voiceRequestedRef.current = true;
+        setVoiceStatus("انقطع الاتصال؛ سيتم استئناف الصوت بعد عودة الغرفة…");
+      }
       setOnlinePlayers(0);
       setOnlineColor(null);
       const target = reconnectTargetRef.current;
