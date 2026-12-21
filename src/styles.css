@@ -3096,3 +3096,64 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
   .showcase-bottom-nav button small { font-size: 9px; }
   .piece { font-size: clamp(27px, 8vw, 42px); }
 }
+
+
+/* Grandmaster metallic chessmen + anchored mirrored header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  min-height: 78px;
+  height: auto;
+  padding: 9px clamp(10px, 2vw, 22px);
+  background: linear-gradient(110deg, rgba(5,15,29,.97), rgba(9,22,39,.96));
+  border: 1px solid rgba(229,190,99,.28);
+  border-top: 0;
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.32), inset 0 -1px 0 rgba(255,225,160,.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.grandmaster-brand { order: 2; margin-inline-start: auto; flex: 0 0 auto; gap: 12px; }
+.topbar-actions { order: 1; margin-inline-end: auto; flex-wrap: wrap; min-width: 0; gap: clamp(6px,1vw,13px); }
+.grandmaster-brand .brand-mark {
+  width: 52px; height: 52px; border-radius: 50%;
+  color: #f9dc91;
+  background: radial-gradient(circle at 32% 25%, #35435b 0, #101a2a 55%, #080f1a 100%);
+  border: 1px solid rgba(238,195,94,.78);
+  box-shadow: 0 0 0 4px rgba(226,181,76,.08), 0 0 24px rgba(226,181,76,.18), inset 0 0 12px rgba(255,223,148,.14);
+}
+.grandmaster-brand .brand-mark svg { width: 29px; height: 29px; filter: drop-shadow(0 2px 5px rgba(245,201,103,.45)); }
+.grandmaster-brand .brand-wordmark b { color: #eac46d; font-size: 14px; letter-spacing: 1.5px; }
+.grandmaster-brand .brand-wordmark small { color: #aab6c7; font-size: 8px; letter-spacing: 1.3px; }
+.topbar-actions button, .topbar-actions .header-rating { min-height: 42px; }
+.chess-piece-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.board-piece-art { width: 83%; height: 88%; filter: drop-shadow(0 3px 2px rgba(0,0,0,.55)); transition: transform .16s ease, filter .16s ease; }
+.square:hover .board-piece-art { transform: translateY(-2px) scale(1.04); filter: drop-shadow(0 5px 4px rgba(0,0,0,.48)); }
+.piece-light { filter: drop-shadow(0 2px 2px rgba(255,235,174,.3)); }
+.piece-dark { filter: drop-shadow(0 3px 3px rgba(0,0,0,.58)); }
+.hero-piece-art { position: absolute; overflow: visible; }
+.hero-king-art { width: clamp(115px,17vw,185px); height: clamp(138px,20vw,222px); transform: translate(-26px,-8px); }
+.hero-knight-art { z-index: 2; width: clamp(88px,12vw,132px); height: clamp(108px,15vw,158px); transform: translate(66px,40px); }
+@media (max-width: 760px) {
+  .topbar { min-height: 72px; padding: 7px 9px; gap: 8px; border-radius: 0 0 17px 17px; }
+  .grandmaster-brand { gap: 7px; }
+  .grandmaster-brand .brand-mark { width: 43px; height: 43px; }
+  .grandmaster-brand .brand-wordmark b { font-size: 10px; letter-spacing: .8px; }
+  .grandmaster-brand .brand-wordmark small { font-size: 6px; letter-spacing: .6px; }
+  .topbar-actions { gap: 5px; }
+  .header-rating, .install-app-button { display: none !important; }
+  .topbar-actions .topbar-login, .topbar-actions .topbar-account { min-height: 38px; padding: 7px 8px; font-size: 10px; }
+  .topbar-actions .language-switch { gap: 2px; }
+  .topbar-actions .language-choice { min-width: 29px; min-height: 34px; padding: 5px; font-size: 10px; }
+  .topbar-actions .notification-link { width: 36px; height: 36px; min-height: 36px; }
+  .hero-king-art { width: 126px; height: 152px; }
+  .hero-knight-art { width: 98px; height: 118px; }
+}
+@media (max-width: 380px) {
+  .grandmaster-brand .brand-mark { width: 38px; height: 38px; }
+  .grandmaster-brand .brand-wordmark b { font-size: 9px; }
+  .grandmaster-brand .brand-wordmark small { font-size: 5px; }
+  .topbar-actions .topbar-login span { display: none; }
+  .topbar-actions .topbar-login { width: 36px; justify-content: center; }
+}
