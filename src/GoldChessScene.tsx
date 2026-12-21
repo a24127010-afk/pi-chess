@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
@@ -70,7 +70,7 @@ function makePiece(piece: GoldPiece) {
 
   addLathe([[0,.025],[.34,.025],[.4,.055],[.4,.095],[.36,.13],[.31,.15],[.31,.19],[.25,.22],[0,.22]], dark);
   addLathe([[0,.16],[.28,.16],[.31,.2],[.27,.24],[.2,.28],[.16,.32],[0,.34]], bright);
-  addLathe(profiles[piece.type].map(([r,y]) => [r, y + .26]));
+  addLathe(profiles[piece.type].map(([r,y]) => [r, y + .26] as [number, number]));
   addLathe([[0,.25],[.22,.25],[.25,.28],[.22,.32],[0,.32]], bright);
 
   if (piece.type === "k") {
@@ -120,10 +120,7 @@ function makePiece(piece: GoldPiece) {
 export default function GoldChessScene({ pieces, flipped = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const bundle = useRef<SceneBundle | null>(null);
-  const pieceKey = useMemo(
-    () => pieces.map((piece) => piece.square + piece.type + piece.color).join("|") + (flipped ? "b" : "w"),
-    [pieces, flipped]
-  );
+  const pieceKey = pieces.map((piece) => piece.square + piece.type + piece.color).join("|") + (flipped ? "b" : "w");
 
   // Create WebGL exactly once for this mounted board. A move must never recreate the renderer.
   useEffect(() => {
@@ -243,7 +240,7 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
       active.models.push(model);
     }
     active.renderer.render(active.scene,active.camera);
-  }, [pieceKey, pieces, flipped]);
+  // pieceKey contains every render-relevant piece field and board orientation.\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [pieceKey]);
 
   return <div className="gold-webgl-layer" ref={host} aria-hidden="true" />;
 }
