@@ -18,10 +18,11 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
-type AppPage = "home" | "multiplayer" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
-const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
+type AppPage = "home" | "multiplayer" | "create-room" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
+const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "create-room": "/multiplayer/create-room", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
 function pageFromPath(path: string): AppPage { const normalized = path.replace(/\/+$/, "") || "/"; const match = (Object.entries(PAGE_PATHS) as [AppPage, string][]).find(([, route]) => route === normalized); return match?.[0] ?? "home"; }
 const PAGE_META: Record<Exclude<AppPage, "home">, { eyebrow: string; title: string; description: string; icon: string }> = {
+  "create-room": { eyebrow: "PRIVATE CHESS ROOM", title: "إنشاء غرفة خاصة", description: "أنشئ غرفة خاصة وشارك رمز الدعوة مع صديقك للعب مباراة مباشرة.", icon: "♜" },
   multiplayer: { eyebrow: "GLOBAL MULTIPLAYER ARENA", title: "اللعب الجماعي", description: "ابحث عن خصم مناسب، أنشئ غرفة خاصة، أو انضم إلى أصدقائك في مباراة مباشرة.", icon: "♟" },
   "ai-chess": { eyebrow: "STOCKFISH TRAINING LAB", title: "الذكاء الاصطناعي", description: "تدرّب ضد محرك الشطرنج واختر المستوى الذي يناسب خبرتك.", icon: "♞" },
   tournaments: { eyebrow: "COMPETE · IMPROVE · WIN", title: "البطولات", description: "اكتشف البطولات المفتوحة، انضم إلى المنافسات، أو أنشئ بطولة مجانية.", icon: "♜" },
@@ -1111,8 +1112,10 @@ export default function App() {
         </div>
         <div className="route-heading-actions">
           {activePage === "multiplayer"
-            ? <><button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث…" : piUser ? "مطابقة سريعة" : "تسجيل الدخول للمطابقة"}</button><button type="button" className="route-secondary-action" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>{roomCreating ? "جارٍ إنشاء الغرفة…" : "إنشاء غرفة خاصة"}</button></>
-            : activePage === "ai-chess"
+            ? <><button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث…" : piUser ? "العب الآن" : "تسجيل الدخول للمطابقة"}</button><button type="button" className="route-secondary-action" onClick={() => navigateToPage("create-room")}>إنشاء غرفة</button></>
+             : activePage === "create-room"
+               ? <button type="button" className="route-primary-action" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>{roomCreating ? "جارٍ إنشاء الغرفة…" : "إنشاء الغرفة الآن"}</button>
+             : activePage === "ai-chess"
               ? <button type="button" className="route-primary-action" onClick={resetGame}>مباراة جديدة</button>
               : <button type="button" className="route-home-action" onClick={() => navigateToPage("home")}>الرئيسية</button>}
         </div>
