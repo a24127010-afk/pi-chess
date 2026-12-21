@@ -3233,3 +3233,68 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
 @media (prefers-reduced-motion: reduce) {
   .board-piece-art, .square, .topbar { transition: none !important; scroll-behavior: auto !important; }
 }
+
+
+/* Realistic metallic chess set + substantial tournament board. */
+.chessboard {
+  border: 9px solid #4a2d13 !important;
+  border-radius: 12px !important;
+  background: #2b180d;
+  box-shadow: 0 16px 28px rgba(0,0,0,.62), 0 5px 0 #24150d, 0 8px 0 #76501f,
+    inset 0 0 0 2px rgba(255,222,150,.48), inset 0 0 0 6px rgba(25,13,7,.8) !important;
+  position: relative;
+  isolation: isolate;
+}
+.chessboard::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(255,220,143,.6);
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 3;
+}
+.square.light {
+  background: linear-gradient(145deg,rgba(255,255,255,.42),transparent 42%),
+    repeating-linear-gradient(4deg,rgba(130,91,44,.045) 0 1px,transparent 1px 5px),
+    linear-gradient(135deg,#f2e4c2 0%,#d9c49a 52%,#bca477 100%) !important;
+}
+.square.dark {
+  background: linear-gradient(145deg,rgba(255,225,163,.12),transparent 48%),
+    repeating-linear-gradient(-5deg,rgba(255,220,160,.035) 0 1px,transparent 1px 6px),
+    linear-gradient(135deg,#76502c 0%,#4b2e19 56%,#2e1c12 100%) !important;
+}
+.square { box-shadow: inset 0 0 0 1px rgba(20,12,6,.12), inset 0 1px 0 rgba(255,255,255,.14); }
+.board-card {
+  background: linear-gradient(145deg,#1b2435 0%,#101725 100%) !important;
+  border: 1px solid rgba(222,174,78,.28) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 1px rgba(255,255,255,.055) !important;
+}
+.chess-piece-art { display:block; width:100%; height:100%; overflow:visible; shape-rendering:geometricPrecision; }
+.board-piece-art {
+  width:94% !important; height:98% !important;
+  filter: drop-shadow(0 7px 4px rgba(0,0,0,.58)) drop-shadow(0 0 3px rgba(255,210,104,.22)) !important;
+  transform: translateY(-2px);
+  transition: transform .18s ease, filter .18s ease;
+}
+.square:hover .board-piece-art {
+  transform: translateY(-5px) scale(1.045);
+  filter: drop-shadow(0 10px 6px rgba(0,0,0,.62)) drop-shadow(0 0 5px rgba(255,215,120,.42)) !important;
+}
+.piece-cross { fill:none; stroke:#fff0b0; stroke-width:6; stroke-linecap:round; }
+.piece-collar { fill:rgba(255,236,167,.18); stroke:#fff0b0; stroke-width:1.5; }
+.piece-engrave { fill:none; stroke:#fff1bd; stroke-width:1.8; stroke-linecap:round; opacity:.82; }
+.piece-cut { fill:none; stroke:#fff2bd; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+.piece-jewels { fill:#fff0a3; stroke:#a36b1d; stroke-width:2; }
+.piece-jewel { fill:#fff2b5; stroke:#9b671f; stroke-width:1.5; }
+.piece-eye { fill:#1a130b; stroke:#fff0b5; stroke-width:1; }
+.piece-muzzle { fill:none; stroke:#fff0b0; stroke-width:2; stroke-linejoin:round; }
+.promotion-piece-art { width:62px; height:72px; filter:drop-shadow(0 5px 4px rgba(0,0,0,.5)); }
+.hero-piece-art { filter:drop-shadow(0 12px 9px rgba(0,0,0,.62)); }
+@media (max-width:760px) {
+  .chessboard { border-width:7px !important; border-radius:9px !important; }
+  .board-piece-art { width:96% !important; height:98% !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-piece-art, .square:hover .board-piece-art { transition:none; transform:none; }
+}

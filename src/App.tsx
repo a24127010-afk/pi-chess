@@ -18,25 +18,86 @@ const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 type ChessPieceType = "k" | "q" | "r" | "b" | "n" | "p";
 function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; color: "w" | "b"; className?: string }) {
   const light = color === "w";
-  const instanceId = useId().replace(/:/g, "");
-  const gradient = `piece-gold-${light ? "light" : "dark"}-${instanceId}`;
-  const shadowId = `piece-metal-shadow-${instanceId}`;
-  const common = { fill: `url(#${gradient})`, stroke: light ? "#fff0b3" : "#8f6824", strokeWidth: 1.8, strokeLinejoin: "round" as const };
+  const uid = useId().replace(/:/g, "");
+  const gold = "gold-metal-" + uid;
+  const edge = "gold-edge-" + uid;
+  const shadow = "gold-shadow-" + uid;
+  const pieceStroke = light ? "#fff0b2" : "#805016";
   const shapes: Record<ChessPieceType, ReactNode> = {
-    k: <><path d="M22 103h56l-5 9H27zM28 99l5-9h34l5 9zM34 87l5-9h22l5 9z" {...common}/><path d="M43 77l4-35h6l4 35z" {...common}/><path d="M50 8v25M39 19h22" fill="none" stroke={light?"#fff2c0":"#9b742e"} strokeWidth="7" strokeLinecap="round"/><path d="M35 42q15-13 30 0l-5 9H40z" {...common}/></>,
-    q: <><path d="M20 103h60l-5 9H25zM27 97l5-9h36l5 9zM31 83l-7-36 17 19 9-35 9 35 17-19-7 36z" {...common}/><g fill={light?"#fff0b0":"#b88735"} stroke={light?"#fff4cf":"#805a1d"} strokeWidth="2"><circle cx="24" cy="42" r="7"/><circle cx="50" cy="25" r="7"/><circle cx="76" cy="42" r="7"/></g></>,
-    r: <><path d="M22 104h56l-5 9H27zM27 98V43h46v55z" {...common}/><path d="M23 43V20h12v10h10V20h11v10h10V20h11v23z" {...common}/><path d="M36 54h28M36 65h28M36 76h28" stroke={light?"#fff0bd":"#8a6327"} strokeWidth="3" opacity=".8"/></>,
-    b: <><path d="M22 104h56l-5 9H27zM29 98l6-11h30l6 11zM35 83q-11-15 2-31 13-15 13-31 1 16 14 31 13 17 2 31z" {...common}/><path d="M52 27l-9 22 12 13-10 18" fill="none" stroke={light?"#fff6d8":"#79551f"} strokeWidth="4" strokeLinecap="round"/><circle cx="50" cy="18" r="5" {...common}/></>,
-    n: <><path d="M20 104h61l-5 9H25zM27 98q2-14 17-20-8-11-7-25 1-22 28-34-3 12 9 21 12 10 7 25-3 13-16 19l9 14z" {...common}/><path d="M43 53q9-12 22-10l-5 10-13 7z" fill={light?"#fff1bd":"#9b712c"} stroke={light?"#fff4d1":"#704d19"} strokeWidth="1.5"/><circle cx="61" cy="39" r="2.8" fill="#17130d"/><path d="M38 83h27" stroke={light?"#fff3c7":"#805b20"} strokeWidth="3"/></>,
-    p: <><path d="M22 104h56l-5 9H27zM28 98q4-14 22-15 18 1 22 15zM37 75q-8-8-4-18 3-10 17-10t17 10q4 10-4 18l-6 6H43z" {...common}/><circle cx="50" cy="31" r="15" {...common}/></>
+    k: <g className="sculpted-piece">
+      <path d="M43 61 38 34 45 29 50 35 55 29 62 34 57 61 67 83 73 103H27L33 83Z" />
+      <path d="M44 31V13h12v18M36 20h28" className="piece-cross" />
+      <path d="M39 62q11-9 22 0l8 17H31Z" className="piece-collar" />
+      <path d="M38 83h24M35 92h30" className="piece-engrave" />
+    </g>,
+    q: <g className="sculpted-piece">
+      <path d="m28 77-9-37 17 17 14-39 14 39 17-17-9 37 8 10H20Z" />
+      <path d="M24 88h52l-5 13H29Z" />
+      <g className="piece-jewels"><circle cx="19" cy="35" r="7"/><circle cx="50" cy="13" r="7"/><circle cx="81" cy="35" r="7"/><circle cx="35" cy="52" r="5"/><circle cx="65" cy="52" r="5"/></g>
+      <path d="M32 79h36" className="piece-engrave" />
+    </g>,
+    r: <g className="sculpted-piece">
+      <path d="M27 36h66v13H27z" />
+      <path d="M31 36V17h12v9h10v-9h12v9h10v-9h12v19Z" />
+      <path d="M34 49h52l-4 39H38Z" />
+      <path d="M30 88h60v12H30z" />
+      <path d="M43 53v29M50 53v29M57 53v29M64 53v29M71 53v29" className="piece-engrave" />
+    </g>,
+    b: <g className="sculpted-piece">
+      <path d="M50 15c-4 17-18 23-19 42-1 12 8 20 19 23 11-3 20-11 19-23-1-19-15-25-19-42Z" />
+      <path d="M43 35 57 51 45 69" className="piece-cut" />
+      <path d="M32 79h36l9 12H23Z" />
+      <circle cx="50" cy="14" r="5" className="piece-jewel" />
+    </g>,
+    n: <g className="sculpted-piece">
+      <path d="M29 91c3-13 12-20 22-26-9-8-13-17-11-29 2-15 16-26 33-29-5 11-1 18 8 25 12 10 15 23 9 36-4 9-12 15-22 18l10 10H28Z" />
+      <path d="M42 46c9-8 20-10 31-6-8 2-12 7-15 13-6-1-11-3-16-7Z" className="piece-cut" />
+      <path d="M61 38c4-2 8-2 12 0" className="piece-engrave" />
+      <circle cx="70" cy="34" r="3" className="piece-eye" />
+      <path d="m81 54 12 5-13 4" className="piece-muzzle" />
+      <path d="M37 83h38" className="piece-engrave" />
+    </g>,
+    p: <g className="sculpted-piece">
+      <circle cx="50" cy="31" r="16" />
+      <path d="M37 49c-8 8-9 20-2 29l-8 12h46l-8-12c7-9 6-21-2-29-7 6-19 6-26 0Z" />
+      <path d="M28 91h44l7 10H21Z" />
+      <path d="M39 70h22" className="piece-engrave" />
+    </g>
   };
-  return <svg className={`chess-piece-art ${light ? "piece-light" : "piece-dark"} ${className}`} viewBox="0 0 100 120" role="img" aria-label={`${light ? "White" : "Black"} ${({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]}`} focusable="false">
+  return <svg className={"chess-piece-art " + (light ? "piece-light" : "piece-dark") + " " + className} viewBox="0 0 100 125" role="img" aria-label={(light ? "White " : "Black ") + ({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]} focusable="false">
     <defs>
-      <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={light?"#fff6c9":"#d5a34a"}/><stop offset="25%" stopColor={light?"#e6c56b":"#9a6a25"}/><stop offset="52%" stopColor={light?"#fff0ad":"#e0b45b"}/><stop offset="78%" stopColor={light?"#b9852d":"#70491a"}/><stop offset="100%" stopColor={light?"#ffe9a0":"#c18b36"}/></linearGradient>
-      <filter id={shadowId} x="-30%" y="-25%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id={gold} x1="0" y1="0" x2="1" y2="0.2">
+        <stop offset="0" stopColor={light ? "#8a5a16" : "#422b12"}/>
+        <stop offset=".12" stopColor={light ? "#e0ad3d" : "#9c6824"}/>
+        <stop offset=".28" stopColor={light ? "#fff1a8" : "#e4b85b"}/>
+        <stop offset=".43" stopColor={light ? "#bd8125" : "#805018"}/>
+        <stop offset=".58" stopColor={light ? "#ffe99a" : "#f0c76d"}/>
+        <stop offset=".76" stopColor={light ? "#a96f1d" : "#6e4316"}/>
+        <stop offset=".9" stopColor={light ? "#f8d878" : "#d7a34b"}/>
+        <stop offset="1" stopColor={light ? "#704515" : "#3b260f"}/>
+      </linearGradient>
+      <linearGradient id={edge} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor={light ? "#fff7ce" : "#f0c66d"}/>
+        <stop offset=".35" stopColor={light ? "#d5a13b" : "#966323"}/>
+        <stop offset="1" stopColor={light ? "#6e4617" : "#35210e"}/>
+      </linearGradient>
+      <filter id={shadow} x="-45%" y="-35%" width="190%" height="195%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.8" result="blur"/>
+        <feOffset dy="4" dx="1" result="offset"/>
+        <feComponentTransfer><feFuncA type="linear" slope=".58"/></feComponentTransfer>
+        <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
     </defs>
-    <g filter={`url(#${shadowId})`}>{shapes[type]}</g>
-    <path d="M29 99h42" stroke={light?"#fff7d7":"#edc66e"} strokeWidth="2" strokeLinecap="round" opacity=".7"/>
+    <ellipse cx="50" cy="117" rx="30" ry="5.5" fill="#000" opacity=".48"/>
+    <g filter={"url(#" + shadow + ")"}>
+      <path d="M19 105q31-8 62 0l-4 9q-27 8-54 0Z" fill={"url(#" + edge + ")"} stroke={pieceStroke} strokeWidth="1.2"/>
+      <path d="M23 101q27-7 54 0l-4 7q-23 6-46 0Z" fill={"url(#" + gold + ")"} stroke={pieceStroke} strokeWidth="1"/>
+      <path d="M29 96q21-6 42 0l-3 6q-18 5-36 0Z" fill={"url(#" + edge + ")"} opacity=".95"/>
+      <g fill={"url(#" + gold + ")"} stroke={pieceStroke} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">{shapes[type]}</g>
+      <path d="M25 107q25 7 50 0" fill="none" stroke="#fff1b0" strokeWidth="1.5" opacity=".8"/>
+      <path d="M31 99q19-5 38 0" fill="none" stroke="#fff4c5" strokeWidth="1.2" opacity=".75"/>
+      <g fill="none" stroke="#fff4c8" strokeWidth="1.2" opacity=".62" strokeLinecap="round"><path d="M35 41q-4 20 2 31"/><path d="M42 25q-3 8-2 15"/></g>
+    </g>
   </svg>;
 }
 
