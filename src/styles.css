@@ -3909,131 +3909,18 @@ html[dir="rtl"] .premium-topbar,
 .premium-mode-ai .premium-mode-content,.premium-mode-multiplayer .premium-mode-content,.premium-mode-tournament .premium-mode-content {z-index:5}
 @media(max-width:760px){.premium-mode-card .premium-illustration-art{height:205px;min-height:205px;flex-basis:205px}.premium-robot-portrait{max-height:172px}.premium-player-portrait{max-height:165px}}
 
-
-/* Mobile edge-to-edge Grandmaster header: one compact, balanced row. */
-@media (max-width: 760px) {
-  .app-shell > header.topbar,
-  .topbar.premium-topbar {
+/* Header-only full-bleed correction.
+   Keep the app shell, page content, and bottom navigation on their existing layout. */
+@media (max-width: 640px) {
+  .app-shell > header.topbar.premium-topbar {
     box-sizing: border-box !important;
-    position: relative;
-    inset-inline: auto;
-    left: 50%;
-    transform: translateX(-50%);
     width: 100vw !important;
     max-width: 100vw !important;
-    min-width: 0;
-    min-height: 58px !important;
-    height: 58px !important;
-    margin: 0 0 10px !important;
-    padding: 7px max(11px, env(safe-area-inset-left)) 7px max(11px, env(safe-area-inset-right)) !important;
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 7px !important;
-    overflow: visible;
-    border-inline: 0 !important;
-    border-top: 0 !important;
-    border-radius: 0 !important;
-  }
-  .topbar .grandmaster-brand {
-    flex: 1 1 auto !important;
     min-width: 0 !important;
-    max-width: 48%;
-    gap: 7px !important;
-    overflow: hidden;
-    white-space: nowrap;
+    margin-inline: calc(50% - 50vw) !important;
+    padding-inline: 12px !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
   }
-  .topbar .grandmaster-brand .brand-mark {
-    width: 35px !important;
-    height: 35px !important;
-    flex: 0 0 35px !important;
-    border-radius: 10px !important;
-  }
-  .topbar .grandmaster-brand .brand-mark svg { width: 21px; height: 21px; }
-  .topbar .grandmaster-brand > span:last-child {
-    min-width: 0;
-    gap: 2px !important;
-    font-size: clamp(9px, 2.8vw, 11px) !important;
-    line-height: 1.1 !important;
-    letter-spacing: .65px !important;
-    overflow: hidden;
-  }
-  .topbar .grandmaster-brand > span:last-child b {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    letter-spacing: .7px !important;
-  }
-  .topbar .grandmaster-brand small {
-    display: block !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 6px !important;
-    letter-spacing: .75px !important;
-  }
-  .topbar .topbar-actions {
-    flex: 0 0 auto !important;
-    min-width: 0 !important;
-    display: flex !important;
-    flex-flow: row nowrap !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 5px !important;
-    overflow: visible;
-  }
-  .topbar .topbar-actions .header-rating,
-  .topbar .topbar-actions .install-app-button { display: none !important; }
-  .topbar .topbar-actions .notification-link {
-    display: grid !important;
-    width: 32px !important;
-    height: 32px !important;
-    flex: 0 0 32px !important;
-    border-radius: 9px !important;
-  }
-  .topbar .topbar-actions .language-switch {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    gap: 1px !important;
-    padding: 2px !important;
-  }
-  .topbar .topbar-actions .language-choice {
-    min-width: 25px !important;
-    height: 25px !important;
-    padding: 0 5px !important;
-    font-size: 9px !important;
-  }
-  .topbar .topbar-actions .premium-pi-button {
-    display: inline-flex !important;
-    flex: 0 1 auto !important;
-    align-items: center;
-    justify-content: center;
-    min-width: 0 !important;
-    max-width: 94px;
-    min-height: 32px !important;
-    padding: 5px 8px !important;
-    gap: 4px !important;
-    border-radius: 9px !important;
-    font-size: 9px !important;
-    line-height: 1 !important;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .topbar .topbar-actions .premium-pi-button > span:last-child {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .topbar .notification-popover {
-    right: max(8px, env(safe-area-inset-right));
-    top: calc(100% + 5px);
-  }
-}
-@media (max-width: 360px) {
-  .topbar .grandmaster-brand { max-width: 43% !important; }
-  .topbar .grandmaster-brand small { display: none !important; }
-  .topbar .topbar-actions { gap: 4px !important; }
-  .topbar .topbar-actions .premium-pi-button { max-width: 82px !important; padding-inline: 6px !important; }
 }
