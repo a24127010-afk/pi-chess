@@ -1603,3 +1603,54 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
 .start-playing-button:hover { transform:translateY(-2px);box-shadow:0 10px 26px rgba(218,157,43,.34); }
 .start-playing-button span { font-size:14px; }
 @media(max-width:520px) { .start-playing-button { width:100%;max-width:240px; } }
+
+
+/* Dedicated page headers: one consistent entry point for every PiChess destination. */
+.route-heading {
+  display:flex;align-items:center;gap:18px;position:relative;overflow:hidden;
+  margin:18px 0;padding:20px 22px;min-height:116px;
+  border:1px solid rgba(245,197,66,.42);border-radius:20px;
+  background:radial-gradient(ellipse at 92% 12%,rgba(45,83,129,.42),transparent 44%),linear-gradient(130deg,#142b49 0%,#0b192d 64%,#101a2a 100%);
+  box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.06);
+}
+.route-heading::after {
+  content:"";position:absolute;inset:auto -30px -90px auto;width:220px;height:220px;
+  border:1px solid rgba(245,197,66,.12);border-radius:50%;
+  box-shadow:0 0 0 22px rgba(245,197,66,.025),0 0 0 48px rgba(245,197,66,.02);
+  pointer-events:none;
+}
+.route-heading-icon {
+  display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;
+  border:1px solid rgba(245,197,66,.58);border-radius:17px;
+  color:#ffe18a;background:linear-gradient(145deg,#213e62,#0b172a);
+  font-size:36px;text-shadow:0 4px 12px rgba(245,197,66,.28);
+  box-shadow:0 8px 20px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.1);
+}
+.route-heading-copy { min-width:0;flex:1;position:relative;z-index:1; }
+.route-heading-copy .eyebrow { display:block;margin-bottom:5px;color:#f5c542;font-size:10px;letter-spacing:1.4px;font-weight:900; }
+.route-heading-copy h1 { margin:0;color:#fff1d0;font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.25; }
+.route-heading-copy p { margin:7px 0 0;color:#c3cede;font-size:13px;line-height:1.65; }
+.route-heading-actions { position:relative;z-index:1;display:flex;align-items:center;gap:8px; }
+.route-primary-action,.route-home-action {
+  min-height:42px;padding:0 17px;border-radius:12px;font:inherit;font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer;
+  transition:transform .18s ease,filter .18s ease;
+}
+.route-primary-action { color:#241a08;background:linear-gradient(180deg,#ffe18a,#d99b2b);border:1px solid #fff0b9;box-shadow:0 7px 18px rgba(218,157,43,.2); }
+.route-home-action { color:#ffe7a5;background:rgba(7,18,34,.75);border:1px solid rgba(245,197,66,.4); }
+.route-primary-action:hover,.route-home-action:hover { transform:translateY(-1px);filter:brightness(1.07); }
+.route-primary-action:disabled { opacity:.65;cursor:wait;transform:none; }
+.app-shell[data-page="multiplayer"] .challenges-panel { margin-top:0; }
+.app-shell[data-page="multiplayer"] .game-layout { margin-top:18px; }
+.app-shell[data-page="tournaments"] .global-hub,
+.app-shell[data-page="leaderboards"] .global-hub { margin-top:0; }
+.app-shell[data-page="profile"] .player-profile { margin-top:0; }
+.app-shell[data-page="analysis"] .analysis-preview { margin-top:0; }
+@media(max-width:620px) {
+  .route-heading { align-items:flex-start;gap:12px;margin:12px 0;padding:15px;flex-wrap:wrap; }
+  .route-heading-icon { flex-basis:48px;width:48px;height:48px;border-radius:13px;font-size:28px; }
+  .route-heading-copy { flex:1 1 calc(100% - 64px); }
+  .route-heading-copy h1 { font-size:22px; }
+  .route-heading-copy p { font-size:12px; }
+  .route-heading-actions { width:100%;padding-inline-start:60px; }
+  .route-primary-action,.route-home-action { min-height:40px; }
+}
