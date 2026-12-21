@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { applyOnlineMove } from "./move-validation";
 interface Env {
   CHESS_ROOMS: DurableObjectNamespace;
   MATCHMAKING: DurableObjectNamespace;
@@ -533,25 +534,24 @@ export class ChessRoom {
     if (message.type === "move") {
       if (room.status !== "playing") return;
       const game = new Chess(room.fen);
-      // A move is valid only against the exact server position the client saw.
-      // The room lock serializes concurrent messages; ply rejects delayed or replayed moves.
-      if (!Number.isInteger(message.ply) || message.ply !== room.moves.length) {
-        socket.send(JSON.stringify({ type: "error", message: "تغيرت حالة المباراة؛ تمت مزامنة الرقعة، حاول مجدداً.", currentPly: room.moves.length }));
-        socket.send(JSON.stringify(this.statePayload(room, player.color)));
+      // Room messages are serialized; ply validation also rejects delayed/replayed moves.
+      const validation = applyOnlineMove(game, player.color, message, room.moves.length);
+      if (!validation.ok) {
+        const errorMessage = validation.reason === "stale-position"
+          ? "تغيرت حالة المباراة؛ تمت مزامنة الرقعة، حاول مجدداً."
+          : validation.reason === "wrong-turn" ? "ليس دورك في هذه اللحظة."
+          : validation.reason === "invalid-square" ? "مربع غير صالح."
+          : "هذه النقلة غير قانونية.";
+        socket.send(JSON.stringify({ type: "error", message: errorMessage, currentPly: room.moves.length }));
+        if (validation.reason === "stale-position") socket.send(JSON.stringify(this.statePayload(room, player.color)));
         return;
       }
-      if (game.turn() !== player.color || !/^[a-h][1-8]$/.test(message.from) || !/^[a-h][1-8]$/.test(message.to)) {
-        socket.send(JSON.stringify({ type: "error", message: "Invalid turn or square" })); return;
+      room.fen = game.fen(); room.moves.push(validation.move.san);
+      if (game.isGameOver()) {
+        room.status = "finished";
+        room.result = game.isCheckmate() ? (game.turn() === "w" ? "black-wins" : "white-wins") : "draw";
       }
-      try {
-        const move = game.move({ from: message.from, to: message.to, promotion: message.promotion || "q" });
-        room.fen = game.fen(); room.moves.push(move.san);
-        if (game.isGameOver()) {
-          room.status = "finished";
-          room.result = game.isCheckmate() ? (game.turn() === "w" ? "black-wins" : "white-wins") : "draw";
-        }
-        room.drawOfferBy = undefined;
-      } catch { socket.send(JSON.stringify({ type: "error", message: "Illegal move" })); return; }
+      room.drawOfferBy = undefined;
     } else if (message.type === "resign") {
       if (room.status !== "playing") return;
       room.status = "finished"; room.result = player.color === "w" ? "black-wins" : "white-wins";
