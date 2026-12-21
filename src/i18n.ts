@@ -150,6 +150,8 @@ const en: Record<string, string> = {
   "إيقاف المكالمة الصوتية": "End voice call",
   "بدء المكالمة الصوتية": "Start voice call",
   "الإشعارات": "Notifications",
+  "عرض التحديات": "View challenges",
+  "تحديات واردة": "Incoming challenges",
   "لا توجد إشعارات جديدة حالياً.": "There are no new notifications.",
   "عرض الإشعارات": "Show notifications",
   "تثبيت Pi Chess على الجهاز": "Install Pi Chess on this device",
