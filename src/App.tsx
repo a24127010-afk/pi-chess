@@ -103,6 +103,14 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   </svg>;
 }
 
+type HeroBoardPiece = { type: ChessPieceType; color: "w" | "b" };
+const heroBoardPieces: Record<string, HeroBoardPiece> = {
+  a8:{type:"r",color:"b"}, b8:{type:"n",color:"b"}, c8:{type:"b",color:"b"}, d8:{type:"q",color:"b"}, e8:{type:"k",color:"b"}, f8:{type:"b",color:"b"}, g8:{type:"n",color:"b"}, h8:{type:"r",color:"b"},
+  a7:{type:"p",color:"b"}, b7:{type:"p",color:"b"}, c7:{type:"p",color:"b"}, d7:{type:"p",color:"b"}, e7:{type:"p",color:"b"}, f7:{type:"p",color:"b"}, g7:{type:"p",color:"b"}, h7:{type:"p",color:"b"},
+  a2:{type:"p",color:"w"}, b2:{type:"p",color:"w"}, c2:{type:"p",color:"w"}, d2:{type:"p",color:"w"}, e2:{type:"p",color:"w"}, f2:{type:"p",color:"w"}, g2:{type:"p",color:"w"}, h2:{type:"p",color:"w"},
+  a1:{type:"r",color:"w"}, b1:{type:"n",color:"w"}, c1:{type:"b",color:"w"}, d1:{type:"q",color:"w"}, e1:{type:"k",color:"w"}, f1:{type:"b",color:"w"}, g1:{type:"n",color:"w"}, h1:{type:"r",color:"w"}
+};
+
 type Mode = "computer" | "local" | "online";
 type AppPage = "home" | "multiplayer" | "create-room" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
 const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "create-room": "/multiplayer/create-room", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
@@ -1377,8 +1385,8 @@ export default function App() {
           <div className="premium-hero-copy">
             <span className="premium-eyebrow"><span className="premium-live-dot" /> PI NETWORK · GLOBAL CHESS EXPERIENCE</span>
             <p className="premium-welcome">{language === "en" ? "WELCOME TO PiCHESS" : "مرحباً بك في PiCHESS"}</p>
-            <h1 id="premium-hero-title">{language === "en" ? <>START YOUR CHESS <em>JOURNEY</em></> : <>ابدأ <em>رحلتك</em> في عالم الشطرنج</>}</h1>
-            <p className="premium-hero-description">{language === "en" ? "Challenge your mind. Master the board. Become a legend." : "تحدَّ عقلك، أتقن الرقعة، واصنع أسطورتك."}</p>
+            <h1 id="premium-hero-title">{language === "en" ? <>OWN THE BOARD. <em>CLAIM THE CROWN.</em></> : <>اصنع <em>مجدك</em> على رقعة الشطرنج</>}</h1>
+            <p className="premium-hero-description">{language === "en" ? "Play brilliant chess, challenge real opponents, and rise through the global arena." : "العب باحتراف، تحدَّ خصوماً حقيقيين، وارتقِ في ساحة الشطرنج العالمية."}</p>
             <div className="premium-hero-actions">
               <button type="button" className="premium-start-button" onClick={() => navigateToPage("multiplayer")}>
                 {language === "en" ? "START PLAYING" : "ابدأ اللعب"} <span aria-hidden="true">↗</span>
@@ -1393,10 +1401,21 @@ export default function App() {
             <div className="premium-stage-ring ring-a" />
             <div className="premium-stage-ring ring-b" />
             <div className="premium-stage-grid" />
-            <ChessPieceArt type="k" color="w" className="premium-hero-king" />
-            <ChessPieceArt type="n" color="b" className="premium-hero-knight" />
-            <div className="premium-stage-plinth" />
-            <span className="premium-stage-caption">THINK · PLAY · MASTER</span>
+            <div className="premium-hero-board-frame">
+              <div className="premium-hero-board">
+                {Array.from({ length: 64 }, (_, index) => {
+                  const row = Math.floor(index / 8);
+                  const col = index % 8;
+                  const square = files[col] + String(8 - row);
+                  const piece = heroBoardPieces[square];
+                  return <div key={square} className={"premium-hero-square " + ((row + col) % 2 === 0 ? "square-light" : "square-dark")}>
+                    {piece && <ChessPieceArt type={piece.type} color={piece.color} className="hero-board-piece" />}
+                  </div>;
+                })}
+              </div>
+            </div>
+            <div className="premium-board-seal"><span>♛</span><b>ROYAL EDITION</b><i /> CLASSIC PIECES</div>
+            <span className="premium-stage-caption">{language === "en" ? "THINK · PLAY · MASTER" : "فكّر · العب · أتقن"}</span>
           </div>
           <div className="premium-hero-index"><span>01</span><i /> THE ROYAL CHESS ARENA</div>
         </section>
