@@ -40,10 +40,6 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   </svg>;
 }
 
-const unicodePieces: Record<string, string> = {
-  wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
-  bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
-};
 type Mode = "computer" | "local" | "online";
 type AppPage = "home" | "multiplayer" | "create-room" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
 const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "create-room": "/multiplayer/create-room", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
