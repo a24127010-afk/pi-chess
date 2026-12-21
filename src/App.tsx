@@ -1434,11 +1434,20 @@ export default function App() {
             <PremiumHomeShowcase />
             <button type="button" className="premium-mode-card premium-mode-ai" onClick={() => navigateToPage("ai-chess")} aria-label={language === "en" ? "Open AI Chess" : "افتح الشطرنج ضد الذكاء الاصطناعي"}>
               <span className="premium-card-number">01 / INTELLIGENCE</span>
-              <span className="premium-mode-art premium-ai-art" data-premium-art="ai" aria-hidden="true">
-                <span className="premium-mini-board" />
-                <ChessPieceArt type="k" color="w" className="premium-card-king" />
-                <ChessPieceArt type="n" color="b" className="premium-card-knight" />
-                <span className="premium-duel-beam" />
+              <span className="premium-mode-art premium-ai-art premium-illustration-art" data-premium-art="ai" aria-hidden="true">
+                <span className="premium-robot-aura" />
+                <svg className="premium-robot-portrait" viewBox="0 0 220 190" role="img" aria-label="Chess AI robot">
+                  <defs><linearGradient id="robotGold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff0b5"/><stop offset=".48" stopColor="#d9a844"/><stop offset="1" stopColor="#80501b"/></linearGradient><linearGradient id="robotMetal" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#52647c"/><stop offset="1" stopColor="#101a2b"/></linearGradient></defs>
+                  <path d="M110 12v19m-9-19h18" stroke="url(#robotGold)" strokeWidth="5" strokeLinecap="round"/><circle cx="110" cy="10" r="7" fill="#f4d58c"/>
+                  <rect x="42" y="35" width="136" height="112" rx="34" fill="url(#robotMetal)" stroke="url(#robotGold)" strokeWidth="5"/>
+                  <path d="M55 77q55-38 110 0v26q-55 36-110 0Z" fill="#07111f" stroke="#b88738" strokeWidth="2"/>
+                  <ellipse cx="82" cy="89" rx="12" ry="16" fill="#f7d985"/><ellipse cx="138" cy="89" rx="12" ry="16" fill="#f7d985"/>
+                  <path d="M86 122q24 17 48 0" fill="none" stroke="#e8bd65" strokeWidth="5" strokeLinecap="round"/>
+                  <path d="M42 82H22m176 0h-20M72 147l-9 22m85-22 9 22" stroke="#c99b4d" strokeWidth="8" strokeLinecap="round"/>
+                  <path d="M80 153h60l13 20H67Z" fill="url(#robotGold)" stroke="#ffe7a1" strokeWidth="2"/>
+                </svg>
+                <ChessPieceArt type="n" color="w" className="premium-robot-knight" />
+                <span className="premium-robot-label">AI</span>
               </span>
               <span className="premium-mode-content">
                 <span className="premium-mode-eyebrow">{language === "en" ? "PLAY AGAINST AI" : "العب ضد الذكاء الاصطناعي"}</span>
@@ -1469,12 +1478,18 @@ export default function App() {
 
             <button type="button" className="premium-mode-card premium-mode-multiplayer" onClick={() => navigateToPage("multiplayer")} aria-label={language === "en" ? "Open multiplayer" : "افتح اللعب الجماعي"}>
               <span className="premium-card-number">03 / WORLDWIDE</span>
-              <span className="premium-mode-art premium-multiplayer-art" data-premium-art="duel" aria-hidden="true">
-                <span className="premium-duel-board" />
-                <ChessPieceArt type="k" color="w" className="premium-multi-king multi-left" />
-                <ChessPieceArt type="k" color="b" className="premium-multi-king multi-right" />
+              <span className="premium-mode-art premium-multiplayer-art premium-illustration-art" data-premium-art="duel" aria-hidden="true">
+                <span className="premium-player-aura" />
+                <svg className="premium-player-portrait player-one" viewBox="0 0 150 170" role="img" aria-label="First chess player">
+                  <defs><linearGradient id="playerGoldOne" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff0b4"/><stop offset="1" stopColor="#b47a27"/></linearGradient></defs>
+                  <circle cx="75" cy="48" r="31" fill="url(#playerGoldOne)" stroke="#ffe6a0" strokeWidth="3"/><path d="M20 158q4-58 55-58t55 58Z" fill="#c18b36" stroke="#ffe4a0" strokeWidth="3"/><path d="M48 47q27-23 54 0" fill="none" stroke="#6d471d" strokeWidth="4" strokeLinecap="round"/>
+                </svg>
+                <svg className="premium-player-portrait player-two" viewBox="0 0 150 170" role="img" aria-label="Second chess player">
+                  <defs><linearGradient id="playerSilverTwo" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#dce5f0"/><stop offset="1" stopColor="#52647b"/></linearGradient></defs>
+                  <circle cx="75" cy="48" r="31" fill="url(#playerSilverTwo)" stroke="#e3edf8" strokeWidth="3"/><path d="M20 158q4-58 55-58t55 58Z" fill="#42536a" stroke="#cbd8e8" strokeWidth="3"/><path d="M48 47q27-23 54 0" fill="none" stroke="#172437" strokeWidth="4" strokeLinecap="round"/>
+                </svg>
                 <span className="premium-versus">VS</span>
-                <span className="premium-multi-glow" />
+                <span className="premium-player-board">♟　♞　♟</span>
               </span>
               <span className="premium-mode-content">
                 <span className="premium-mode-eyebrow">{language === "en" ? "PLAY WITH PLAYERS" : "العب مع لاعبين حقيقيين"}</span>
