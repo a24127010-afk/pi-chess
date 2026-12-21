@@ -361,7 +361,6 @@ const en: Record<string, string> = {
   "🔊 أصوات القطع مفعّلة": "🔊 Piece sounds on",
   "🔇 الأصوات متوقفة": "🔇 Sounds off",
   "إلغاء البحث عن لاعب": "Cancel player search",
-  "PiChess — العب الشطرنج مع العالم": "PiChess — Play Chess with the World",
   "عربي": "Arabic",
 };
 
