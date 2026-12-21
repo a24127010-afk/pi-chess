@@ -1718,3 +1718,18 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
 .app-shell[data-page="multiplayer"] > .showcase-bottom-nav { order:5; }
 .app-shell[data-page="analysis"] .side-panel { display:none !important; }
 .app-shell[data-page="analysis"] > .game-layout { grid-template-columns:minmax(0,1fr) !important; }
+
+
+.route-secondary-action {
+  min-height:42px;padding:0 15px;border-radius:12px;
+  color:#ffe7a5;background:linear-gradient(145deg,rgba(35,57,86,.94),rgba(10,22,40,.98));
+  border:1px solid rgba(245,197,66,.48);font:inherit;font-size:12px;font-weight:900;
+  white-space:nowrap;cursor:pointer;transition:transform .18s ease,border-color .18s ease;
+}
+.route-secondary-action:hover { transform:translateY(-1px);border-color:#ffe18a; }
+.route-secondary-action:disabled { opacity:.62;cursor:wait;transform:none; }
+.route-secondary-action:focus-visible { outline:2px solid #ffe18a;outline-offset:3px; }
+@media(max-width:620px) {
+  .route-heading-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .route-primary-action,.route-secondary-action { width:100%;padding-inline:9px;font-size:11px; }
+}
