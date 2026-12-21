@@ -1132,17 +1132,8 @@ export default function App() {
     setEngineThinking(false);
   }
 
-  function startFromHome(nextMode: "computer" | "online") {
-    switchMode(nextMode);
-    navigateToPage(nextMode === "online" ? "multiplayer" : "ai-chess");
-  }
-
   function openWorldTournaments() {
     navigateToPage("tournaments");
-  }
-
-  function openLeaderboards() {
-    navigateToPage("leaderboards");
   }
 
   function switchMode(nextMode: Mode) {
