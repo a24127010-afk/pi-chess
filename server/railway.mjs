@@ -36,7 +36,7 @@ function verify(token) {
   } catch { return null; }
 }
 function send(res, status, data, origin) {
-  const headers = { "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "x-content-type-options":"nosniff", "vary":"Origin" };
+  const headers = { "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "x-content-type-options":"nosniff", "referrer-policy":"no-referrer", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000", "content-security-policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'", "vary":"Origin" };
   if (origin && origin === ALLOWED_ORIGIN) {
     headers["access-control-allow-origin"] = origin;
     headers["access-control-allow-headers"] = "Authorization,Content-Type";
