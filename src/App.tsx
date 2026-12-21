@@ -973,7 +973,14 @@ export default function App() {
     };
   }, []);
   useEffect(() => { void loadGlobalData(); }, []);
-  useEffect(() => () => { stopVoice(); socketRef.current?.close(); }, []);
+  useEffect(() => () => {
+    reconnectTargetRef.current = null;
+    clearReconnectTimer();
+    stopVoice();
+    const socket = socketRef.current;
+    socketRef.current = null;
+    socket?.close(1000, "App unmounted");
+  }, []);
 
   function resetGame() {
     setHintMove(null);
