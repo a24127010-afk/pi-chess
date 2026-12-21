@@ -1389,7 +1389,8 @@ export default function App() {
             <span className="premium-section-mark">Pi<span>♛</span></span>
           </div>
 
-          <div className="premium-mode-grid">\n            <PremiumHomeShowcase />
+          <div className="premium-mode-grid">
+            <PremiumHomeShowcase />
             <button type="button" className="premium-mode-card premium-mode-ai" onClick={() => navigateToPage("ai-chess")} aria-label={language === "en" ? "Open AI Chess" : "افتح الشطرنج ضد الذكاء الاصطناعي"}>
               <span className="premium-card-number">01 / INTELLIGENCE</span>
               <span className="premium-mode-art premium-ai-art" data-premium-art="ai" aria-hidden="true">
