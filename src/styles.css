@@ -3010,3 +3010,25 @@ body {
   .topbar-actions { gap:3px; }
   .topbar-login,.topbar-account { max-width:69px;font-size:8px; }
 }
+
+
+/* Reverse the premium header layout: brand on the left, controls on the right.
+   Keep the controls in a stable left-to-right order on both Arabic and English. */
+.topbar {
+  direction: ltr;
+}
+.topbar-actions {
+  direction: ltr;
+}
+.grandmaster-brand {
+  margin-right: auto;
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  .topbar {
+    justify-content: space-between;
+  }
+  .topbar-actions {
+    flex: 0 1 auto;
+  }
+}
