@@ -467,6 +467,8 @@ export class ChessRoom {
       this.ctx.acceptWebSocket(pair[1]);
       pair[1].serializeAttachment({ playerId, color: player.color });
       pair[1].send(JSON.stringify(this.statePayload(room, player.color)));
+      const chatHistory = await this.ctx.storage.get<{ username: string; text: string; sentAt: number }[]>("chat-history") ?? [];
+      pair[1].send(JSON.stringify({ type: "chat-history", messages: chatHistory.slice(-80) }));
       this.broadcast({ type: "player-count", count: room.players.length });
       await this.scheduleExpiry();
       return new Response(null, { status: 101, webSocket: pair[0] });
@@ -498,7 +500,11 @@ export class ChessRoom {
       if (recent.length >= 8) { socket.send(JSON.stringify({ type: "error", message: "أرسلت رسائل كثيرة. انتظر قليلاً." })); return; }
       recent.push(now);
       this.chatRate.set(player.playerId, recent);
-      this.broadcastExcept(socket, { type: "chat", username: player.username, text, sentAt: Date.now() });
+      const chatEntry = { username: player.username, text, sentAt: now };
+      const chatHistory = await this.ctx.storage.get<typeof chatEntry[]>("chat-history") ?? [];
+      chatHistory.push(chatEntry);
+      await this.ctx.storage.put("chat-history", chatHistory.slice(-80));
+      this.broadcastExcept(socket, { type: "chat", ...chatEntry });
       return;
     }
     if (message.type === "rtc-signal") {
