@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Chess, type Square } from "chess.js";
 import { buildReplayPosition } from "./replay";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, ShieldCheck, Trophy, History, Target, Download, Bell, House, ChartNoAxesColumnIncreasing, Crown, UserRound } from "lucide-react";
@@ -20,7 +20,7 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   const light = color === "w";
   const gradient = light ? "piece-gold-light" : "piece-gold-dark";
   const common = { fill: `url(#${gradient})`, stroke: light ? "#fff0b3" : "#8f6824", strokeWidth: 1.8, strokeLinejoin: "round" as const };
-  const shapes: Record<ChessPieceType, React.ReactNode> = {
+  const shapes: Record<ChessPieceType, ReactNode> = {
     k: <><path d="M22 103h56l-5 9H27zM28 99l5-9h34l5 9zM34 87l5-9h22l5 9z" {...common}/><path d="M43 77l4-35h6l4 35z" {...common}/><path d="M50 8v25M39 19h22" fill="none" stroke={light?"#fff2c0":"#9b742e"} strokeWidth="7" strokeLinecap="round"/><path d="M35 42q15-13 30 0l-5 9H40z" {...common}/></>,
     q: <><path d="M20 103h60l-5 9H25zM27 97l5-9h36l5 9zM31 83l-7-36 17 19 9-35 9 35 17-19-7 36z" {...common}/><g fill={light?"#fff0b0":"#b88735"} stroke={light?"#fff4cf":"#805a1d"} strokeWidth="2"><circle cx="24" cy="42" r="7"/><circle cx="50" cy="25" r="7"/><circle cx="76" cy="42" r="7"/></g></>,
     r: <><path d="M22 104h56l-5 9H27zM27 98V43h46v55z" {...common}/><path d="M23 43V20h12v10h10V20h11v10h10V20h11v23z" {...common}/><path d="M36 54h28M36 65h28M36 76h28" stroke={light?"#fff0bd":"#8a6327"} strokeWidth="3" opacity=".8"/></>,
