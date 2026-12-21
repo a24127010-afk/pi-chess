@@ -3298,3 +3298,19 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
 @media (prefers-reduced-motion: reduce) {
   .board-piece-art, .square:hover .board-piece-art { transition:none; transform:none; }
 }
+
+
+/* Procedural WebGL chessmen: one lightweight transparent scene above the live board. */
+.chessboard { position:relative; isolation:isolate; overflow:visible; }
+.gold-webgl-layer {
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  overflow:visible; border-radius:4px;
+}
+.gold-webgl-canvas { display:block; width:100%; height:100%; pointer-events:none; }
+.chessboard > .square { position:relative; z-index:1; }
+.chessboard > .gold-webgl-layer { z-index:2; }
+.chessboard.webgl-ready > .square .board-piece-art { opacity:0; }
+.chessboard > .square .coordinate { z-index:4; }
+@media (prefers-reduced-motion: reduce) {
+  .gold-webgl-canvas { animation:none !important; }
+}
