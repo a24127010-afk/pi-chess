@@ -13,6 +13,7 @@ import PiPaymentsPanel from "./PiPaymentsPanel";
 import ChallengesPanel from "./ChallengesPanel";
 import TacticsTrainer from "./TacticsTrainer";
 import GoldChessScene from "./GoldChessScene";
+import PremiumHomeShowcase from "./PremiumHomeShowcase";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
@@ -1299,25 +1300,24 @@ export default function App() {
 
   return (
     <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
-      <header className="topbar">
-        <a className="brand grandmaster-brand" href="/" onClick={event => { event.preventDefault(); navigateToPage("home"); }} aria-label="Pi Chess World">
-          <span className="brand-mark"><Crown size={25} strokeWidth={2.2} aria-hidden="true" /></span>
+      <header className="topbar premium-topbar">
+        <a className="brand grandmaster-brand" href="/" onClick={event => { event.preventDefault(); navigateToPage("home"); }} aria-label="GRANDMASTER — PiChess World">
+          <span className="brand-mark"><Crown size={27} strokeWidth={2.2} aria-hidden="true" /></span>
           <span className="brand-wordmark"><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span>
         </a>
-        <div className="topbar-actions">
-          <span className="header-rating" aria-label="Chess rating"><Trophy size={15} />{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span>
-          {piUser
-            ? <button type="button" className="topbar-account" onClick={() => navigateToPage("profile")}><ShieldCheck size={17} /><span>@{piUser.username}</span></button>
-            : <button type="button" className="topbar-login" onClick={() => void loginPi()} disabled={authBusy}><ShieldCheck size={17} /><span>{authBusy ? "جارٍ الدخول…" : "دخول Pi"}</span></button>}
-          {!appInstalled && <button className="install-app-button" type="button" onClick={() => void installApp()} aria-label="تثبيت Pi Chess على الجهاز"><Download size={17} /><span>تثبيت</span></button>}
-          <div className="language-switch" role="group" aria-label="Language">
-            <button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>عربي</button>
-            <button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
-          </div>
-          <button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label={language === "ar" ? `الإشعارات: ${unreadChallengeCount} تحديات واردة` : `Notifications: ${unreadChallengeCount} incoming challenges`} aria-expanded={notificationsOpen} aria-controls="header-notifications" title={language === "ar" ? "الإشعارات" : "Notifications"}>
-            <Bell size={21} strokeWidth={2.2} />
+        <div className="topbar-actions premium-topbar-actions">
+          <button type="button" className="notification-link premium-notification" onClick={() => setNotificationsOpen(open => !open)} aria-label={language === "ar" ? `الإشعارات: ${unreadChallengeCount} تحديات واردة` : `Notifications: ${unreadChallengeCount} incoming challenges`} aria-expanded={notificationsOpen} aria-controls="header-notifications" title={language === "ar" ? "الإشعارات" : "Notifications"}>
+            <Bell size={20} strokeWidth={2.2} />
             {unreadChallengeCount > 0 && <span className="notification-dot" aria-label={String(unreadChallengeCount)}>{unreadChallengeCount > 9 ? "9+" : unreadChallengeCount}</span>}
           </button>
+          <div className="language-switch premium-language-switch" role="group" aria-label="Language">
+            <button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>AR</button>
+            <button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
+          </div>
+          {!appInstalled && <button className="install-app-button premium-install-button" type="button" onClick={() => void installApp()} aria-label={language === "ar" ? "تثبيت PiChess" : "Install PiChess"}><Download size={15} /><span>{language === "ar" ? "تثبيت" : "Install"}</span></button>}
+          {piUser
+            ? <button type="button" className="topbar-account premium-pi-button" onClick={() => navigateToPage("profile")}><span className="premium-pi-symbol">π</span><span>@{piUser.username}</span></button>
+            : <button type="button" className="topbar-login premium-pi-button" onClick={() => void loginPi()} disabled={authBusy}><span className="premium-pi-symbol">π</span><span>{authBusy ? (language === "ar" ? "جارٍ الدخول…" : "Signing in…") : "Pi Sign In"}</span></button>}
           {notificationsOpen && <div className="notification-popover" id="header-notifications" role="status">
             <strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong>
             {unreadChallengeCount > 0
@@ -1389,10 +1389,10 @@ export default function App() {
             <span className="premium-section-mark">Pi<span>♛</span></span>
           </div>
 
-          <div className="premium-mode-grid">
+          <div className="premium-mode-grid">\n            <PremiumHomeShowcase />
             <button type="button" className="premium-mode-card premium-mode-ai" onClick={() => navigateToPage("ai-chess")} aria-label={language === "en" ? "Open AI Chess" : "افتح الشطرنج ضد الذكاء الاصطناعي"}>
               <span className="premium-card-number">01 / INTELLIGENCE</span>
-              <span className="premium-mode-art premium-ai-art" aria-hidden="true">
+              <span className="premium-mode-art premium-ai-art" data-premium-art="ai" aria-hidden="true">
                 <span className="premium-mini-board" />
                 <ChessPieceArt type="k" color="w" className="premium-card-king" />
                 <ChessPieceArt type="n" color="b" className="premium-card-knight" />
@@ -1408,7 +1408,7 @@ export default function App() {
 
             <button type="button" className="premium-mode-card premium-mode-tournament" onClick={openWorldTournaments} aria-label={language === "en" ? "Explore tournaments" : "استكشف البطولات"}>
               <span className="premium-card-number">02 / GLORY</span>
-              <span className="premium-mode-art premium-trophy-art" aria-hidden="true">
+              <span className="premium-mode-art premium-trophy-art" data-premium-art="trophy" aria-hidden="true">
                 <span className="premium-trophy-aura" />
                 <Trophy className="premium-trophy-icon" strokeWidth={1.05} />
                 <span className="premium-trophy-star star-one">✦</span>
@@ -1426,7 +1426,7 @@ export default function App() {
 
             <button type="button" className="premium-mode-card premium-mode-multiplayer" onClick={() => navigateToPage("multiplayer")} aria-label={language === "en" ? "Open multiplayer" : "افتح اللعب الجماعي"}>
               <span className="premium-card-number">03 / WORLDWIDE</span>
-              <span className="premium-mode-art premium-multiplayer-art" aria-hidden="true">
+              <span className="premium-mode-art premium-multiplayer-art" data-premium-art="duel" aria-hidden="true">
                 <span className="premium-duel-board" />
                 <ChessPieceArt type="k" color="w" className="premium-multi-king multi-left" />
                 <ChessPieceArt type="k" color="b" className="premium-multi-king multi-right" />
