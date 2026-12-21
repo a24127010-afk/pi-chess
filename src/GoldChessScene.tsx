@@ -124,6 +124,10 @@ function makePiece(piece: GoldPiece) {
   addLathe([[0,.16],[.28,.16],[.31,.2],[.27,.24],[.2,.28],[.16,.32],[0,.34]], bright);
   addLathe(profiles[piece.type].map(([r,y]) => [r, y + .26] as [number, number]), gold);
   addLathe([[0,.25],[.22,.25],[.25,.28],[.22,.32],[0,.32]], bright);
+  // Fine machined brass bands give every chessman a consistent premium finish.
+  for (const [radius, tube, y] of [[.355,.012,.105],[.285,.009,.205],[.225,.008,.315]] as const) {
+    addMesh(new THREE.TorusGeometry(radius,tube,10,64),bright,[0,y,0],[Math.PI/2,0,0]);
+  }
 
   if (piece.type === "k") {
     addLathe([[0,1.13],[.1,1.13],[.12,1.17],[.08,1.21],[0,1.21]], bright);
