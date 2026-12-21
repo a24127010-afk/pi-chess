@@ -24,7 +24,7 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   const gold = "gold-metal-" + uid;
   const edge = "gold-edge-" + uid;
   const shadow = "gold-shadow-" + uid;
-  const pieceStroke = light ? "#fff0b2" : "#805016";
+  const pieceStroke = light ? "#ffffff" : "#9aa7b8";
   const shapes: Record<ChessPieceType, ReactNode> = {
     k: <g className="sculpted-piece">
       <path d="M43 61 38 34 45 29 50 35 55 29 62 34 57 61 67 83 73 103H27L33 83Z" />
@@ -69,19 +69,19 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   return <svg className={"chess-piece-art " + (light ? "piece-light" : "piece-dark") + " " + className} viewBox="0 0 100 125" role="img" aria-label={(light ? "White " : "Black ") + ({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]} focusable="false">
     <defs>
       <linearGradient id={gold} x1="0" y1="0" x2="1" y2="0.2">
-        <stop offset="0" stopColor={light ? "#8a5a16" : "#422b12"}/>
-        <stop offset=".12" stopColor={light ? "#e0ad3d" : "#9c6824"}/>
-        <stop offset=".28" stopColor={light ? "#fff1a8" : "#e4b85b"}/>
-        <stop offset=".43" stopColor={light ? "#bd8125" : "#805018"}/>
-        <stop offset=".58" stopColor={light ? "#ffe99a" : "#f0c76d"}/>
-        <stop offset=".76" stopColor={light ? "#a96f1d" : "#6e4316"}/>
-        <stop offset=".9" stopColor={light ? "#f8d878" : "#d7a34b"}/>
-        <stop offset="1" stopColor={light ? "#704515" : "#3b260f"}/>
+        <stop offset="0" stopColor={light ? "#8b95a4" : "#03060b"}/>
+        <stop offset=".12" stopColor={light ? "#d5dce5" : "#111722"}/>
+        <stop offset=".28" stopColor={light ? "#ffffff" : "#566273"}/>
+        <stop offset=".43" stopColor={light ? "#aab5c3" : "#080d14"}/>
+        <stop offset=".58" stopColor={light ? "#f3f5f8" : "#303b4b"}/>
+        <stop offset=".76" stopColor={light ? "#9aa7b8" : "#05090f"}/>
+        <stop offset=".9" stopColor={light ? "#e8edf3" : "#202a38"}/>
+        <stop offset="1" stopColor={light ? "#667386" : "#020407"}/>
       </linearGradient>
       <linearGradient id={edge} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={light ? "#fff7ce" : "#f0c66d"}/>
-        <stop offset=".35" stopColor={light ? "#d5a13b" : "#966323"}/>
-        <stop offset="1" stopColor={light ? "#6e4617" : "#35210e"}/>
+        <stop offset="0" stopColor={light ? "#ffffff" : "#748196"}/>
+        <stop offset=".35" stopColor={light ? "#c4ccd7" : "#263142"}/>
+        <stop offset="1" stopColor={light ? "#667386" : "#03060b"}/>
       </linearGradient>
       <filter id={shadow} x="-45%" y="-35%" width="190%" height="195%">
         <feGaussianBlur in="SourceAlpha" stdDeviation="2.8" result="blur"/>
@@ -96,9 +96,9 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
       <path d="M23 101q27-7 54 0l-4 7q-23 6-46 0Z" fill={"url(#" + gold + ")"} stroke={pieceStroke} strokeWidth="1"/>
       <path d="M29 96q21-6 42 0l-3 6q-18 5-36 0Z" fill={"url(#" + edge + ")"} opacity=".95"/>
       <g fill={"url(#" + gold + ")"} stroke={pieceStroke} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">{shapes[type]}</g>
-      <path d="M25 107q25 7 50 0" fill="none" stroke="#fff1b0" strokeWidth="1.5" opacity=".8"/>
-      <path d="M31 99q19-5 38 0" fill="none" stroke="#fff4c5" strokeWidth="1.2" opacity=".75"/>
-      <g fill="none" stroke="#fff4c8" strokeWidth="1.2" opacity=".62" strokeLinecap="round"><path d="M35 41q-4 20 2 31"/><path d="M42 25q-3 8-2 15"/></g>
+      <path d="M25 107q25 7 50 0" fill="none" stroke={light ? "#ffffff" : "#77869a"} strokeWidth="1.5" opacity=".8"/>
+      <path d="M31 99q19-5 38 0" fill="none" stroke={light ? "#ffffff" : "#66758a"} strokeWidth="1.2" opacity=".75"/>
+      <g fill="none" stroke={light ? "#ffffff" : "#66758a"} strokeWidth="1.2" opacity=".62" strokeLinecap="round"><path d="M35 41q-4 20 2 31"/><path d="M42 25q-3 8-2 15"/></g>
     </g>
   </svg>;
 }
@@ -111,7 +111,7 @@ const PAGE_META: Record<Exclude<AppPage, "home">, { eyebrow: string; title: stri
   "create-room": { eyebrow: "PRIVATE CHESS ROOM", title: "إنشاء غرفة خاصة", description: "أنشئ غرفة خاصة وشارك رمز الدعوة مع صديقك للعب مباراة مباشرة.", icon: "♜" },
   multiplayer: { eyebrow: "GLOBAL MULTIPLAYER ARENA", title: "اللعب الجماعي", description: "ابحث عن خصم مناسب، أنشئ غرفة خاصة، أو انضم إلى أصدقائك في مباراة مباشرة.", icon: "♟" },
   "ai-chess": { eyebrow: "STOCKFISH TRAINING LAB", title: "الذكاء الاصطناعي", description: "تدرّب ضد محرك الشطرنج واختر المستوى الذي يناسب خبرتك.", icon: "♞" },
-  tournaments: { eyebrow: "COMPETE · IMPROVE · WIN", title: "البطولات", description: "اكتشف البطولات المفتوحة، انضم إلى المنافسات، أو أنشئ بطولة مجانية.", icon: "♜" },
+  tournaments: { eyebrow: "COMPETE · IMPROVE · WIN", title: "البطولات", description: "اكتشف البطولات المفتوحة، انضم إلى المنافسات، أو أنشئ بطولة مجانية.", icon: "🏆" },
   leaderboards: { eyebrow: "GLOBAL PLAYER RANKINGS", title: "التصنيف العالمي", description: "تابع تقييمات اللاعبين وترتيب المتنافسين في Pi Chess.", icon: "♛" },
   analysis: { eyebrow: "CHESS POSITION REVIEW", title: "تحليل المباراة", description: "راجع وضع الرقعة وسجل النقلات وأدوات إدارة المباراة.", icon: "▥" },
   profile: { eyebrow: "YOUR CHESS IDENTITY", title: "الملف الشخصي", description: "إحصائياتك، إنجازاتك، سجل مبارياتك وتطور تقييمك.", icon: "♙" }
@@ -1352,7 +1352,7 @@ export default function App() {
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
         <button type="button" className={activePage === "multiplayer" || activePage === "create-room" ? "active" : ""} aria-current={activePage === "multiplayer" || activePage === "create-room" ? "page" : undefined} onClick={() => navigateToPage("multiplayer")}>♟ اللعب الجماعي</button>
         <button type="button" className={activePage === "ai-chess" ? "active" : ""} aria-current={activePage === "ai-chess" ? "page" : undefined} onClick={() => navigateToPage("ai-chess")}>♞ الذكاء الاصطناعي</button>
-        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}>♜ البطولات</button>
+        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}>🏆 البطولات</button>
         <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}>♛ التصنيف</button>
       </nav>
       {activePage !== "home" && <section className="route-heading" aria-labelledby="route-page-title">
@@ -1436,6 +1436,7 @@ export default function App() {
                 <Trophy className="premium-trophy-icon" strokeWidth={1.05} />
                 <span className="premium-trophy-star star-one">✦</span>
                 <span className="premium-trophy-star star-two">✧</span>
+                <span className="premium-trophy-crown" aria-hidden="true">♛</span>
                 <span className="premium-trophy-base" />
                 <span className="premium-trophy-pawn">♟</span>
               </span>

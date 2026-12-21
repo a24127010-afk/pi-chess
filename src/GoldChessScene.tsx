@@ -88,17 +88,17 @@ function makePiece(piece: GoldPiece) {
   const group = new THREE.Group();
   const light = piece.color === "w";
   const gold = new THREE.MeshPhysicalMaterial({
-    color: light ? 0xf3c85d : 0x8b571c,
+    color: light ? 0xf1f4f8 : 0x111722,
     metalness: .96, roughness: light ? .2 : .29,
     clearcoat: .82, clearcoatRoughness: .14, envMapIntensity: 1.45
   });
   const bright = new THREE.MeshPhysicalMaterial({
-    color: light ? 0xffe9a0 : 0xd49a3e,
+    color: light ? 0xffffff : 0x566273,
     metalness: .99, roughness: .15, clearcoat: 1,
     clearcoatRoughness: .1, envMapIntensity: 1.6
   });
   const dark = new THREE.MeshPhysicalMaterial({
-    color: light ? 0x9c681c : 0x4b2d12,
+    color: light ? 0xaab5c3 : 0x03070d,
     metalness: .93, roughness: .25, clearcoat: .7,
     clearcoatRoughness: .18, envMapIntensity: 1.3
   });
@@ -124,7 +124,7 @@ function makePiece(piece: GoldPiece) {
   addLathe([[0,.16],[.28,.16],[.31,.2],[.27,.24],[.2,.28],[.16,.32],[0,.34]], bright);
   addLathe(profiles[piece.type].map(([r,y]) => [r, y + .26] as [number, number]), gold);
   addLathe([[0,.25],[.22,.25],[.25,.28],[.22,.32],[0,.32]], bright);
-  // Fine machined brass bands give every chessman a consistent premium finish.
+  // Fine silver and graphite bands keep the classic white-versus-black chess identity.
   for (const [radius, tube, y] of [[.355,.012,.105],[.285,.009,.205],[.225,.008,.315]] as const) {
     addMesh(new THREE.TorusGeometry(radius,tube,10,64),bright,[0,y,0],[Math.PI/2,0,0]);
   }
