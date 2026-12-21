@@ -19,6 +19,11 @@ describe("Arabic and English localization", () => {
     expect(translateText("Chess is ready", "en")).toBe("Chess is ready");
   });
 
+  it("localizes incoming challenge notifications with a changing count", () => {
+    expect(translateText("لديك 3 تحديات واردة بانتظار ردك.", "en")).toBe("You have 3 Incoming challenges waiting for your response.");
+    expect(translateText("You have 2 Incoming challenges waiting for your response.", "ar")).toBe("لديك 2 تحديات واردة بانتظار ردك.");
+  });
+
   it("localizes the browser page title", () => {
     expect(translateText("PiChess — العب الشطرنج مع العالم", "en")).toBe("PiChess — Play Chess with the World");
   });
