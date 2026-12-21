@@ -22,13 +22,65 @@ const profiles: Record<GoldPiece["type"], [number, number][]> = {
   n: [[0,.08],[.35,.08],[.4,.15],[.28,.23],[.22,.42],[.28,.58],[.16,.75],[0,.8]]
 };
 
+function createWoodTexture(light: boolean, anisotropy: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const gradient = context.createLinearGradient(0,0,512,512);
+  if (light) {
+    gradient.addColorStop(0,"#f0dfbd");
+    gradient.addColorStop(.48,"#d9c094");
+    gradient.addColorStop(1,"#b99b6d");
+  } else {
+    gradient.addColorStop(0,"#805737");
+    gradient.addColorStop(.52,"#59391f");
+    gradient.addColorStop(1,"#352014");
+  }
+  context.fillStyle = gradient;
+  context.fillRect(0,0,512,512);
+  for (let i=0;i<46;i++) {
+    const x = (i*73+19)%512;
+    context.beginPath();
+    context.moveTo(x,0);
+    context.bezierCurveTo(x+Math.sin(i*1.7)*18,150,x+Math.cos(i*.8)*14,340,x+Math.sin(i*2.1)*11,512);
+    context.strokeStyle = light
+      ? `rgba(105,70,34,${.025+(i%4)*.012})`
+      : `rgba(18,9,4,${.055+(i%4)*.018})`;
+    context.lineWidth = i%7===0 ? 3 : 1.2;
+    context.stroke();
+  }
+  for (let i=0;i<4;i++) {
+    const x=65+i*127, y=82+(i%2)*260;
+    context.beginPath();
+    context.ellipse(x,y,13,5,-.3,0,Math.PI*2);
+    context.strokeStyle=light ? "rgba(116,79,39,.13)" : "rgba(18,9,4,.2)";
+    context.lineWidth=2;
+    context.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = anisotropy;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function disposeObject(object: THREE.Object3D) {
   object.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.geometry?.dispose();
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    materials.forEach((material) => material?.dispose());
+    materials.forEach((material) => {
+      const standard = material as THREE.MeshStandardMaterial;
+      [standard.map,standard.alphaMap,standard.aoMap,standard.bumpMap,standard.displacementMap,
+        standard.emissiveMap,standard.lightMap,standard.metalnessMap,standard.normalMap,standard.roughnessMap]
+        .forEach((texture) => texture?.dispose());
+      material?.dispose();
+    });
   });
 }
 
@@ -173,9 +225,11 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
     // compensated for the camera elevation so every projected square stays aligned.
     const boardRoot = new THREE.Group();
     const boardDepth = 1 / Math.sin(elevation);
-    const walnut = new THREE.MeshPhysicalMaterial({ color:0x321b10, roughness:.48, metalness:.08, clearcoat:.28, clearcoatRoughness:.38 });
-    const ivory = new THREE.MeshPhysicalMaterial({ color:0xe8d5ad, roughness:.58, metalness:.02, clearcoat:.16 });
-    const darkWalnut = new THREE.MeshPhysicalMaterial({ color:0x684329, roughness:.52, metalness:.04, clearcoat:.2 });
+    const lightWoodTexture = createWoodTexture(true,renderer.capabilities.getMaxAnisotropy());
+    const darkWoodTexture = createWoodTexture(false,renderer.capabilities.getMaxAnisotropy());
+    const walnut = new THREE.MeshPhysicalMaterial({ color:0x321b10, roughness:.48, metalness:.08, clearcoat:.28, clearcoatRoughness:.38, map:darkWoodTexture });
+    const ivory = new THREE.MeshPhysicalMaterial({ color:0xe8d5ad, roughness:.58, metalness:.02, clearcoat:.16, map:lightWoodTexture });
+    const darkWalnut = new THREE.MeshPhysicalMaterial({ color:0x684329, roughness:.52, metalness:.04, clearcoat:.2, map:darkWoodTexture });
     const brass = new THREE.MeshPhysicalMaterial({ color:0xb9863b, roughness:.28, metalness:.88, clearcoat:.7 });
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.18,.22,8*boardDepth+.34),walnut);
     plinth.position.set(0,-.11,0);
