@@ -1505,3 +1505,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
   .app-shell[data-page="multiplayer"] .game-layout,
   .app-shell[data-page="ai-chess"] .game-layout { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Membership checkout is intentionally not presented as an active purchase feature until server payment verification is enabled. */
+.app-shell > .pi-premium-panel { display:none !important; }
