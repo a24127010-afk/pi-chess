@@ -3657,7 +3657,7 @@ html[dir="rtl"] .premium-topbar,
    flow toward the left. Keep all existing controls and handlers intact. */
 .premium-topbar {
   display: flex;
-  flex-direction: row-reverse;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   direction: ltr;
