@@ -21,8 +21,9 @@ const rematchVotes = new Map();
 function requestRatePolicy(path, method) {
   if (method === "POST" && (path === "/api/auth/pi-signin" || path === "/api/auth/pi")) return { key: "auth", limit: 10, windowMs: 60000 };
   if (path === "/api/admin/testnet/a2u") return { key: "admin-a2u", limit: 5, windowMs: 60000 };
-  if (path.startsWith("/api/matchmaking/")) return { key: "matchmaking", limit: 30, windowMs: 60000 };
-  if (path === "/api/challenges" || path.startsWith("/api/challenges/")) return { key: "challenges", limit: 30, windowMs: 60000 };
+  if (path === "/api/matchmaking/status") return { key: "matchmaking-status", limit: 90, windowMs: 60000 };
+  if (path.startsWith("/api/matchmaking/")) return { key: "matchmaking", limit: 20, windowMs: 60000 };
+  if (path === "/api/challenges" || path.startsWith("/api/challenges/")) return { key: "challenges", limit: 60, windowMs: 60000 };
   if (path === "/api/rooms" && method === "POST") return { key: "rooms", limit: 12, windowMs: 60000 };
   if (path === "/api/tournaments" && method === "POST") return { key: "tournaments", limit: 8, windowMs: 60000 };
   return null;
