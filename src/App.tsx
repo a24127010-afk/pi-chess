@@ -279,13 +279,35 @@ export default function App() {
   useEffect(() => {
     try { window.localStorage.setItem("pichess-language", language); } catch { /* language remains active for this session */ }
     applyDocumentLanguage(language);
-    // Observe only inserted/removed DOM nodes. Watching characterData and attributes
-    // makes the translator observe its own writes and repeatedly rescan the whole app,
-    // which can freeze navigation on slower mobile devices.
-    const observer = new MutationObserver(() => applyDocumentLanguage(language));
-    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Keep one observer for the active language. Translate only DOM nodes React
+    // inserts or updates instead of rescanning the entire application after every
+    // route transition; this avoids expensive full-page walks on mobile devices.
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === "characterData") {
+          const node = record.target;
+          if (node.nodeValue) {
+            const translated = translateText(node.nodeValue, language);
+            if (translated !== node.nodeValue) node.nodeValue = translated;
+          }
+          continue;
+        }
+        for (const addedNode of record.addedNodes) {
+          if (addedNode.nodeType === Node.TEXT_NODE) {
+            if (addedNode.nodeValue) {
+              const translated = translateText(addedNode.nodeValue, language);
+              if (translated !== addedNode.nodeValue) addedNode.nodeValue = translated;
+            }
+          } else {
+            applyDocumentLanguage(language, addedNode);
+          }
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
-  }, [language, activePage]);
+  }, [language]);
 
   function navigateToPage(page: AppPage, replace = false) {
     const path = PAGE_PATHS[page];

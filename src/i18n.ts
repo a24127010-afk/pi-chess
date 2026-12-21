@@ -381,20 +381,45 @@ export function translateText(value: string, language: AppLanguage): string {
   return output;
 }
 
-export function applyDocumentLanguage(language: AppLanguage): void {
-  document.documentElement.lang = language;
-  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-  document.body.dir = language === "ar" ? "rtl" : "ltr";
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+export function applyDocumentLanguage(language: AppLanguage, root: Node = document.body): void {
+  if (root === document.body) {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    document.body.dir = language === "ar" ? "rtl" : "ltr";
+  }
+
+  if (root.nodeType === Node.TEXT_NODE) {
+    if (root.nodeValue) {
+      const translated = translateText(root.nodeValue, language);
+      if (translated !== root.nodeValue) root.nodeValue = translated;
+    }
+    return;
+  }
+
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
-    if (node.nodeValue) node.nodeValue = translateText(node.nodeValue, language);
+    if (node.nodeValue) {
+      const translated = translateText(node.nodeValue, language);
+      if (translated !== node.nodeValue) node.nodeValue = translated;
+    }
   }
+
   const attrs = ["placeholder", "aria-label", "title", "alt"];
-  document.querySelectorAll<HTMLElement>("body *").forEach(element => {
-    attrs.forEach(attr => {
+  const elements: HTMLElement[] = [];
+  if (root instanceof HTMLElement) elements.push(root);
+  if (root instanceof DocumentFragment) {
+    elements.push(...Array.from(root.querySelectorAll<HTMLElement>("*")));
+  } else if (root instanceof HTMLElement) {
+    elements.push(...Array.from(root.querySelectorAll<HTMLElement>("*")));
+  }
+  for (const element of elements) {
+    for (const attr of attrs) {
       const value = element.getAttribute(attr);
-      if (value) { const translated = translateText(value, language); if (translated !== value) element.setAttribute(attr, translated); }
-    });
-  });
+      if (value) {
+        const translated = translateText(value, language);
+        if (translated !== value) element.setAttribute(attr, translated);
+      }
+    }
+  }
 }
