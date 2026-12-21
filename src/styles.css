@@ -3157,3 +3157,13 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
   .topbar-actions .topbar-login span { display: none; }
   .topbar-actions .topbar-login { width: 36px; justify-content: center; }
 }
+
+/* Active board and promotion controls use the same metallic chessmen */
+.square .board-piece-art { width: 88%; height: 92%; pointer-events: none; }
+.replay-square .board-piece-art { width: 84%; height: 88%; pointer-events: none; }
+.promotion-options button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.promotion-options .promotion-piece-art { width: 44px; height: 52px; flex: 0 0 44px; }
+@media (max-width: 760px) {
+  .square .board-piece-art { width: 91%; height: 94%; }
+  .promotion-options .promotion-piece-art { width: 38px; height: 46px; flex-basis: 38px; }
+}
