@@ -12,6 +12,12 @@ describe("interactive tactics", () => {
     }
   });
 
+  it("provides an expanded set of distinct tactical positions", () => {
+    expect(tacticPuzzles).toHaveLength(6);
+    expect(new Set(tacticPuzzles.map(puzzle => puzzle.id)).size).toBe(6);
+    expect(new Set(tacticPuzzles.map(puzzle => puzzle.fen)).size).toBe(6);
+  });
+
   it("recognizes the intended tactical move", () => {
     for (const puzzle of tacticPuzzles) {
       expect(evaluateTacticMove(puzzle.fen, puzzle.solution.slice(0, 2) as never, puzzle.solution.slice(2, 4) as never, puzzle.solution)).toBe("correct");
