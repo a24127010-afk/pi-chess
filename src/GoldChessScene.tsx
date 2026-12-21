@@ -289,12 +289,20 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
 
     const onContextLost = (event: Event) => {
       event.preventDefault();
+      // Keep the accessible HTML board active while the GPU context is unavailable.
       root.parentElement?.classList.remove("webgl-ready");
     };
+    const onContextRestored = () => {
+      // Three.js restores renderer resources; redraw and reveal the 3D layer only afterwards.
+      resize();
+      root.parentElement?.classList.add("webgl-ready");
+    };
     renderer.domElement.addEventListener("webglcontextlost",onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored",onContextRestored);
 
     return () => {
       renderer.domElement.removeEventListener("webglcontextlost",onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored",onContextRestored);
       observer.disconnect();
       bundle.current?.models.forEach((model) => {
         scene.remove(model);
