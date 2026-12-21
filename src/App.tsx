@@ -77,6 +77,9 @@ export default function App() {
   const busyRef = useRef(false);
   const requestedFenRef = useRef("");
   const socketRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const reconnectTargetRef = useRef<{ room: string; token: string } | null>(null);
   const [roomCode, setRoomCode] = useState("");
   const [activeRoom, setActiveRoom] = useState("");
   const [onlineColor, setOnlineColor] = useState<"w" | "b" | null>(null);
@@ -496,10 +499,21 @@ export default function App() {
     }
   }
 
+  function clearReconnectTimer() {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+  }
+
   function disconnectOnline() {
+    reconnectTargetRef.current = null;
+    reconnectAttemptsRef.current = 0;
+    clearReconnectTimer();
     stopVoice();
-    socketRef.current?.close();
+    const previousSocket = socketRef.current;
     socketRef.current = null;
+    previousSocket?.close(1000, "Client disconnected");
     setActiveRoom("");
     setOnlineColor(null);
     setOnlinePlayers(0);
@@ -507,21 +521,32 @@ export default function App() {
     setChatMessages([]);
   }
 
-  function connectOnline(room: string, token: string) {
+  function connectOnline(room: string, token: string, isReconnect = false) {
     if (!apiBase) {
       setEngineError("لم يتم ضبط عنوان خادم المباريات على Railway في إعدادات البناء.");
       return;
     }
-    disconnectOnline();
+    clearReconnectTimer();
+    if (!isReconnect) {
+      reconnectTargetRef.current = { room, token };
+      reconnectAttemptsRef.current = 0;
+    }
+    const previousSocket = socketRef.current;
+    socketRef.current = null;
+    previousSocket?.close(1000, "Replacing room connection");
+    stopVoice();
     const wsBase = apiBase.replace(/^http/, "ws");
     const socket = new WebSocket(`${wsBase}/api/rooms/${room}?session=${encodeURIComponent(token)}`);
     socketRef.current = socket;
     setActiveRoom(room);
-    setOnlineColor(null);
-    setOnlinePlayers(0);
+    setRoomCode(room);
     setOnlineResult("");
-    setOnlineStatus("جارٍ الاتصال…");
-    socket.onopen = () => setOnlineStatus("متصل بالغرفة");
+    setOnlineStatus(isReconnect ? "انقطع الاتصال؛ جارٍ إعادة الاتصال…" : "جارٍ الاتصال…");
+    socket.onopen = () => {
+      if (socketRef.current !== socket) return;
+      reconnectAttemptsRef.current = 0;
+      setOnlineStatus("متصل بالغرفة");
+    };
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as {
@@ -557,13 +582,35 @@ export default function App() {
         setEngineError("وصلت رسالة غير مفهومة من خادم المباراة");
       }
     };
-    socket.onerror = () => setOnlineStatus("تعذر الاتصال بالخادم");
+    socket.onerror = () => {
+      if (socketRef.current === socket) setOnlineStatus("تعذر الاتصال؛ جارٍ تجهيز إعادة المحاولة…");
+    };
     socket.onclose = () => {
       if (socketRef.current !== socket) return;
+      socketRef.current = null;
       stopVoice();
-      setOnlineStatus("انقطع الاتصال؛ يمكنك إعادة الاتصال برمز الغرفة بعد تسجيل الدخول.");
       setOnlinePlayers(0);
       setOnlineColor(null);
+      const target = reconnectTargetRef.current;
+      if (!target || target.room !== room || target.token !== token || !navigator.onLine) {
+        setOnlineStatus("انقطع الاتصال بالغرفة.");
+        return;
+      }
+      const attempt = reconnectAttemptsRef.current;
+      if (attempt >= 8) {
+        setOnlineStatus("تعذرت إعادة الاتصال تلقائياً. أعد المحاولة باستخدام رمز الغرفة.");
+        return;
+      }
+      const delay = Math.min(1000 * (2 ** attempt), 15000);
+      reconnectAttemptsRef.current += 1;
+      setOnlineStatus(`انقطع الاتصال؛ إعادة المحاولة خلال ${Math.ceil(delay / 1000)} ث…`);
+      reconnectTimerRef.current = window.setTimeout(() => {
+        reconnectTimerRef.current = null;
+        const current = reconnectTargetRef.current;
+        if (current && current.room === room && current.token === token && navigator.onLine) {
+          connectOnline(current.room, current.token, true);
+        }
+      }, delay);
     };
   }
 
@@ -900,37 +947,32 @@ export default function App() {
   }, [game, mode, engineReady, difficulty, resigned]);
 
   useEffect(() => {
-    const updateNetwork = () => setNetworkOnline(navigator.onLine);
+    const updateNetwork = () => {
+      setNetworkOnline(navigator.onLine);
+      if (!navigator.onLine) {
+        clearReconnectTimer();
+        if (reconnectTargetRef.current) setOnlineStatus("لا يوجد اتصال بالإنترنت؛ ستتم إعادة المحاولة عند عودته.");
+        return;
+      }
+      const target = reconnectTargetRef.current;
+      if (target && (!socketRef.current || socketRef.current.readyState === WebSocket.CLOSED)) {
+        clearReconnectTimer();
+        reconnectTimerRef.current = window.setTimeout(() => {
+          reconnectTimerRef.current = null;
+          const current = reconnectTargetRef.current;
+          if (current && navigator.onLine) connectOnline(current.room, current.token, true);
+        }, 300);
+      }
+    };
     window.addEventListener("online", updateNetwork);
     window.addEventListener("offline", updateNetwork);
     return () => {
       window.removeEventListener("online", updateNetwork);
       window.removeEventListener("offline", updateNetwork);
+      clearReconnectTimer();
     };
   }, []);
   useEffect(() => { void loadGlobalData(); }, []);
-  useEffect(() => {
-    if (matchmakingState !== "waiting" || !sessionToken || !apiBase) return;
-    const poll = window.setInterval(async () => {
-      try {
-        const response = await fetch(apiBase + "/api/matchmaking/status", { headers: { Authorization: "Bearer " + sessionToken } });
-        const data = await response.json() as { status?: string; roomId?: string };
-        if (data.status === "matched" && data.roomId) {
-          window.clearInterval(poll);
-          setMatchmakingState("matched");
-          setRoomCode(data.roomId);
-          try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
-          setMode("online");
-          connectOnline(data.roomId, sessionToken);
-        } else if (data.status === "idle") {
-          window.clearInterval(poll);
-          setMatchmakingState("idle");
-          setEngineError("انتهى البحث عن المباراة. ابدأ المطابقة مجدداً للانضمام إلى الطابور.");
-        }
-      } catch { /* retry on next poll */ }
-    }, 3000);
-    return () => window.clearInterval(poll);
-  }, [matchmakingState, sessionToken]);
   useEffect(() => () => { stopVoice(); socketRef.current?.close(); }, []);
 
   function resetGame() {
