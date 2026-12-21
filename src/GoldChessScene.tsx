@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export type GoldPiece = { square: string; type: "k" | "q" | "r" | "b" | "n" | "p"; color: "w" | "b" };
 type Props = { pieces: GoldPiece[]; flipped?: boolean };
@@ -16,13 +17,13 @@ const profiles: Record<GoldPiece["type"], [number, number][]> = {
 function makePiece(piece: GoldPiece) {
   const group = new THREE.Group();
   const light = piece.color === "w";
-  const gold = new THREE.MeshStandardMaterial({
+  const gold = new THREE.MeshPhysicalMaterial({
     color: light ? 0xf3c85d : 0x8b571c,
-    metalness: 0.94, roughness: light ? 0.19 : 0.27,
-    envMapIntensity: 1.15
+    metalness: 0.96, roughness: light ? 0.2 : 0.29,
+    clearcoat: 0.82, clearcoatRoughness: 0.14, envMapIntensity: 1.45
   });
-  const bright = new THREE.MeshStandardMaterial({ color: light ? 0xffe9a0 : 0xd49a3e, metalness: 0.98, roughness: 0.16 });
-  const dark = new THREE.MeshStandardMaterial({ color: light ? 0x9c681c : 0x4b2d12, metalness: 0.9, roughness: 0.28 });
+  const bright = new THREE.MeshPhysicalMaterial({ color: light ? 0xffe9a0 : 0xd49a3e, metalness: 0.99, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.6 });
+  const dark = new THREE.MeshPhysicalMaterial({ color: light ? 0x9c681c : 0x4b2d12, metalness: 0.93, roughness: 0.25, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 1.3 });
   const addLathe = (points: [number,number][], material: THREE.Material, y = 0) => {
     const geometry = new THREE.LatheGeometry(points.map(([x,z]) => new THREE.Vector2(x,z)), 48);
     const mesh = new THREE.Mesh(geometry, material);
@@ -105,18 +106,30 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
     root.parentElement?.classList.add("webgl-ready");
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-4.15,4.15,4.15,-4.15,.1,40);
-    camera.position.set(0,0,12);
-    camera.up.set(0,1,0);
-    camera.lookAt(0,0,0);
-    scene.add(new THREE.HemisphereLight(0xffe7b0,0x26180c,2.0));
+    // 60-degree elevated orthographic view: the board stays aligned to the square grid
+    // while the side faces and cast shadows reveal the actual 3D volume.
+    const elevation = Math.PI / 3;
+    const rowProjection = Math.sin(elevation);
+    camera.position.set(0, 10, 10 / Math.tan(elevation));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(0, 0, 0);
+    const room = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const environmentMap = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = environmentMap;
+    pmrem.dispose();
+    scene.add(new THREE.HemisphereLight(0xffe7b0,0x26180c,1.55));
     const key = new THREE.DirectionalLight(0xffe0a0,3.2);
-    key.position.set(-4,7,8); key.castShadow=true;
+    key.position.set(-4,9,6); key.castShadow=true;
     key.shadow.mapSize.set(1024,1024);
     key.shadow.camera.left=-5; key.shadow.camera.right=5; key.shadow.camera.top=5; key.shadow.camera.bottom=-5;
     key.shadow.bias=-0.0003; scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffffff,1.35); fill.position.set(5,4,7); scene.add(fill);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:.34}));
-    ground.position.z=-.012; ground.receiveShadow=true; scene.add(ground);
+    const fill = new THREE.DirectionalLight(0xffffff,1.65); fill.position.set(5,7,4); scene.add(fill);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(9.6,9.6),new THREE.ShadowMaterial({opacity:.3}));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.012;
+    ground.receiveShadow = true;
+    scene.add(ground);
     const models: THREE.Group[] = [];
     for (const piece of pieces) {
       const file = piece.square.charCodeAt(0)-97;
@@ -124,9 +137,9 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
       const col = flipped ? 7-file : file;
       const row = flipped ? rank : 7-rank;
       const model = makePiece(piece);
-      model.position.set(col-3.5,3.5-row,.025);
+      model.position.set(col - 3.5, 0.025, (row - 3.5) / rowProjection);
       const scale = piece.type === "k" || piece.type === "q" ? .91 : .86;
-      model.scale.setScalar(scale);
+      model.scale.set(scale, scale * 1.12, scale);
       scene.add(model); models.push(model);
     }
     const resize = () => {
@@ -144,6 +157,7 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
       observer.disconnect();
       models.forEach(m=>{ scene.remove(m); m.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.geometry)mesh.geometry.dispose(); if(Array.isArray(mesh.material))mesh.material.forEach(x=>x.dispose()); else if(mesh.material)mesh.material.dispose();}); });
       scene.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.geometry)mesh.geometry.dispose();});
+      environmentMap.dispose();
       renderer.dispose(); renderer.domElement.remove();
       root.parentElement?.classList.remove("webgl-ready");
     };
