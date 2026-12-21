@@ -8,6 +8,7 @@ import { verifyPiSignInToken } from "./pi-native-signin-auth.mjs";
 import { calculateEloDelta } from "./elo.mjs";
 import { applyRailwayOnlineMove } from "./railway-move-validation.mjs";
 import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
+import { createRateLimiter } from "./request-rate-limit.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -15,6 +16,23 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "";
 const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 10, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
+const requestLimiter = createRateLimiter({ maxEntries: 12000 });
+const rematchVotes = new Map();
+function requestRatePolicy(path, method) {
+  if (method === "POST" && (path === "/api/auth/pi-signin" || path === "/api/auth/pi")) return { key: "auth", limit: 10, windowMs: 60000 };
+  if (path === "/api/admin/testnet/a2u") return { key: "admin-a2u", limit: 5, windowMs: 60000 };
+  if (path.startsWith("/api/matchmaking/")) return { key: "matchmaking", limit: 30, windowMs: 60000 };
+  if (path === "/api/challenges" || path.startsWith("/api/challenges/")) return { key: "challenges", limit: 30, windowMs: 60000 };
+  if (path === "/api/rooms" && method === "POST") return { key: "rooms", limit: 12, windowMs: 60000 };
+  if (path === "/api/tournaments" && method === "POST") return { key: "tournaments", limit: 8, windowMs: 60000 };
+  return null;
+}
+function requestClientKey(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const address = forwarded || String(req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown");
+  return address.slice(0, 128);
+}
+
 
 function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -160,6 +178,14 @@ const server = createServer(async (req,res) => {
   const url = new URL(req.url || "/", "http://localhost");
   if (req.method === "OPTIONS") return send(res, 204, {}, origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res, 403, {error:"Origin not allowed"}, "");
+  const ratePolicy = requestRatePolicy(url.pathname, req.method || "GET");
+  if (ratePolicy) {
+    const rate = requestLimiter.consume(ratePolicy.key + ":" + requestClientKey(req), ratePolicy.limit, ratePolicy.windowMs);
+    if (!rate.allowed) {
+      res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+      return send(res, 429, { error: "طلبات كثيرة خلال وقت قصير. انتظر قليلاً ثم أعد المحاولة." }, origin);
+    }
+  }
   try {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       let database = false;
@@ -861,11 +887,28 @@ server.on("upgrade", async (request, socket, head) => {
                 ws.send(JSON.stringify({type:"error",message:"لا يمكن بدء إعادة المباراة قبل انتهاء المباراة الحالية."}));
                 return;
               }
+              const seats = await client.query("SELECT uid FROM chess_room_players WHERE room_id=$1",[roomId]);
+              if (seats.rowCount !== 2 || !seats.rows.some(row => row.uid === info.uid)) {
+                await client.query("ROLLBACK");
+                ws.send(JSON.stringify({type:"error",message:"لا يمكن إعادة المباراة دون وجود اللاعبين الأصليين."}));
+                return;
+              }
+              const votes = rematchVotes.get(roomId) || new Set();
+              votes.add(info.uid);
+              rematchVotes.set(roomId, votes);
+              if (votes.size < 2) {
+                await client.query("ROLLBACK");
+                ws.send(JSON.stringify({type:"error",message:"تم إرسال طلب إعادة المباراة. ننتظر موافقة اللاعب الآخر."}));
+                for (const [peer] of clients) if (peer !== ws && peer.readyState === WebSocket.OPEN)
+                  peer.send(JSON.stringify({type:"rematch-request",from:info.username}));
+                return;
+              }
               await client.query(
                 "UPDATE chess_rooms SET fen=$2,status='playing',result=NULL,moves_json='[]'::jsonb,game_number=game_number+1,updated_at=NOW() WHERE id=$1",
                 [roomId,new Chess().fen()]
               );
               await client.query("COMMIT");
+              rematchVotes.delete(roomId);
             } catch (error) {
               await client.query("ROLLBACK");
               throw error;
