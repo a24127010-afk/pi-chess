@@ -533,8 +533,17 @@ export default function App() {
     }
     const previousSocket = socketRef.current;
     socketRef.current = null;
-    previousSocket?.close(1000, "Replacing room connection");
+    // Mark reconnect replacement explicitly so the server does not announce
+    // a false opponent-disconnect while the new socket is being established.
+    previousSocket?.close(isReconnect ? 4001 : 1000, isReconnect ? "Reconnected" : "Replacing room connection");
+    const resumeVoiceAfterReconnect = isReconnect && voiceRequestedRef.current;
     stopVoice();
+    if (resumeVoiceAfterReconnect) {
+      // Preserve the user's explicit voice opt-in; the peer is recreated after
+      // the authoritative room state arrives on the replacement socket.
+      voiceRequestedRef.current = true;
+      setVoiceStatus("عاد الاتصال؛ جارٍ إعادة تهيئة الصوت…");
+    }
     const wsBase = apiBase.replace(/^http/, "ws");
     const socket = new WebSocket(`${wsBase}/api/rooms/${room}?session=${encodeURIComponent(token)}`);
     socketRef.current = socket;
@@ -561,7 +570,12 @@ export default function App() {
           }
           setGame(syncedGame);
           if (message.you) setOnlineColor(message.you);
-          if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) void startVoice();
+          if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) {
+            // Let the player-count state commit before startVoice validates it.
+            window.setTimeout(() => {
+              if (socketRef.current === socket && voiceRequestedRef.current) void startVoice();
+            }, 0);
+          }
           setOnlinePlayers(message.players ?? 1);
           setOnlineResult(message.result === "white-wins" ? "فاز الأبيض" : message.result === "black-wins" ? "فاز الأسود" : message.result === "draw" ? "تعادل" : "");
           if (message.status === "finished" && token) void loadPlayerData(token);
