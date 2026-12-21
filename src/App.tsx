@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useId, type ReactNode } from "react";
 import { Chess, type Square } from "chess.js";
 import { buildReplayPosition } from "./replay";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, ShieldCheck, Trophy, History, Target, Download, Bell, House, ChartNoAxesColumnIncreasing, Crown, UserRound } from "lucide-react";
@@ -18,7 +18,9 @@ const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 type ChessPieceType = "k" | "q" | "r" | "b" | "n" | "p";
 function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; color: "w" | "b"; className?: string }) {
   const light = color === "w";
-  const gradient = light ? "piece-gold-light" : "piece-gold-dark";
+  const instanceId = useId().replace(/:/g, "");
+  const gradient = `piece-gold-${light ? "light" : "dark"}-${instanceId}`;
+  const shadowId = `piece-metal-shadow-${instanceId}`;
   const common = { fill: `url(#${gradient})`, stroke: light ? "#fff0b3" : "#8f6824", strokeWidth: 1.8, strokeLinejoin: "round" as const };
   const shapes: Record<ChessPieceType, ReactNode> = {
     k: <><path d="M22 103h56l-5 9H27zM28 99l5-9h34l5 9zM34 87l5-9h22l5 9z" {...common}/><path d="M43 77l4-35h6l4 35z" {...common}/><path d="M50 8v25M39 19h22" fill="none" stroke={light?"#fff2c0":"#9b742e"} strokeWidth="7" strokeLinecap="round"/><path d="M35 42q15-13 30 0l-5 9H40z" {...common}/></>,
@@ -31,9 +33,9 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   return <svg className={`chess-piece-art ${light ? "piece-light" : "piece-dark"} ${className}`} viewBox="0 0 100 120" role="img" aria-label={`${light ? "White" : "Black"} ${({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]}`} focusable="false">
     <defs>
       <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={light?"#fff6c9":"#d5a34a"}/><stop offset="25%" stopColor={light?"#e6c56b":"#9a6a25"}/><stop offset="52%" stopColor={light?"#fff0ad":"#e0b45b"}/><stop offset="78%" stopColor={light?"#b9852d":"#70491a"}/><stop offset="100%" stopColor={light?"#ffe9a0":"#c18b36"}/></linearGradient>
-      <filter id="piece-metal-shadow" x="-30%" y="-25%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id={shadowId} x="-30%" y="-25%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
-    <g filter="url(#piece-metal-shadow)">{shapes[type]}</g>
+    <g filter={`url(#${shadowId})`}>{shapes[type]}</g>
     <path d="M29 99h42" stroke={light?"#fff7d7":"#edc66e"} strokeWidth="2" strokeLinecap="round" opacity=".7"/>
   </svg>;
 }
