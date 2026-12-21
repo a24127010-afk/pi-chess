@@ -1654,3 +1654,30 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
   .route-heading-actions { width:100%;padding-inline-start:60px; }
   .route-primary-action,.route-home-action { min-height:40px; }
 }
+
+
+/* Accessibility and touch ergonomics for the Pi Browser mobile shell. */
+.showcase-bottom-nav button { min-height:58px;touch-action:manipulation; }
+.showcase-bottom-nav button:focus-visible,
+.home-action-card:focus-visible,
+.start-playing-button:focus-visible,
+.route-primary-action:focus-visible,
+.route-home-action:focus-visible {
+  outline:2px solid #ffe18a;outline-offset:3px;
+}
+.challenge-refresh:focus-visible,
+.challenge-actions button:focus-visible,
+.challenge-input-row button:focus-visible {
+  outline:2px solid #ffe18a;outline-offset:2px;
+}
+.showcase-bottom-nav {
+  padding-bottom:max(0px,env(safe-area-inset-bottom));
+}
+.app-shell { padding-bottom:max(14px,env(safe-area-inset-bottom)); }
+@media(hover:none) {
+  .home-action-card:hover,.start-playing-button:hover,
+  .route-primary-action:hover,.route-home-action:hover { transform:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important; }
+}
