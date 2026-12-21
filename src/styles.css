@@ -2137,3 +2137,43 @@ footer span { color:var(--gm-gold) !important; }
 @media (prefers-reduced-motion:reduce) {
   .board-card,.panel-card,.global-hub,.standalone-page,.create-room-page { animation:none !important; }
 }
+
+
+/* Final reference polish: actual button-based navigation and true black/gold hero. */
+.grandmaster-hero {
+  background:
+    radial-gradient(circle at 78% 48%,rgba(212,175,55,.16),transparent 34%),
+    linear-gradient(115deg,#17150f 0%,#0d0d0c 58%,#19160d 100%) !important;
+  border-color:rgba(212,175,55,.34) !important;
+}
+.hero-kicker-dot { background:#D4AF37 !important;box-shadow:0 0 12px rgba(212,175,55,.65) !important; }
+.main-nav {
+  background:rgba(12,12,11,.94) !important;
+  border-color:rgba(212,175,55,.24) !important;
+}
+.main-nav button {
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-height:38px;padding:8px 15px;border:1px solid transparent;
+  border-radius:11px;background:transparent;color:#c9c0a9;
+  font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;
+}
+.main-nav button:hover,.main-nav button:focus-visible {
+  color:#F0D982;border-color:rgba(212,175,55,.3);
+  background:rgba(212,175,55,.09);outline:none;
+}
+.showcase-bottom-nav {
+  background:rgba(12,12,11,.96) !important;
+  border-color:rgba(212,175,55,.32) !important;
+}
+.showcase-bottom-nav button {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  min-height:42px;border:0;border-radius:11px;background:transparent;
+  color:#aaa394;font:inherit;cursor:pointer;
+}
+.showcase-bottom-nav button span {font-size:18px;line-height:1;color:inherit;}
+.showcase-bottom-nav button small {font-size:8px;color:inherit;}
+.showcase-bottom-nav button:hover,.showcase-bottom-nav button:focus-visible,
+.showcase-bottom-nav button.active {
+  color:#F0D982;background:rgba(212,175,55,.1);outline:none;
+}
+.showcase-bottom-nav button.active {box-shadow:inset 0 0 0 1px rgba(212,175,55,.24);}
