@@ -35,3 +35,35 @@ export function createRateLimiter({ maxEntries = 10000, now = () => Date.now() }
     get size() { return buckets.size; }
   };
 }
+
+export function createRematchConsensus({ maxRooms = 10000, ttlMs = 600000, now = () => Date.now() } = {}) {
+  const rooms = new Map();
+  function prune(currentTime) {
+    for (const [roomId, entry] of rooms) {
+      if (entry.expiresAt <= currentTime) rooms.delete(roomId);
+    }
+    while (rooms.size > maxRooms) {
+      const oldestRoomId = rooms.keys().next().value;
+      if (oldestRoomId === undefined) break;
+      rooms.delete(oldestRoomId);
+    }
+  }
+  return {
+    vote(roomId, uid) {
+      if (typeof roomId !== "string" || !roomId || typeof uid !== "string" || !uid) {
+        throw new TypeError("A room ID and authenticated player ID are required.");
+      }
+      const currentTime = now();
+      let entry = rooms.get(roomId);
+      if (!entry || entry.expiresAt <= currentTime) {
+        entry = { players: new Set(), expiresAt: currentTime + ttlMs };
+        rooms.set(roomId, entry);
+      }
+      entry.players.add(uid);
+      prune(currentTime);
+      return { ready: entry.players.size >= 2, votes: entry.players.size, expiresAt: entry.expiresAt };
+    },
+    clear(roomId) { rooms.delete(roomId); },
+    get size() { return rooms.size; }
+  };
+}
