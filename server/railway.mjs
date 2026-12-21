@@ -8,7 +8,7 @@ import { verifyPiSignInToken } from "./pi-native-signin-auth.mjs";
 import { calculateEloDelta } from "./elo.mjs";
 import { applyRailwayOnlineMove } from "./railway-move-validation.mjs";
 import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
-import { createRateLimiter } from "./request-rate-limit.mjs";
+import { createRateLimiter, createRematchConsensus } from "./request-rate-limit.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -17,7 +17,7 @@ const SESSION_SECRET = process.env.SESSION_SECRET;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "";
 const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 10, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const requestLimiter = createRateLimiter({ maxEntries: 12000 });
-const rematchVotes = new Map();
+const rematchConsensus = createRematchConsensus({ maxRooms: 10000, ttlMs: 10 * 60 * 1000 });
 function requestRatePolicy(path, method) {
   if (method === "POST" && (path === "/api/auth/pi-signin" || path === "/api/auth/pi")) return { key: "auth", limit: 10, windowMs: 60000 };
   if (path === "/api/admin/testnet/a2u") return { key: "admin-a2u", limit: 5, windowMs: 60000 };
@@ -29,7 +29,7 @@ function requestRatePolicy(path, method) {
   return null;
 }
 function requestClientKey(req) {
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",").pop().trim();
   const address = forwarded || String(req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown");
   return address.slice(0, 128);
 }
@@ -894,10 +894,8 @@ server.on("upgrade", async (request, socket, head) => {
                 ws.send(JSON.stringify({type:"error",message:"لا يمكن إعادة المباراة دون وجود اللاعبين الأصليين."}));
                 return;
               }
-              const votes = rematchVotes.get(roomId) || new Set();
-              votes.add(info.uid);
-              rematchVotes.set(roomId, votes);
-              if (votes.size < 2) {
+              const consent = rematchConsensus.vote(roomId, info.uid);
+              if (!consent.ready) {
                 await client.query("ROLLBACK");
                 ws.send(JSON.stringify({type:"error",message:"تم إرسال طلب إعادة المباراة. ننتظر موافقة اللاعب الآخر."}));
                 for (const [peer] of clients) if (peer !== ws && peer.readyState === WebSocket.OPEN)
@@ -909,7 +907,7 @@ server.on("upgrade", async (request, socket, head) => {
                 [roomId,new Chess().fen()]
               );
               await client.query("COMMIT");
-              rematchVotes.delete(roomId);
+              rematchConsensus.clear(roomId);
             } catch (error) {
               await client.query("ROLLBACK");
               throw error;
