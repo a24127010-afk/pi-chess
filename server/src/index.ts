@@ -25,7 +25,7 @@ interface RoomState {
 }
 type Session = { uid: string; username: string; exp: number };
 type ClientMessage =
-  | { type: "move"; from: string; to: string; promotion?: "q" | "r" | "b" | "n" }
+  | { type: "move"; from: string; to: string; ply: number; promotion?: "q" | "r" | "b" | "n" }
   | { type: "chat"; text: string }
   | { type: "rtc-signal"; signal: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null } }
   | { type: "resign" } | { type: "draw-offer" } | { type: "draw-accept" } | { type: "rematch" };
@@ -533,6 +533,13 @@ export class ChessRoom {
     if (message.type === "move") {
       if (room.status !== "playing") return;
       const game = new Chess(room.fen);
+      // A move is valid only against the exact server position the client saw.
+      // The room lock serializes concurrent messages; ply rejects delayed or replayed moves.
+      if (!Number.isInteger(message.ply) || message.ply !== room.moves.length) {
+        socket.send(JSON.stringify({ type: "error", message: "تغيرت حالة المباراة؛ تمت مزامنة الرقعة، حاول مجدداً.", currentPly: room.moves.length }));
+        socket.send(JSON.stringify(this.statePayload(room, player.color)));
+        return;
+      }
       if (game.turn() !== player.color || !/^[a-h][1-8]$/.test(message.from) || !/^[a-h][1-8]$/.test(message.to)) {
         socket.send(JSON.stringify({ type: "error", message: "Invalid turn or square" })); return;
       }
