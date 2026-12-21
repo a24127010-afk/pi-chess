@@ -59,6 +59,7 @@ export default function App() {
   const [selected, setSelected] = useState<Square | null>(null);
   const [mode, setMode] = useState<Mode>("computer");
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
+  const [aiGameStarted, setAiGameStarted] = useState(false);
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -185,6 +186,7 @@ export default function App() {
       else window.history.pushState({ page }, "", path);
     }
     setActivePage(page);
+    if (page === "ai-chess") setAiGameStarted(false);
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
@@ -1091,7 +1093,7 @@ export default function App() {
   }
 
   return (
-    <main className="app-shell" id="home" data-page={activePage}>
+    <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
         <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
@@ -1317,6 +1319,15 @@ export default function App() {
         <div className="analysis-metrics"><div><small>حالة المباراة</small><b>{status}</b></div><div><small>عدد النقلات</small><b>{game.history().length}</b></div><div><small>الدور الحالي</small><b>{turnLabel}</b></div><div><small>آخر نقلة</small><b>{lastMove ? lastMove.san : "—"}</b></div></div>
         <p className="analysis-note">هذا ملخص لحالة المباراة الحالية؛ لا يعرض تقييماً رقمياً للموقف ما لم يكن تحليل المحرك متاحاً.</p>
       </section>
+      {activePage === "ai-chess" && !aiGameStarted && <section className="ai-level-selection" aria-labelledby="ai-level-title">
+        <div className="ai-level-heading"><span className="eyebrow">CHOOSE YOUR CHALLENGE</span><h2 id="ai-level-title">اختر مستوى خصمك</h2><p>ابدأ بالمستوى المناسب لك، ويمكنك تغيير المستوى لاحقاً أثناء التدريب.</p></div>
+        <div className="ai-level-grid">
+          {trainingLevels.map(level => <button key={level.value} type="button" className={`ai-level-card ${difficulty === level.value ? "selected" : ""}`} aria-pressed={difficulty === level.value} onClick={() => setDifficulty(level.value)}>
+            <span className="ai-level-mark">{level.value === "beginner" ? "♙" : level.value === "intermediate" ? "♘" : "♛"}</span><b>{level.label}</b><small>{trainingGoal[level.value]}</small><span className="ai-level-select">{difficulty === level.value ? "المستوى المحدد" : "اختيار المستوى"}</span>
+          </button>)}
+        </div>
+        <div className="ai-level-footer"><span>{engineReady ? "محرك Stockfish جاهز" : "جارٍ تجهيز محرك Stockfish…"}</span><button type="button" className="route-primary-action" onClick={() => { switchMode("computer"); setAiGameStarted(true); resetGame(); }}>ابدأ المباراة</button></div>
+      </section>}
       <section className="game-layout" id="play">
         <div className="board-card">
           <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
