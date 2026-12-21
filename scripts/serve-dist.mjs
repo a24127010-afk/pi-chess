@@ -72,6 +72,7 @@ const server = createServer((request, response) => {
   }
 
   const extension = extname(filePath).toLowerCase();
+  const mustRevalidate = extension === ".html" || extension === ".webmanifest" || pathname === "/sw.js";
   response.writeHead(200, {
     "Content-Type": contentTypes[extension] || "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
@@ -79,7 +80,7 @@ const server = createServer((request, response) => {
     "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
     "Strict-Transport-Security": "max-age=31536000",
     "Content-Security-Policy": "default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://pi-chess-world-api.a24127010.workers.dev https://pi-chess-api-production.up.railway.app wss://pi-chess-api-production.up.railway.app; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com",
-    "Cache-Control": extension === ".html" ? "no-cache" : "public, max-age=31536000, immutable"
+    "Cache-Control": mustRevalidate ? "no-cache, no-store, must-revalidate" : "public, max-age=31536000, immutable"
   });
   if (request.method === "HEAD") {
     response.end();
