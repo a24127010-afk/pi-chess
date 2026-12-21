@@ -3195,3 +3195,41 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
   .grandmaster-brand { order: 1; margin-left: 0; margin-right: auto; }
   .topbar-actions { order: 2; margin-left: auto; margin-right: 0; }
 }
+
+
+/* Final polish: readable gold pieces, touch-safe board and accessible motion */
+.board-piece-art {
+  width: 90%;
+  height: 94%;
+  max-width: 100%;
+  max-height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.square { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.square:focus-visible {
+  z-index: 4;
+  outline: 3px solid #ffe7a1;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 2px #7c581c, 0 0 0 2px rgba(255,224,145,.45);
+}
+.square.light { background: linear-gradient(145deg, #f0dfb2 0%, #d8c18a 100%); }
+.square.dark { background: linear-gradient(145deg, #3b3222 0%, #211b13 100%); }
+.square.selected { background-image: radial-gradient(rgba(255,220,124,.58) 27%, transparent 30%); }
+.board-piece-art { transition: transform .16s ease, filter .16s ease; }
+.square:active .board-piece-art { transform: scale(.96); }
+.topbar { isolation: isolate; }
+.topbar-actions { min-width: 0; }
+.grandmaster-brand { min-width: 0; }
+@media (max-width: 420px) {
+  .topbar { gap: 6px; }
+  .grandmaster-brand { gap: 6px; }
+  .grandmaster-brand .brand-wordmark b { font-size: 9px; }
+  .grandmaster-brand .brand-wordmark small { font-size: 5px; }
+  .topbar-actions { gap: 4px; }
+  .topbar-actions .notification-link { flex: 0 0 36px; }
+  .topbar-actions .language-switch { flex: 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-piece-art, .square, .topbar { transition: none !important; scroll-behavior: auto !important; }
+}
