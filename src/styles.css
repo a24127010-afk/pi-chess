@@ -3650,3 +3650,146 @@ html[dir="rtl"] .premium-topbar,
 .premium-topbar .notification-popover {
   direction: rtl;
 }
+
+
+/* PiChess World — Premium Topbar Concept 02 (approved)
+   Physical order: GRANDMASTER at the right; bell, language and Pi access
+   flow toward the left. Keep all existing controls and handlers intact. */
+.premium-topbar {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  direction: ltr;
+  min-height: 82px;
+  padding: 10px clamp(12px,2.2vw,24px);
+  gap: clamp(8px,1.4vw,16px);
+  border: 1px solid rgba(226,184,94,.32);
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background:
+    radial-gradient(ellipse at 82% -35%,rgba(211,164,66,.13),transparent 52%),
+    linear-gradient(112deg,#08111f 0%,#101d32 54%,#0a1425 100%);
+  box-shadow: 0 10px 28px rgba(0,0,0,.32),inset 0 1px rgba(255,232,177,.08);
+}
+.premium-topbar .grandmaster-brand {
+  order: 2;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 11px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+.premium-topbar .brand-mark {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  border: 1px solid rgba(255,226,153,.65);
+  border-radius: 14px;
+  box-shadow: 0 0 20px rgba(220,170,65,.27),inset 0 1px 0 rgba(255,255,255,.72),0 5px 12px rgba(0,0,0,.24);
+}
+.premium-topbar .brand-wordmark { align-items:flex-start; text-align:left; }
+.premium-topbar .brand-wordmark b {
+  font-size:clamp(14px,1.65vw,18px);
+  letter-spacing:.085em;
+}
+.premium-topbar .brand-wordmark small {
+  font-size:8px;
+  letter-spacing:.105em;
+  color:#b5c0d1;
+}
+.premium-topbar-actions {
+  order: 1;
+  display:flex;
+  flex-direction:row-reverse;
+  align-items:center;
+  justify-content:flex-start;
+  gap:clamp(6px,1vw,11px);
+  flex:0 0 auto;
+}
+.premium-topbar-actions .premium-notification {
+  width:44px;height:44px;flex-basis:44px;
+  border-color:rgba(232,190,100,.58);
+  background:linear-gradient(145deg,rgba(232,190,100,.16),rgba(8,17,31,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.09),0 4px 14px rgba(0,0,0,.25);
+}
+.premium-topbar-actions .premium-language-switch {
+  min-height:40px;
+  padding:4px;
+  border:1px solid rgba(232,190,100,.38);
+  border-radius:12px;
+  background:rgba(4,11,22,.68);
+}
+.premium-topbar-actions .premium-language-switch .language-choice {
+  min-width:34px;height:30px;
+  border-radius:8px;
+  font-size:11px;font-weight:800;
+}
+.premium-topbar-actions .premium-language-switch .language-choice.active {
+  color:#101827;
+  background:linear-gradient(145deg,#ffe9a2,#d7a33d 62%,#a66b1b);
+  box-shadow:0 2px 10px rgba(221,171,69,.28);
+}
+.premium-topbar .premium-pi-button {
+  min-height:44px;
+  padding:8px 13px;
+  border:1px solid rgba(241,199,105,.72);
+  border-radius:12px;
+  color:#ffe7a7;
+  background:linear-gradient(135deg,rgba(222,174,72,.2),rgba(10,20,36,.94));
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 4px 13px rgba(0,0,0,.22);
+  font-size:12px;
+  white-space:nowrap;
+}
+.premium-topbar .premium-pi-button:focus-visible,
+.premium-topbar .premium-notification:focus-visible,
+.premium-topbar .language-choice:focus-visible {
+  outline:2px solid #ffe39a;
+  outline-offset:3px;
+}
+@media (max-width:600px) {
+  .premium-topbar { min-height:68px;padding:7px 9px;gap:7px; }
+  .premium-topbar .grandmaster-brand { gap:7px; }
+  .premium-topbar .brand-mark { width:38px;height:38px;flex-basis:38px;border-radius:12px; }
+  .premium-topbar .brand-mark svg { width:23px;height:23px; }
+  .premium-topbar .brand-wordmark b { font-size:clamp(11px,3.1vw,14px);letter-spacing:.045em; }
+  .premium-topbar .brand-wordmark small { font-size:6.5px;letter-spacing:.06em; }
+  .premium-topbar-actions { gap:5px; }
+  .premium-topbar-actions .premium-notification { width:36px;height:36px;flex-basis:36px; }
+  .premium-topbar-actions .premium-language-switch .language-choice { min-width:27px;height:27px;padding:0 5px;font-size:10px; }
+  .premium-topbar .premium-pi-button { min-height:36px;padding:6px 8px;font-size:10px; }
+  .premium-topbar .premium-pi-button .premium-pi-symbol { width:19px;height:19px;flex-basis:19px;font-size:16px; }
+}
+@media (max-width:420px) {
+  .premium-topbar { width:100%;margin:0;padding-inline:7px;gap:5px; }
+  .premium-topbar .grandmaster-brand { gap:5px; }
+  .premium-topbar .brand-mark { width:32px;height:32px;flex-basis:32px;border-radius:10px; }
+  .premium-topbar .brand-mark svg { width:20px;height:20px; }
+  .premium-topbar .brand-wordmark b { font-size:10px;letter-spacing:.025em; }
+  .premium-topbar .brand-wordmark small { font-size:5.7px;letter-spacing:.035em; }
+  .premium-topbar-actions { gap:4px; }
+  .premium-topbar-actions .premium-notification { width:32px;height:32px;flex-basis:32px; }
+  .premium-topbar-actions .premium-language-switch { padding:2px; }
+  .premium-topbar-actions .premium-language-switch .language-choice { min-width:23px;height:24px;padding:0 3px;font-size:9px; }
+  .premium-topbar .premium-pi-button { min-height:32px;padding:4px 5px;gap:3px;font-size:8px;border-radius:9px; }
+  .premium-topbar .premium-pi-button .premium-pi-symbol { width:16px;height:16px;flex-basis:16px;font-size:13px; }
+  .premium-topbar .brand-wordmark small { display:block; }
+  .premium-install-button { width:28px;min-width:28px;height:28px;min-height:28px;padding:0; }
+  .premium-install-button span { display:none; }
+}
+@media (max-width:350px) {
+  .premium-topbar { padding-inline:4px;gap:3px; }
+  .premium-topbar .grandmaster-brand { gap:4px; }
+  .premium-topbar .brand-wordmark b { font-size:9px;letter-spacing:0; }
+  .premium-topbar .brand-wordmark small { font-size:5px;letter-spacing:0; }
+  .premium-topbar-actions { gap:3px; }
+  .premium-topbar .premium-pi-button { padding-inline:4px;font-size:7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .premium-topbar *, .premium-topbar *::before, .premium-topbar *::after {
+    scroll-behavior:auto !important;
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
