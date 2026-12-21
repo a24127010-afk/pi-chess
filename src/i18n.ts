@@ -152,6 +152,8 @@ const en: Record<string, string> = {
   "الإشعارات": "Notifications",
   "عرض التحديات": "View challenges",
   "تحديات واردة": "Incoming challenges",
+  "لديك ": "You have ",
+  " بانتظار ردك.": " waiting for your response.",
   "لا توجد إشعارات جديدة حالياً.": "There are no new notifications.",
   "عرض الإشعارات": "Show notifications",
   "تثبيت Pi Chess على الجهاز": "Install Pi Chess on this device",
