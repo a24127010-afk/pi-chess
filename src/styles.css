@@ -1462,7 +1462,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
 .app-shell[data-page="analysis"] .side-panel .panel-card > :not(.panel-title):not(.notice) { display:none !important; }
 
 .app-shell[data-page="multiplayer"] > .game-layout,
-.app-shell[data-page="ai-chess"] > .game-layout,
+.app-shell[data-page="ai-chess"] > .game-layout { display:grid; }
 .app-shell[data-page="profile"] > .player-profile,
 .app-shell[data-page="leaderboards"] > .global-hub,
 .app-shell[data-page="tournaments"] > .global-hub { display:block; }
