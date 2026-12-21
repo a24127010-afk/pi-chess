@@ -1436,6 +1436,7 @@ export default function App() {
                 <Trophy className="premium-trophy-icon" strokeWidth={1.05} />
                 <span className="premium-trophy-star star-one">✦</span>
                 <span className="premium-trophy-star star-two">✧</span>
+                <span className="premium-trophy-crown" aria-hidden="true">♛</span>
                 <span className="premium-trophy-base" />
                 <span className="premium-trophy-pawn">♟</span>
               </span>
