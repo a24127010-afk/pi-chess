@@ -3628,3 +3628,25 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
 @media (prefers-reduced-motion:reduce) {
   .premium-topbar,.premium-notification,.premium-mode-card,.premium-pi-button { transition:none !important; }
 }
+
+
+/* Reverse the top navigation only: brand left, utility/account controls right. */
+html[dir="rtl"] .premium-topbar,
+.premium-topbar {
+  direction: ltr;
+  justify-content: space-between;
+}
+.premium-topbar > .grandmaster-brand {
+  order: 0;
+  margin-right: auto;
+  margin-left: 0;
+}
+.premium-topbar > .premium-topbar-actions {
+  direction: ltr;
+  order: 1;
+  margin-left: auto;
+  margin-right: 0;
+}
+.premium-topbar .notification-popover {
+  direction: rtl;
+}
