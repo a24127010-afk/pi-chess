@@ -77,6 +77,7 @@ export default function App() {
   const busyRef = useRef(false);
   const requestedFenRef = useRef("");
   const socketRef = useRef<WebSocket | null>(null);
+  const onlinePlyRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const reconnectTargetRef = useRef<{ room: string; token: string } | null>(null);
@@ -559,10 +560,11 @@ export default function App() {
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as {
-          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
+          type: string; fen?: string; moves?: string[]; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
           username?: string; text?: string; sentAt?: number; messages?: { username: string; text: string; sentAt: number }[]; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
         };
         if (message.type === "state" && message.fen) {
+          onlinePlyRef.current = Array.isArray(message.moves) ? message.moves.length : 0;
           const syncedGame = new Chess(message.fen);
           const syncedMoves = syncedGame.history({ verbose: true });
           if (syncedMoves.length > gameRef.current.history().length && syncedMoves.length) {
@@ -1092,7 +1094,7 @@ export default function App() {
           setEngineError("انقطع اتصال المباراة؛ لم تُرسل النقلة.");
           return;
         }
-        socketRef.current.send(JSON.stringify({ type: "move", from, to, promotion }));
+        socketRef.current.send(JSON.stringify({ type: "move", from, to, promotion, ply: onlinePlyRef.current }));
       } else {
         setGame(next);
       }
