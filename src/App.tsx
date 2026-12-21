@@ -1580,7 +1580,7 @@ export default function App() {
                   if (from) handleSquareDrop(from, square);
                 }}
                 onClick={() => playSquare(square)}>
-                {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
+                {piece && <ChessPieceArt type={piece.type} color={piece.color} className="board-piece-art" />}
                 {legalTargets.has(square) && <span className={piece ? "legal-capture" : "legal-dot"} />}
                 {colIndex === 0 && <span className="coordinate rank">{displayRank}</span>}
                 {rowIndex === 7 && <span className="coordinate file">{boardFiles[colIndex]}</span>}
@@ -1608,7 +1608,7 @@ export default function App() {
               <p>اختر القطعة التي تريد الترقية إليها</p>
               <div className="promotion-options">
                 {(["q", "r", "b", "n"] as const).map(type => <button key={type} type="button" onClick={() => completeMove(promotionPending, type)} aria-label={type === "q" ? "وزير" : type === "r" ? "قلعة" : type === "b" ? "فيل" : "حصان"}>
-                  <span>{unicodePieces[(game.turn() === "w" ? "w" : "b") + type]}</span>
+                  <ChessPieceArt type={type} color={game.turn() === "w" ? "w" : "b"} className="promotion-piece-art" />
                   <small>{type === "q" ? "وزير" : type === "r" ? "قلعة" : type === "b" ? "فيل" : "حصان"}</small>
                 </button>)}
               </div>
