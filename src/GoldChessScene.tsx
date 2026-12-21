@@ -169,9 +169,49 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
     const fill = new THREE.DirectionalLight(0xffffff,1.65);
     fill.position.set(5,7,4);
     scene.add(fill);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(9.6,9.6),new THREE.ShadowMaterial({opacity:.3}));
+    // A true 3D board sits beneath the HTML interaction grid. Its depth is
+    // compensated for the camera elevation so every projected square stays aligned.
+    const boardRoot = new THREE.Group();
+    const boardDepth = 1 / Math.sin(elevation);
+    const walnut = new THREE.MeshPhysicalMaterial({ color:0x321b10, roughness:.48, metalness:.08, clearcoat:.28, clearcoatRoughness:.38 });
+    const ivory = new THREE.MeshPhysicalMaterial({ color:0xe8d5ad, roughness:.58, metalness:.02, clearcoat:.16 });
+    const darkWalnut = new THREE.MeshPhysicalMaterial({ color:0x684329, roughness:.52, metalness:.04, clearcoat:.2 });
+    const brass = new THREE.MeshPhysicalMaterial({ color:0xb9863b, roughness:.28, metalness:.88, clearcoat:.7 });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.18,.22,8*boardDepth+.34),walnut);
+    plinth.position.set(0,-.135,0);
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    boardRoot.add(plinth);
+    for (let rank=0;rank<8;rank++) {
+      for (let file=0;file<8;file++) {
+        const tile = new THREE.Mesh(
+          new THREE.BoxGeometry(.998,.05,boardDepth-.002),
+          (rank+file)%2===0 ? ivory : darkWalnut
+        );
+        tile.position.set(file-3.5,0,(rank-3.5)*boardDepth);
+        tile.castShadow = true;
+        tile.receiveShadow = true;
+        boardRoot.add(tile);
+      }
+    }
+    // Fine brass inlay around the board perimeter, inset to avoid clipping on phones.
+    const railLong = new THREE.BoxGeometry(7.98,.018,.028);
+    const railSide = new THREE.BoxGeometry(.028,.018,8*boardDepth-.04);
+    for (const z of [-4*boardDepth+.025,4*boardDepth-.025]) {
+      const rail = new THREE.Mesh(railLong,brass);
+      rail.position.set(0,.027,z);
+      boardRoot.add(rail);
+    }
+    for (const x of [-3.99,3.99]) {
+      const rail = new THREE.Mesh(railSide,brass);
+      rail.position.set(x,.027,0);
+      boardRoot.add(rail);
+    }
+    scene.add(boardRoot);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.ShadowMaterial({opacity:.34}));
     ground.rotation.x=-Math.PI/2;
-    ground.position.y=-.012;
+    ground.position.y=-.26;
     ground.receiveShadow=true;
     scene.add(ground);
 
