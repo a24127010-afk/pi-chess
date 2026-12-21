@@ -1733,3 +1733,16 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
   .route-heading-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
   .route-primary-action,.route-secondary-action { width:100%;padding-inline:9px;font-size:11px; }
 }
+
+
+/* Challenge inbox loading and pending-state feedback. */
+.challenge-refresh[aria-busy="true"] svg { animation:challenge-refresh-spin .9s linear infinite; }
+.challenge-refresh:disabled { opacity:.58;cursor:wait; }
+.challenge-search-status,.challenge-hint { color:#b9c8dc; }
+.challenge-search-error { color:#ff9a91; }
+.challenge-message { border:1px solid rgba(245,197,66,.28);background:rgba(245,197,66,.08);border-radius:12px;padding:10px 12px;color:#ffe4a0; }
+.challenge-empty { border:1px dashed rgba(245,197,66,.2);border-radius:12px;padding:14px;color:#9eacc0;text-align:center; }
+@keyframes challenge-refresh-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) {
+  .challenge-refresh[aria-busy="true"] svg { animation:none; }
+}
