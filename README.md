@@ -4,7 +4,7 @@ A bilingual Arabic/English chess platform built with React, TypeScript, chess.js
 
 ## Production services
 
-- Frontend: https://pi-chess-production.up.railway.app
+- Frontend: https://pichess-world.up.railway.app
 - Railway API and WebSocket endpoint: https://pi-chess-api-production.up.railway.app
 - API health check: https://pi-chess-api-production.up.railway.app/health
 - Pi Sandbox: https://sandbox.minepi.com/mobile-app-ui/app/pichess-sg8y
@@ -29,7 +29,7 @@ The frontend requires the build variable `VITE_CHESS_API_URL`, set to the Railwa
 
 ## Pi authentication
 
-The browser loads the official Pi SDK from `https://sdk.minepi.com/pi-sdk.js` and requests the `username` scope. The frontend sends the Pi access token to `POST /api/auth/pi`. The Railway API performs the App Studio token exchange server-side and trusts only the verified identity returned by App Studio. It then issues a short-lived, signed application session.
+The browser loads the official Pi SDK from `https://sdk.minepi.com/pi-sdk.js` and requests the `username` scope. The current Pi Sign-In callback is `/signin/callback` on the frontend origin; set `VITE_PI_OAUTH_REDIRECT_URI` only when the exact same URI is registered for the Pi OAuth client. The frontend sends the returned access token to `POST /api/auth/pi-signin`. The Railway API verifies it directly with Pi's `/v2/me` endpoint and then issues a short-lived, signed application session. The separate `/api/auth/pi` App Studio exchange endpoint remains available for the App Studio authentication flow.
 
 Never store the Pi access token in local storage, expose server secrets in frontend variables, or trust a UID/username supplied by the browser.
 
