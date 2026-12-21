@@ -14,6 +14,30 @@ import ChallengesPanel from "./ChallengesPanel";
 import TacticsTrainer from "./TacticsTrainer";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+type ChessPieceType = "k" | "q" | "r" | "b" | "n" | "p";
+function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; color: "w" | "b"; className?: string }) {
+  const light = color === "w";
+  const gradient = light ? "piece-gold-light" : "piece-gold-dark";
+  const common = { fill: `url(#${gradient})`, stroke: light ? "#fff0b3" : "#8f6824", strokeWidth: 1.8, strokeLinejoin: "round" as const };
+  const shapes: Record<ChessPieceType, React.ReactNode> = {
+    k: <><path d="M22 103h56l-5 9H27zM28 99l5-9h34l5 9zM34 87l5-9h22l5 9z" {...common}/><path d="M43 77l4-35h6l4 35z" {...common}/><path d="M50 8v25M39 19h22" fill="none" stroke={light?"#fff2c0":"#9b742e"} strokeWidth="7" strokeLinecap="round"/><path d="M35 42q15-13 30 0l-5 9H40z" {...common}/></>,
+    q: <><path d="M20 103h60l-5 9H25zM27 97l5-9h36l5 9zM31 83l-7-36 17 19 9-35 9 35 17-19-7 36z" {...common}/><g fill={light?"#fff0b0":"#b88735"} stroke={light?"#fff4cf":"#805a1d"} strokeWidth="2"><circle cx="24" cy="42" r="7"/><circle cx="50" cy="25" r="7"/><circle cx="76" cy="42" r="7"/></g></>,
+    r: <><path d="M22 104h56l-5 9H27zM27 98V43h46v55z" {...common}/><path d="M23 43V20h12v10h10V20h11v10h10V20h11v23z" {...common}/><path d="M36 54h28M36 65h28M36 76h28" stroke={light?"#fff0bd":"#8a6327"} strokeWidth="3" opacity=".8"/></>,
+    b: <><path d="M22 104h56l-5 9H27zM29 98l6-11h30l6 11zM35 83q-11-15 2-31 13-15 13-31 1 16 14 31 13 17 2 31z" {...common}/><path d="M52 27l-9 22 12 13-10 18" fill="none" stroke={light?"#fff6d8":"#79551f"} strokeWidth="4" strokeLinecap="round"/><circle cx="50" cy="18" r="5" {...common}/></>,
+    n: <><path d="M20 104h61l-5 9H25zM27 98q2-14 17-20-8-11-7-25 1-22 28-34-3 12 9 21 12 10 7 25-3 13-16 19l9 14z" {...common}/><path d="M43 53q9-12 22-10l-5 10-13 7z" fill={light?"#fff1bd":"#9b712c"} stroke={light?"#fff4d1":"#704d19"} strokeWidth="1.5"/><circle cx="61" cy="39" r="2.8" fill="#17130d"/><path d="M38 83h27" stroke={light?"#fff3c7":"#805b20"} strokeWidth="3"/></>,
+    p: <><path d="M22 104h56l-5 9H27zM28 98q4-14 22-15 18 1 22 15zM37 75q-8-8-4-18 3-10 17-10t17 10q4 10-4 18l-6 6H43z" {...common}/><circle cx="50" cy="31" r="15" {...common}/></>
+  };
+  return <svg className={`chess-piece-art ${light ? "piece-light" : "piece-dark"} ${className}`} viewBox="0 0 100 120" role="img" aria-label={`${light ? "White" : "Black"} ${({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]}`} focusable="false">
+    <defs>
+      <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor={light?"#fff6c9":"#d5a34a"}/><stop offset="25%" stopColor={light?"#e6c56b":"#9a6a25"}/><stop offset="52%" stopColor={light?"#fff0ad":"#e0b45b"}/><stop offset="78%" stopColor={light?"#b9852d":"#70491a"}/><stop offset="100%" stopColor={light?"#ffe9a0":"#c18b36"}/></linearGradient>
+      <filter id="piece-metal-shadow" x="-30%" y="-25%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g filter="url(#piece-metal-shadow)">{shapes[type]}</g>
+    <path d="M29 99h42" stroke={light?"#fff7d7":"#edc66e"} strokeWidth="2" strokeLinecap="round" opacity=".7"/>
+  </svg>;
+}
+
 const unicodePieces: Record<string, string> = {
   wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
@@ -1287,7 +1311,7 @@ export default function App() {
         </div>
         <div className="hero-chess-art" aria-hidden="true">
           <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-          <span className="hero-piece hero-king">♔</span><span className="hero-piece hero-knight">♞</span>
+          <ChessPieceArt type="k" color="w" className="hero-piece-art hero-king-art" /><ChessPieceArt type="n" color="b" className="hero-piece-art hero-knight-art" />
           <span className="hero-art-caption">THINK · PLAY · MASTER</span>
         </div>
       </section>
@@ -1392,7 +1416,7 @@ export default function App() {
                           const square = `${replayBoard.files[colIndex]}${displayRank}`;
                           const isLastMove = replayBoard.lastMove?.from === square || replayBoard.lastMove?.to === square;
                           return <div key={square} className={`replay-square ${(rowIndex + colIndex) % 2 ? "dark" : "light"} ${isLastMove ? "replay-last-move" : ""}`} aria-label={square}>
-                            {piece && <span className={`piece ${piece.color === "w" ? "white-piece" : "black-piece"}`}>{unicodePieces[piece.color + piece.type]}</span>}
+                            {piece && <ChessPieceArt type={piece.type} color={piece.color} className="board-piece-art" />}
                             {colIndex === 0 && <small className="replay-rank">{displayRank}</small>}
                             {rowIndex === 7 && <small className="replay-file">{replayBoard.files[colIndex]}</small>}
                           </div>;
