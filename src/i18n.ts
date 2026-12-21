@@ -32,9 +32,9 @@ const en: Record<string, string> = {
 };
 
 export function translateText(value: string, language: AppLanguage): string {
-  if (language === "ar") return value;
   const trimmed = value.trim();
-  const translated = en[trimmed];
+  const reverse = language === "ar" ? Object.fromEntries(Object.entries(en).map(([ar, english]) => [english, ar])) : en;
+  const translated = reverse[trimmed];
   return translated === undefined ? value : value.replace(trimmed, translated);
 }
 
