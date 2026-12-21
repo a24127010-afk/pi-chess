@@ -75,6 +75,9 @@ const server = createServer((request, response) => {
   response.writeHead(200, {
     "Content-Type": contentTypes[extension] || "application/octet-stream",
     "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
+    "Strict-Transport-Security": "max-age=31536000",
     "Content-Security-Policy": "default-src 'self'; script-src 'self' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://socialchain.app https://pi-chess-world-api.a24127010.workers.dev https://pi-chess-api-production.up.railway.app wss://pi-chess-api-production.up.railway.app; img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.pinet.com https://*.minepi.com",
     "Cache-Control": extension === ".html" ? "no-cache" : "public, max-age=31536000, immutable"
   });

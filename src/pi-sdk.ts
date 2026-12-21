@@ -61,7 +61,7 @@ export async function authenticateWithPi(): Promise<PiAuthResult> {
 
 const PI_OAUTH_STATE_KEY = "pi-chess-oauth-state-v1";
 export const PI_OAUTH_CLIENT_ID = import.meta.env.VITE_PI_OAUTH_CLIENT_ID || "";
-export const PI_OAUTH_REDIRECT_URI = "https://pi-chess-production.up.railway.app/signin/callback";
+export const PI_OAUTH_REDIRECT_URI = (import.meta.env.VITE_PI_OAUTH_REDIRECT_URI || "https://pichess-world.up.railway.app/signin/callback").trim();
 
 export async function beginPiSignIn(): Promise<void> {
   await initializePiSdk();

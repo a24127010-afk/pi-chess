@@ -36,6 +36,11 @@ const json = (data: unknown, status = 200, headers?: HeadersInit) => {
   responseHeaders.set("content-type", "application/json; charset=utf-8");
   responseHeaders.set("Cache-Control", "no-store, private");
   responseHeaders.set("Pragma", "no-cache");
+  responseHeaders.set("X-Content-Type-Options", "nosniff");
+  responseHeaders.set("Referrer-Policy", "no-referrer");
+  responseHeaders.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  responseHeaders.set("Strict-Transport-Security", "max-age=31536000");
+  responseHeaders.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
   return new Response(JSON.stringify(data), { status, headers: responseHeaders });
 };
 
