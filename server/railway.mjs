@@ -6,6 +6,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { exchangePiAccessToken, verifiedIdentity } from "./pi-app-studio-auth.mjs";
 import { verifyPiSignInToken } from "./pi-native-signin-auth.mjs";
 import { calculateEloDelta } from "./elo.mjs";
+import { applyRailwayOnlineMove } from "./railway-move-validation.mjs";
 import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
 
 const { Pool } = pg;
@@ -630,10 +631,11 @@ function broadcastRoom(roomId, payload) {
   }
 }
 async function publishRoomState(roomId) {
-  const result = await pool.query("SELECT fen,status,result FROM chess_rooms WHERE id=$1",[roomId]);
+  const result = await pool.query("SELECT fen,status,result,moves_json FROM chess_rooms WHERE id=$1",[roomId]);
   if (!result.rowCount) return;
   const connected = roomClients(roomId);
-  broadcastRoom(roomId,{type:"state",fen:result.rows[0].fen,status:result.rows[0].status,result:result.rows[0].result || undefined,players:connected.size});
+  const moves = Array.isArray(result.rows[0].moves_json) ? result.rows[0].moves_json : [];
+  broadcastRoom(roomId,{type:"state",fen:result.rows[0].fen,moves,status:result.rows[0].status,result:result.rows[0].result || undefined,players:connected.size});
 }
 
 async function completeGame(client, roomId, gameResult, moves) {
@@ -775,19 +777,19 @@ server.on("upgrade", async (request, socket, head) => {
                 return;
               }
               const game = new Chess(current.rows[0].fen);
-              if (game.turn() !== info.color) {
+              const currentMoves = Array.isArray(current.rows[0].moves_json) ? current.rows[0].moves_json : [];
+              const validation = applyRailwayOnlineMove(game, info.color, message, currentMoves.length);
+              if (!validation.ok) {
                 await client.query("ROLLBACK");
-                ws.send(JSON.stringify({type:"error",message:"ليس دورك في اللعب."}));
+                const errorMessage = validation.reason === "stale-position"
+                  ? "تغير وضع الرقعة؛ تمت مزامنة المباراة. حاول مجدداً."
+                  : validation.reason === "wrong-turn" ? "ليس دورك في اللعب." : "النقلة غير صالحة.";
+                ws.send(JSON.stringify({type:"error",message:errorMessage}));
+                await publishRoomState(roomId);
                 return;
               }
-              let move;
-              try { move = game.move({from:message.from,to:message.to,promotion:message.promotion || "q"}); }
-              catch {
-                await client.query("ROLLBACK");
-                ws.send(JSON.stringify({type:"error",message:"نقلة غير قانونية."}));
-                return;
-              }
-              const moves = [...(Array.isArray(current.rows[0].moves_json) ? current.rows[0].moves_json : []), move.san];
+              const move = validation.move;
+              const moves = [...currentMoves, move.san];
               const result = game.isCheckmate()
                 ? (game.turn() === "w" ? "black-wins" : "white-wins")
                 : game.isDraw() ? "draw" : null;
