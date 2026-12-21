@@ -3,6 +3,7 @@ import { Chess, type Square } from "chess.js";
 import { buildReplayPosition } from "./replay";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, ShieldCheck, Trophy, History, Target, Download, Bell, House, ChartNoAxesColumnIncreasing, Crown, UserRound } from "lucide-react";
 import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
+import { applyDocumentLanguage, translateText, type AppLanguage } from "./i18n";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
 import { chooseFallbackMove } from "./fallback-engine";
@@ -54,6 +55,9 @@ function createEngineWorker() {
 export default function App() {
   const [activePage, setActivePage] = useState<AppPage>(() => pageFromPath(window.location.pathname));
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    try { return window.localStorage.getItem("pichess-language") === "en" ? "en" : "ar"; } catch { return "ar"; }
+  });
   const [game, setGame] = useState(() => new Chess());
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -182,8 +186,16 @@ export default function App() {
 
   useEffect(() => {
     const pageTitle = activePage === "home" ? "PiChess — العب الشطرنج مع العالم" : `${PAGE_META[activePage].title} | PiChess`;
-    document.title = pageTitle;
-  }, [activePage]);
+    document.title = translateText(pageTitle, language);
+  }, [activePage, language]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("pichess-language", language); } catch { /* language remains active for this session */ }
+    applyDocumentLanguage(language);
+    const observer = new MutationObserver(() => applyDocumentLanguage(language));
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title", "alt"] });
+    return () => observer.disconnect();
+  }, [language]);
 
   function navigateToPage(page: AppPage, replace = false) {
     const path = PAGE_PATHS[page];
@@ -1209,7 +1221,7 @@ export default function App() {
     <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark"><Crown size={22} strokeWidth={2.2} aria-hidden="true" /></span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
-        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span><button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label="عرض الإشعارات" aria-expanded={notificationsOpen} aria-controls="header-notifications" title="الإشعارات"><Bell size={19} strokeWidth={2.2} /><span className="notification-dot" aria-hidden="true" /></button>{notificationsOpen && <div className="notification-popover" id="header-notifications" role="status" dir="rtl"><strong>الإشعارات</strong><p>لا توجد إشعارات جديدة حالياً.</p></div>}{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser && <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div>}</div>
+        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>عربي</button><button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label="عرض الإشعارات" aria-expanded={notificationsOpen} aria-controls="header-notifications" title="الإشعارات"><Bell size={19} strokeWidth={2.2} /><span className="notification-dot" aria-hidden="true" /></button>{notificationsOpen && <div className="notification-popover" id="header-notifications" role="status" dir="rtl"><strong>الإشعارات</strong><p>لا توجد إشعارات جديدة حالياً.</p></div>}{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser && <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
