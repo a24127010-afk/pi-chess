@@ -1326,7 +1326,7 @@ export default function App() {
             <span className="ai-level-mark">{level.value === "beginner" ? "♙" : level.value === "intermediate" ? "♘" : "♛"}</span><b>{level.label}</b><small>{trainingGoal[level.value]}</small><span className="ai-level-select">{difficulty === level.value ? "المستوى المحدد" : "اختيار المستوى"}</span>
           </button>)}
         </div>
-        <div className="ai-level-footer"><span>{engineReady ? "محرك Stockfish جاهز" : "جارٍ تجهيز محرك Stockfish…"}</span><button type="button" className="route-primary-action" onClick={() => { switchMode("computer"); setAiGameStarted(true); resetGame(); }}>ابدأ المباراة</button></div>
+        <div className="ai-level-footer"><span>{engineReady ? "محرك Stockfish جاهز" : "جارٍ تجهيز محرك Stockfish…"}</span><button type="button" className="route-primary-action" onClick={() => { switchMode("computer"); setAiGameStarted(true); }}>ابدأ المباراة</button></div>
       </section>}
       <section className="game-layout" id="play">
         <div className="board-card">
