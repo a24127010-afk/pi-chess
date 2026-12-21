@@ -2520,7 +2520,7 @@ html[lang="ar"] .app-shell { direction:rtl; }
 .topbar-actions {
   position: relative;
   direction: ltr !important;
-  margin-inline-start: auto;
+  margin-inline-start: 0;
   margin-inline-end: 0;
   display: flex !important;
   align-items: center;
