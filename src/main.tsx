@@ -10,10 +10,19 @@ void initializePiSdk().catch((error) => {
 });
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  let refreshingAfterWorkerUpdate = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshingAfterWorkerUpdate) return;
+    refreshingAfterWorkerUpdate = true;
+    window.location.reload();
+  });
+
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js").catch((error) => {
-      console.warn("Pi Chess offline cache could not be registered", error);
-    });
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => registration.update())
+      .catch((error) => {
+        console.warn("Pi Chess offline cache could not be updated", error);
+      });
   });
 }
 
