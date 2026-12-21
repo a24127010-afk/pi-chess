@@ -163,10 +163,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setActivePage(pageFromPath(window.location.pathname));
+    const onPopState = () => {
+      setActivePage(pageFromPath(window.location.pathname));
+      window.scrollTo({ top: 0, behavior: "auto" });
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    const pageTitle = activePage === "home" ? "PiChess — العب الشطرنج مع العالم" : `${PAGE_META[activePage].title} | PiChess`;
+    document.title = pageTitle;
+  }, [activePage]);
 
   function navigateToPage(page: AppPage, replace = false) {
     const path = PAGE_PATHS[page];
