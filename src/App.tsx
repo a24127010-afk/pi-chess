@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { buildReplayPosition } from "./replay";
-import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download, Bell } from "lucide-react";
+import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download, Bell, House, ChartNoAxesColumnIncreasing, Crown, UserRound } from "lucide-react";
 import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
@@ -1208,7 +1208,7 @@ export default function App() {
     <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
-        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><button type="button" className="notification-link" onClick={() => navigateToPage("tournaments")} aria-label="فتح صفحة البطولات" title="البطولات"><Bell size={19} strokeWidth={2.2} /><span className="notification-dot" aria-hidden="true" /></button>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
+        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><button type="button" className="notification-link" onClick={() => navigateToPage("tournaments")} aria-label="فتح صفحة البطولات" title="البطولات"><Bell size={19} strokeWidth={2.2} /><span className="notification-dot" aria-hidden="true" /></button>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser && <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
@@ -1242,13 +1242,6 @@ export default function App() {
           <h1>ارتقِ إلى مستوى <span>الأساتذة.</span></h1>
           <p>تحدَّ الذكاء الاصطناعي، نافس لاعبين من حول العالم، واصنع اسمك في Pi Chess.</p>
           <button type="button" className="start-playing-button" onClick={() => navigateToPage("multiplayer")}>العب الآن <span aria-hidden="true">▶</span></button>
-          <div className="hero-auth">
-            {piUser
-              ? <div className="pi-account hero-account"><ShieldCheck size={17} /><span>حساب Pi متصل · @{piUser.username}</span></div>
-              : <button type="button" className="pi-login hero-pi-login" onClick={loginPi} disabled={authBusy}>
-                  <LogIn size={18} />{authBusy ? "جارٍ فتح تسجيل الدخول…" : "تسجيل دخول آمن عبر Pi"}
-                </button>}
-          </div>
           <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — اللعب المحلي متاح"}</div>
         </div>
         <div className="hero-chess-art" aria-hidden="true">
@@ -1622,11 +1615,11 @@ export default function App() {
       </section>}
       <footer>Pi Chess <span>·</span> مشروع مستقل مفتوح المصدر</footer>
       <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
-        <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}><span>⌂</span><small>الرئيسية</small></button>
-        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}><span>♜</span><small>البطولات</small></button>
-        <button type="button" className={activePage === "analysis" ? "active" : ""} aria-current={activePage === "analysis" ? "page" : undefined} onClick={() => navigateToPage("analysis")}><span>▥</span><small>تحليل</small></button>
-        <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}><span>♛</span><small>التصنيف</small></button>
-        <button type="button" className={activePage === "profile" ? "active" : ""} aria-current={activePage === "profile" ? "page" : undefined} onClick={() => navigateToPage("profile")}><span>♙</span><small>الملف الشخصي</small></button>
+        <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}><House size={24} strokeWidth={2.5} aria-hidden="true" /><small>الرئيسية</small></button>
+        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}><Trophy size={24} strokeWidth={2.4} aria-hidden="true" /><small>البطولات</small></button>
+        <button type="button" className={activePage === "analysis" ? "active" : ""} aria-current={activePage === "analysis" ? "page" : undefined} onClick={() => navigateToPage("analysis")}><ChartNoAxesColumnIncreasing size={24} strokeWidth={2.5} aria-hidden="true" /><small>تحليل</small></button>
+        <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}><Crown size={24} strokeWidth={2.4} aria-hidden="true" /><small>التصنيف</small></button>
+        <button type="button" className={activePage === "profile" ? "active" : ""} aria-current={activePage === "profile" ? "page" : undefined} onClick={() => navigateToPage("profile")}><UserRound size={24} strokeWidth={2.4} aria-hidden="true" /><small>الملف الشخصي</small></button>
       </nav>
     </main>
   );
