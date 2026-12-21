@@ -1087,6 +1087,7 @@ export default function App() {
           <div className="hero-kicker"><span className="hero-kicker-dot" /> ساحة الشطرنج العالمية</div>
           <h1>ارتقِ إلى مستوى <span>الأساتذة.</span></h1>
           <p>تحدَّ الذكاء الاصطناعي، نافس لاعبين من حول العالم، واصنع اسمك في Pi Chess.</p>
+          <button type="button" className="start-playing-button" onClick={() => navigateToPage("multiplayer")}>العب الآن <span aria-hidden="true">▶</span></button>
           <div className="hero-auth">
             {piUser
               ? <div className="pi-account hero-account"><ShieldCheck size={17} /><span>حساب Pi متصل · @{piUser.username}</span></div>
@@ -1423,7 +1424,7 @@ export default function App() {
       <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}><span>⌂</span><small>الرئيسية</small></button>
         <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}><span>♜</span><small>البطولات</small></button>
-        <button type="button" className={activePage === "multiplayer" || activePage === "ai-chess" ? "active" : ""} onClick={() => navigateToPage("multiplayer")}><span>♟</span><small>اللعب</small></button>
+        <button type="button" className={activePage === "analysis" ? "active" : ""} aria-current={activePage === "analysis" ? "page" : undefined} onClick={() => navigateToPage("analysis")}><span>▥</span><small>تحليل</small></button>
         <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}><span>♛</span><small>التصنيف</small></button>
         <button type="button" className={activePage === "profile" ? "active" : ""} aria-current={activePage === "profile" ? "page" : undefined} onClick={() => navigateToPage("profile")}><span>♙</span><small>الملف الشخصي</small></button>
       </nav>
