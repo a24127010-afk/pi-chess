@@ -1399,3 +1399,109 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
 .tactics-progress b { display: flex; align-items: center; gap: 3px; color: #f5c46a; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tactics-progress small { color: #8e9cb1; font-size: 9px; white-space: nowrap; }
 @media(max-width:380px) { .tactics-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+/* PiChess Grandmaster multi-screen experience */
+.app-shell[data-page="home"] > .player-profile,
+.app-shell[data-page="home"] > .global-hub,
+.app-shell[data-page="home"] > .challenges-panel,
+.app-shell[data-page="home"] > .analysis-preview,
+.app-shell[data-page="home"] > .game-layout,
+.app-shell[data-page="home"] > .pi-payments-panel { display:none !important; }
+
+.app-shell[data-page="profile"] > .hero,
+.app-shell[data-page="profile"] > .showcase-account,
+.app-shell[data-page="profile"] > .home-actions,
+.app-shell[data-page="profile"] > .global-hub,
+.app-shell[data-page="profile"] > .challenges-panel,
+.app-shell[data-page="profile"] > .analysis-preview,
+.app-shell[data-page="profile"] > .game-layout { display:none !important; }
+
+.app-shell[data-page="leaderboards"] > .hero,
+.app-shell[data-page="leaderboards"] > .showcase-account,
+.app-shell[data-page="leaderboards"] > .home-actions,
+.app-shell[data-page="leaderboards"] > .player-profile,
+.app-shell[data-page="leaderboards"] > .challenges-panel,
+.app-shell[data-page="leaderboards"] > .analysis-preview,
+.app-shell[data-page="leaderboards"] > .game-layout { display:none !important; }
+.app-shell[data-page="leaderboards"] #tournaments { display:none !important; }
+
+.app-shell[data-page="tournaments"] > .hero,
+.app-shell[data-page="tournaments"] > .showcase-account,
+.app-shell[data-page="tournaments"] > .home-actions,
+.app-shell[data-page="tournaments"] > .player-profile,
+.app-shell[data-page="tournaments"] > .challenges-panel,
+.app-shell[data-page="tournaments"] > .analysis-preview,
+.app-shell[data-page="tournaments"] > .game-layout { display:none !important; }
+.app-shell[data-page="tournaments"] #leaderboard { display:none !important; }
+
+.app-shell[data-page="multiplayer"] > .hero,
+.app-shell[data-page="multiplayer"] > .showcase-account,
+.app-shell[data-page="multiplayer"] > .home-actions,
+.app-shell[data-page="multiplayer"] > .player-profile,
+.app-shell[data-page="multiplayer"] > .global-hub,
+.app-shell[data-page="multiplayer"] > .analysis-preview { display:none !important; }
+
+.app-shell[data-page="ai-chess"] > .hero,
+.app-shell[data-page="ai-chess"] > .showcase-account,
+.app-shell[data-page="ai-chess"] > .home-actions,
+.app-shell[data-page="ai-chess"] > .player-profile,
+.app-shell[data-page="ai-chess"] > .global-hub,
+.app-shell[data-page="ai-chess"] > .challenges-panel,
+.app-shell[data-page="ai-chess"] > .analysis-preview { display:none !important; }
+
+.app-shell[data-page="analysis"] > .hero,
+.app-shell[data-page="analysis"] > .showcase-account,
+.app-shell[data-page="analysis"] > .home-actions,
+.app-shell[data-page="analysis"] > .player-profile,
+.app-shell[data-page="analysis"] > .global-hub,
+.app-shell[data-page="analysis"] > .challenges-panel { display:none !important; }
+
+.app-shell[data-page="analysis"] > .analysis-preview { display:block !important; }
+.app-shell[data-page="analysis"] > .game-layout { display:grid !important; }
+.app-shell[data-page="analysis"] .side-panel .panel-card > :not(.panel-title):not(.notice) { display:none !important; }
+
+.app-shell[data-page="multiplayer"] > .game-layout,
+.app-shell[data-page="ai-chess"] > .game-layout,
+.app-shell[data-page="profile"] > .player-profile,
+.app-shell[data-page="leaderboards"] > .global-hub,
+.app-shell[data-page="tournaments"] > .global-hub { display:block; }
+
+.app-shell[data-page="multiplayer"] > .challenges-panel { display:block !important; }
+.app-shell[data-page="multiplayer"] > .game-layout { margin-bottom:18px; }
+.app-shell[data-page="multiplayer"] .difficulty { display:none !important; }
+.app-shell[data-page="ai-chess"] .online-controls { display:none !important; }
+.app-shell[data-page="ai-chess"] .mode-option:not(:first-of-type) { display:none !important; }
+
+.main-nav button {
+  color:#f3dfbd;background:linear-gradient(180deg,#182b46,#0b1729);
+  border:1px solid rgba(245,197,66,.34);border-radius:10px;padding:9px 13px;
+  font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+.main-nav button:hover,.main-nav button:focus-visible {
+  color:#fff;background:linear-gradient(180deg,#314766,#172942);
+  border-color:#f5c542;outline:none;
+}
+.showcase-bottom-nav button {
+  display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;padding:9px 3px 8px;border:0;border-inline-end:1px solid rgba(245,197,66,.12);
+  color:#d8c69d;background:transparent;font:inherit;cursor:pointer;
+}
+.showcase-bottom-nav button:last-child { border-inline-end:0; }
+.showcase-bottom-nav button span { font-size:23px;line-height:1;color:#e8bd57;text-shadow:0 0 12px rgba(245,197,66,.22); }
+.showcase-bottom-nav button small { font-size:10px;font-weight:800;white-space:nowrap; }
+.showcase-bottom-nav button.active { color:#fff1c4;background:linear-gradient(180deg,rgba(245,197,66,.13),rgba(245,197,66,.025));box-shadow:inset 0 -3px #f5c542; }
+.showcase-bottom-nav button.active span { color:#ffe08a;text-shadow:0 0 16px rgba(255,208,91,.7); }
+.app-shell[data-page="home"] .showcase-bottom-nav { position:sticky;bottom:0;z-index:20; }
+.app-shell:not([data-page="home"]) .showcase-bottom-nav { position:sticky;bottom:0;z-index:20;margin-top:18px; }
+.app-shell[data-page="profile"] > .player-profile,
+.app-shell[data-page="leaderboards"] > .global-hub,
+.app-shell[data-page="tournaments"] > .global-hub { min-height:55vh; }
+.app-shell[data-page="multiplayer"] > .challenges-panel { margin-top:16px; }
+@media(max-width:520px) {
+  .main-nav { gap:6px;padding:8px 0; }
+  .main-nav button { padding:8px 10px;font-size:10px; }
+  .showcase-bottom-nav button small { font-size:9px; }
+  .app-shell[data-page="multiplayer"] .game-layout,
+  .app-shell[data-page="ai-chess"] .game-layout { grid-template-columns:minmax(0,1fr); }
+}
