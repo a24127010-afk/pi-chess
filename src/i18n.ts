@@ -333,6 +333,7 @@ const en: Record<string, string> = {
   "متقدم": "Advanced",
   "خبير": "Expert",
   "محترف": "Professional",
+};
 
 export function translateText(value: string, language: AppLanguage): string {
   const trimmed = value.trim();
