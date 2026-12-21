@@ -1863,3 +1863,37 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
  .app-shell[data-page="multiplayer"] > .game-layout,
  .app-shell[data-page="create-room"] > .game-layout { grid-template-columns:minmax(0,1fr) !important; }
 }
+
+
+/* Dedicated AI onboarding: choose a level before entering the chess arena. */
+.app-shell[data-page="ai-chess"][data-ai-started="false"] > .game-layout { display:none !important; }
+.app-shell[data-page="ai-chess"][data-ai-started="false"] > .ai-level-selection {
+  display:block;max-width:1080px;margin:22px auto;padding:clamp(18px,3vw,30px);
+  border:1px solid rgba(245,197,66,.38);border-radius:22px;
+  background:radial-gradient(ellipse at 50% 0,rgba(49,83,126,.36),transparent 55%),linear-gradient(145deg,#102440,#071326);
+  box-shadow:0 18px 44px rgba(0,0,0,.28);
+}
+.ai-level-heading { text-align:center;margin:0 auto 24px;max-width:620px; }
+.ai-level-heading .eyebrow { color:#f5c542;font-size:10px;font-weight:900;letter-spacing:1.5px; }
+.ai-level-heading h2 { margin:8px 0;color:#fff0cf;font-size:clamp(23px,4vw,32px); }
+.ai-level-heading p { margin:0;color:#bdc9d9;font-size:13px;line-height:1.8; }
+.ai-level-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px; }
+.ai-level-card { display:flex;flex-direction:column;align-items:center;gap:10px;min-height:190px;padding:20px 14px;
+  border:1px solid rgba(245,197,66,.25);border-radius:17px;background:rgba(4,14,28,.72);color:#fff0d0;
+  font:inherit;text-align:center;cursor:pointer;transition:border-color .18s,transform .18s,background .18s;
+}
+.ai-level-card:hover { transform:translateY(-3px);border-color:rgba(245,197,66,.72); }
+.ai-level-card.selected { border-color:#f5c542;background:linear-gradient(145deg,rgba(65,77,88,.72),rgba(27,45,67,.92));box-shadow:inset 0 0 0 1px rgba(245,197,66,.28),0 10px 25px rgba(0,0,0,.22); }
+.ai-level-mark { display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#172d49;border:1px solid rgba(245,197,66,.4);color:#ffdc77;font-size:30px; }
+.ai-level-card b { font-size:16px; }
+.ai-level-card small { color:#b8c5d8;font-size:11px;line-height:1.6; }
+.ai-level-select { margin-top:auto;color:#f5c542;font-size:11px;font-weight:900; }
+.ai-level-footer { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid rgba(245,197,66,.18);color:#bdc9d9;font-size:12px; }
+@media(max-width:650px) {
+ .ai-level-grid { grid-template-columns:1fr; }
+ .ai-level-card { min-height:125px;display:grid;grid-template-columns:54px 1fr;grid-template-rows:auto auto;align-items:center;text-align:start;padding:14px; }
+ .ai-level-mark { grid-row:1 / span 2; }
+ .ai-level-card small,.ai-level-select { grid-column:2; }
+ .ai-level-footer { align-items:stretch;flex-direction:column; }
+ .ai-level-footer .route-primary-action { width:100%; }
+}
