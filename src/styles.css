@@ -3010,3 +3010,89 @@ body {
   .topbar-actions { gap:3px; }
   .topbar-login,.topbar-account { max-width:69px;font-size:8px; }
 }
+
+
+/* PiChess mobile polish: readable board, safe-area navigation and touch targets */
+:root {
+  --chess-gold: #e9c15f;
+  --chess-gold-soft: rgba(233,193,95,.22);
+  --chess-navy: #071426;
+  --chess-panel: #0c1728;
+}
+html { min-height: 100%; scroll-padding-top: 92px; }
+body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.app-shell { width: min(1120px, calc(100% - 28px)); }
+.board-card, .panel-card, .online-card {
+  border-color: rgba(233,193,95,.24);
+  background: linear-gradient(155deg, rgba(14,25,42,.98), rgba(5,13,25,.98));
+}
+.board-card { padding: clamp(12px, 2.2vw, 20px); }
+.board-heading { min-height: 42px; font-size: clamp(14px, 1.5vw, 17px); }
+.board-heading > div { font-weight: 800; }
+.live-dot { flex: 0 0 9px; width: 9px; height: 9px; }
+.turn-label { font-size: clamp(12px, 1.3vw, 14px); font-weight: 700; }
+.chessboard {
+  border: 5px solid #d6ad45;
+  border-radius: 15px;
+  box-shadow: 0 0 0 1px rgba(255,225,145,.35), 0 12px 30px rgba(0,0,0,.35);
+}
+.square.light { background: #dfca91; }
+.square.dark { background: #302b1e; }
+.square.selected { box-shadow: inset 0 0 0 4px #f2c94c; }
+.piece { font-size: clamp(30px, 6.4vw, 60px); }
+.board-footer { font-size: 13px; }
+.action-button, .route-primary-action, .notification-open-challenges {
+  min-height: 46px;
+  font-size: 14px;
+}
+.showcase-bottom-nav {
+  position: fixed;
+  z-index: 150;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, calc(100% - 24px));
+  padding: 8px 10px;
+  border: 1px solid rgba(233,193,95,.42);
+  border-radius: 24px;
+  background: rgba(5,14,27,.97);
+  box-shadow: 0 14px 42px rgba(0,0,0,.48);
+  backdrop-filter: blur(18px);
+}
+.showcase-bottom-nav button {
+  min-width: 0;
+  min-height: 68px;
+  gap: 6px;
+  color: #d4d9e2;
+  touch-action: manipulation;
+}
+.showcase-bottom-nav button svg { width: 29px; height: 29px; color: var(--chess-gold); }
+.showcase-bottom-nav button small { font-size: clamp(10px, 1.2vw, 13px); line-height: 1.35; }
+.showcase-bottom-nav button.active { color: #ffe3a0; }
+.showcase-bottom-nav button:focus-visible,
+.square:focus-visible,
+.action-button:focus-visible {
+  outline: 3px solid #f6d47c;
+  outline-offset: 2px;
+}
+.topbar { scroll-margin-top: 0; }
+@media (max-width: 760px) {
+  html { scroll-padding-top: 82px; }
+  body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .app-shell { width: calc(100% - 18px); }
+  .game-layout { gap: 14px; }
+  .board-card { padding: 10px; }
+  .chessboard { border-width: 4px; border-radius: 12px; }
+  .piece { font-size: clamp(29px, 8.2vw, 52px); }
+  .board-heading { font-size: 13px; }
+  .showcase-bottom-nav { width: calc(100% - 18px); padding: 6px 5px; border-radius: 20px; }
+  .showcase-bottom-nav button { min-height: 64px; }
+  .showcase-bottom-nav button svg { width: 27px; height: 27px; }
+}
+@media (max-width: 390px) {
+  .brand-wordmark b { font-size: 9px; }
+  .brand-wordmark small { font-size: 5px; }
+  .topbar-actions { gap: 3px; }
+  .showcase-bottom-nav button small { font-size: 9px; }
+  .piece { font-size: clamp(27px, 8vw, 42px); }
+}
