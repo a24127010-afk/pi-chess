@@ -2216,3 +2216,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   .main-nav { margin-inline:-2px; padding:4px 2px 8px; }
   .main-nav button { min-height:42px; padding:8px 12px; font-size:11px; }
 }
+
+/* Header notification is an in-app route button, not a page fragment link. */
+button.notification-link {
+  appearance:none;
+  -webkit-appearance:none;
+  font:inherit;
+  cursor:pointer;
+  display:inline-grid;
+  place-items:center;
+}
+button.notification-link:focus-visible {
+  outline:2px solid var(--gm-gold-light);
+  outline-offset:3px;
+}
