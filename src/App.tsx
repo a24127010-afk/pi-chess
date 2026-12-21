@@ -194,10 +194,13 @@ export default function App() {
   useEffect(() => {
     try { window.localStorage.setItem("pichess-language", language); } catch { /* language remains active for this session */ }
     applyDocumentLanguage(language);
+    // Observe only inserted/removed DOM nodes. Watching characterData and attributes
+    // makes the translator observe its own writes and repeatedly rescan the whole app,
+    // which can freeze navigation on slower mobile devices.
     const observer = new MutationObserver(() => applyDocumentLanguage(language));
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title", "alt"] });
+    observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [language]);
+  }, [language, activePage]);
 
   function navigateToPage(page: AppPage, replace = false) {
     const path = PAGE_PATHS[page];
@@ -1222,8 +1225,31 @@ export default function App() {
   return (
     <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
       <header className="topbar">
-        <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark"><Crown size={22} strokeWidth={2.2} aria-hidden="true" /></span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
-        <div className="topbar-actions">{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser && <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div>}<span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>عربي</button><button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label={language === "ar" ? `الإشعارات: ${unreadChallengeCount} تحديات واردة` : `Notifications: ${unreadChallengeCount} incoming challenges`} aria-expanded={notificationsOpen} aria-controls="header-notifications" title={language === "ar" ? "الإشعارات" : "Notifications"}><Bell size={19} strokeWidth={2.2} />{unreadChallengeCount > 0 && <span className="notification-dot" aria-label={String(unreadChallengeCount)}>{unreadChallengeCount > 9 ? "9+" : unreadChallengeCount}</span>}</button>{notificationsOpen && <div className="notification-popover" id="header-notifications" role="status"><strong>الإشعارات</strong>{unreadChallengeCount > 0 ? <><p>لديك {unreadChallengeCount} تحديات واردة بانتظار ردك.</p><button type="button" className="notification-open-challenges" onClick={() => { setNotificationsOpen(false); navigateToPage("multiplayer"); }}>عرض التحديات</button></> : <p>لا توجد إشعارات جديدة حالياً.</p>}</div>}</div>
+        <a className="brand grandmaster-brand" href="/" onClick={event => { event.preventDefault(); navigateToPage("home"); }} aria-label="Pi Chess World">
+          <span className="brand-mark"><Crown size={25} strokeWidth={2.2} aria-hidden="true" /></span>
+          <span className="brand-wordmark"><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span>
+        </a>
+        <div className="topbar-actions">
+          <span className="header-rating" aria-label="Chess rating"><Trophy size={15} />{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span>
+          {piUser
+            ? <button type="button" className="topbar-account" onClick={() => navigateToPage("profile")}><ShieldCheck size={17} /><span>@{piUser.username}</span></button>
+            : <button type="button" className="topbar-login" onClick={() => void loginPi()} disabled={authBusy}><ShieldCheck size={17} /><span>{authBusy ? "جارٍ الدخول…" : "دخول Pi"}</span></button>}
+          {!appInstalled && <button className="install-app-button" type="button" onClick={() => void installApp()} aria-label="تثبيت Pi Chess على الجهاز"><Download size={17} /><span>تثبيت</span></button>}
+          <div className="language-switch" role="group" aria-label="Language">
+            <button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>عربي</button>
+            <button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
+          </div>
+          <button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label={language === "ar" ? `الإشعارات: ${unreadChallengeCount} تحديات واردة` : `Notifications: ${unreadChallengeCount} incoming challenges`} aria-expanded={notificationsOpen} aria-controls="header-notifications" title={language === "ar" ? "الإشعارات" : "Notifications"}>
+            <Bell size={21} strokeWidth={2.2} />
+            {unreadChallengeCount > 0 && <span className="notification-dot" aria-label={String(unreadChallengeCount)}>{unreadChallengeCount > 9 ? "9+" : unreadChallengeCount}</span>}
+          </button>
+          {notificationsOpen && <div className="notification-popover" id="header-notifications" role="status">
+            <strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong>
+            {unreadChallengeCount > 0
+              ? <><p>{language === "ar" ? `لديك ${unreadChallengeCount} تحديات واردة بانتظار ردك.` : `You have ${unreadChallengeCount} incoming challenges waiting for your response.`}</p><button type="button" className="notification-open-challenges" onClick={() => { setNotificationsOpen(false); navigateToPage("multiplayer"); }}>{language === "ar" ? "عرض التحديات" : "View challenges"}</button></>
+              : <p>{language === "ar" ? "لا توجد إشعارات جديدة حالياً." : "No new notifications right now."}</p>}
+          </div>}
+        </div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
