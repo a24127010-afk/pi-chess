@@ -3309,7 +3309,7 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
 .gold-webgl-canvas { display:block; width:100%; height:100%; pointer-events:none; }
 .chessboard > .square { position:relative; z-index:1; }
 .chessboard > .gold-webgl-layer { z-index:2; }
-.chessboard > .square .board-piece-art { opacity:0; }
+.chessboard.webgl-ready > .square .board-piece-art { opacity:0; }
 .chessboard > .square .coordinate { z-index:4; }
 @media (prefers-reduced-motion: reduce) {
   .gold-webgl-canvas { animation:none !important; }
