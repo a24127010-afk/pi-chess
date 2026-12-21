@@ -575,8 +575,32 @@ export class ChessRoom {
     else await this.scheduleExpiry();
     this.broadcast(this.statePayload(room));
   }
-  webSocketClose(): void { this.broadcast({ type: "player-disconnected" }); }
-  webSocketError(): void { this.broadcast({ type: "player-disconnected" }); }
+  webSocketClose(socket: WebSocket, code: number, reason: string): void {
+    // Replacing an old socket during a legitimate reconnect must not look like
+    // the player left the room. The new socket receives the authoritative state.
+    if (code === 4001 || reason === "Reconnected") return;
+    const attachment = socket.deserializeAttachment() as RoomPlayer | null;
+    if (!attachment) return;
+    const playerStillConnected = this.ctx.getWebSockets().some((candidate) => {
+      try {
+        const current = candidate.deserializeAttachment() as RoomPlayer | null;
+        return current?.playerId === attachment.playerId;
+      } catch { return false; }
+    });
+    if (!playerStillConnected) this.broadcast({ type: "player-disconnected" });
+  }
+
+  webSocketError(socket: WebSocket): void {
+    const attachment = socket.deserializeAttachment() as RoomPlayer | null;
+    if (!attachment) return;
+    const playerStillConnected = this.ctx.getWebSockets().some((candidate) => {
+      try {
+        const current = candidate.deserializeAttachment() as RoomPlayer | null;
+        return current?.playerId === attachment.playerId;
+      } catch { return false; }
+    });
+    if (!playerStillConnected) this.broadcast({ type: "player-disconnected" });
+  }
   alarm(): Promise<void> {
     return this.serialized(() => this.handleAlarm());
   }
