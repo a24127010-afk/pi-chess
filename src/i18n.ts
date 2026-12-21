@@ -368,7 +368,13 @@ export function translateText(value: string, language: AppLanguage): string {
   const trimmed = value.trim();
   const reverse = language === "ar" ? Object.fromEntries(Object.entries(en).map(([ar, english]) => [english, ar])) : en;
   const translated = reverse[trimmed];
-  return translated === undefined ? value : value.replace(trimmed, translated);
+  if (translated !== undefined) return value.replace(trimmed, translated);
+  let output = value;
+  const entries = Object.entries(reverse).filter(([source]) => source.length >= 4).sort((a, b) => b[0].length - a[0].length);
+  for (const [source, target] of entries) {
+    if (output.includes(source)) output = output.split(source).join(target);
+  }
+  return output;
 }
 
 export function applyDocumentLanguage(language: AppLanguage): void {
