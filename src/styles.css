@@ -2634,3 +2634,79 @@ html[lang="ar"] .topbar-actions {
 
 .notification-open-challenges { margin-top:8px;padding:7px 11px;border:1px solid rgba(212,175,55,.45);border-radius:8px;background:rgba(212,175,55,.12);color:#f0d982;font:inherit;font-size:12px;font-weight:700;cursor:pointer; }
 .notification-open-challenges:focus-visible { outline:2px solid #f0d982;outline-offset:2px; }
+
+
+/* Readability and touch-target pass — larger typography and chess visuals */
+:root {
+  --pc-text-scale: 1.08;
+}
+body {
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-text-size-adjust: 100%;
+}
+.app-shell {
+  font-size: 1rem;
+}
+.hero h1 { font-size: clamp(2rem, 5.4vw, 3.35rem); line-height: 1.22; }
+.hero p, .hub-heading p { font-size: clamp(1rem, 1.7vw, 1.12rem); line-height: 1.75; }
+.eyebrow { font-size: .82rem; letter-spacing: .12em; }
+.topbar { min-height: 86px; }
+.brand { font-size: clamp(1.2rem, 2vw, 1.5rem); }
+.brand-mark { width: 48px; height: 48px; }
+.topbar-actions { gap: 16px; }
+.language-choice, .notification-link, .install-app-button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: .95rem;
+}
+.main-nav button, .showcase-bottom-nav button {
+  min-height: 48px;
+  font-size: .98rem;
+}
+.panel-title, .board-heading { font-size: 1.08rem; }
+.mode-option { min-height: 66px; padding: 13px 12px; }
+.mode-option b, .action-button, .route-primary-action { font-size: 1rem; }
+.mode-option small, .notice, .online-card p { font-size: .9rem; line-height: 1.65; }
+.action-button { min-height: 48px; padding: 12px 14px; }
+.board-card { padding: clamp(12px, 2vw, 22px); }
+.chessboard { border-width: 5px; border-radius: 12px; }
+.piece { font-size: clamp(2.15rem, 6.1vw, 4.45rem); }
+.coordinate { font-size: clamp(.68rem, 1.1vw, .82rem); font-weight: 700; }
+.board-footer, .move-history-heading { font-size: .94rem; }
+.move-pair, .move-history-empty { font-size: .9rem; }
+.global-hub, .panel-card, .board-card { border-radius: 20px; }
+.hub-heading h2 { font-size: clamp(1.35rem, 2.3vw, 1.75rem); }
+.hub-card-heading, .tournament-row b { font-size: 1rem; }
+.leader-row { font-size: .94rem; }
+.leader-row small, .tournament-row small { font-size: .82rem; }
+.notification-popover { font-size: .98rem; line-height: 1.7; }
+.notification-open-challenges { min-height: 42px; padding: 9px 14px; font-size: .9rem; }
+input, select, textarea { font-size: 1rem; }
+@media (min-width: 761px) {
+  .chessboard { width: min(100%, 760px); margin-inline: auto; }
+  .game-layout { grid-template-columns: minmax(0, 1.42fr) minmax(320px, .78fr); gap: 26px; }
+}
+@media (max-width: 760px) {
+  .app-shell { width: min(100% - 24px, 620px); }
+  .topbar { min-height: 76px; height: auto; gap: 10px; padding: 10px 0; }
+  .brand { gap: 8px; font-size: 1.08rem; }
+  .brand-mark { width: 40px; height: 40px; }
+  .topbar-actions { gap: 7px; flex-wrap: nowrap; }
+  .piece { font-size: clamp(2.15rem, 10vw, 3.5rem); }
+  .board-card { padding: 12px; }
+  .panel-card { padding: 16px; }
+  .mode-option { min-height: 64px; }
+  .showcase-bottom-nav button { min-width: 0; }
+  .showcase-bottom-nav button svg { width: 25px; height: 25px; }
+  .showcase-bottom-nav button small { font-size: .78rem; }
+}
+@media (max-width: 380px) {
+  .brand { font-size: .95rem; }
+  .topbar-actions { gap: 4px; }
+  .piece { font-size: clamp(1.9rem, 9.5vw, 2.65rem); }
+  .showcase-bottom-nav button small { font-size: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
