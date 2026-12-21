@@ -1945,3 +1945,43 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
  .standalone-tournament-row { align-items:stretch;flex-direction:column; }
  .standalone-tournament-row > button { width:100%; }
 }
+
+
+/* Dedicated private-room workflow; only server-supported room actions are exposed. */
+.app-shell[data-page="create-room"] > .global-hub,
+.app-shell[data-page="create-room"] > .game-layout,
+.app-shell[data-page="create-room"] > .analysis-preview,
+.app-shell[data-page="create-room"] > .challenges-panel,
+.app-shell[data-page="create-room"] > .ai-level-selection { display:none !important; }
+.app-shell[data-page="create-room"] > .create-room-page { display:block !important; }
+.room-workspace { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:900px;margin:0 auto; }
+.room-action-card { display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:clamp(18px,3vw,26px);border:1px solid rgba(245,197,66,.25);border-radius:18px;background:rgba(4,14,28,.72); }
+.room-card-icon { display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(245,197,66,.4);border-radius:14px;background:#172d49;color:#ffdc77;font-size:27px; }
+.room-action-card h3 { margin:16px 0 7px;color:#fff0cf;font-size:19px; }
+.room-action-card p { margin:0 0 16px;color:#bdc9d9;font-size:12px;line-height:1.9; }
+.room-facts { display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px; }
+.room-facts span { padding:7px 9px;border:1px solid rgba(245,197,66,.16);border-radius:8px;color:#e6d4a5;background:#ffffff08;font-size:10px; }
+.room-gold-button { width:100%;min-height:46px;margin-top:auto;border:1px solid #e9bd4b;border-radius:10px;background:linear-gradient(135deg,#f4d47d,#c9952d);color:#172238;font:inherit;font-size:12px;font-weight:900;cursor:pointer; }
+.room-gold-button:disabled { opacity:.48;cursor:not-allowed; }
+.room-join-card label { margin:5px 0 7px;color:#f5d98d;font-size:11px;font-weight:700; }
+.room-join-card input { width:100%;min-height:48px;padding:10px 12px;border:1px solid rgba(245,197,66,.32);border-radius:10px;outline:none;background:#071426;color:#fff0cf;font:700 17px ui-monospace,monospace;letter-spacing:2px;text-align:center; }
+.room-join-card input:focus-visible { border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.15); }
+.room-code-hint { min-height:30px;padding:7px 0;color:#93a5bb;font-size:10px; }
+.room-invite-panel { display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;width:100%;margin-top:16px;padding:13px;border:1px solid rgba(67,212,154,.32);border-radius:12px;background:rgba(22,59,43,.35); }
+.room-invite-panel small { grid-column:1/-1;color:#a8d8bd;font-size:10px; }
+.room-invite-panel strong { color:#ffe19a;font:800 19px ui-monospace,monospace;letter-spacing:2px; }
+.room-invite-panel button { padding:8px 10px;border:1px solid rgba(245,197,66,.4);border-radius:8px;background:#172d49;color:#ffdc77;font:inherit;font-size:10px;cursor:pointer; }
+.room-inline-status { margin-top:12px !important;color:#f5d98d !important; }
+.room-connection-panel { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:17px auto 0;padding:14px 17px;border:1px solid #ffffff18;border-radius:12px;background:#071426;color:#bdc9d9;font-size:11px; }
+.room-connection-panel > div { display:flex;align-items:center;gap:8px; }
+.room-connection-panel b { color:#f5d98d; }
+.room-status-dot { width:8px;height:8px;border-radius:50%;background:#d49b3c;box-shadow:0 0 10px #d49b3c66; }
+.room-status-dot.connected { background:#43d49a;box-shadow:0 0 10px #43d49a88; }
+.room-error { max-width:900px;margin:12px auto 0;padding:11px 13px;border:1px solid #d9775744;border-radius:9px;background:#7f1d1d22;color:#ffc0a8;font-size:11px;line-height:1.7; }
+.room-back-link { display:block;margin:18px auto 0;padding:9px 13px;border:1px solid rgba(245,197,66,.25);border-radius:9px;background:#ffffff08;color:#f5d98d;font:inherit;font-size:11px;cursor:pointer; }
+.room-feature-note { max-width:800px;margin:13px auto 0;color:#8496ad;font-size:10px;line-height:1.8;text-align:center; }
+@media(max-width:650px) {
+ .room-workspace { grid-template-columns:1fr; }
+ .room-action-card { padding:18px; }
+ .room-connection-panel { align-items:flex-start;flex-direction:column; }
+}
