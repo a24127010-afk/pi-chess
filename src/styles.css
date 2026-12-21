@@ -2496,15 +2496,8 @@ body {
 }
 .language-choice.active { color:#101827; background:linear-gradient(135deg,#f0d982,#c99a35); box-shadow:0 2px 8px rgba(212,175,55,.22); }
 .language-choice:focus-visible { outline:2px solid #f0d982; outline-offset:2px; }
-html[lang="en"] body { direction:ltr; }
-html[lang="en"] .app-shell { direction:ltr; }
-html[lang="en"] .topbar, html[lang="en"] .topbar-actions { direction:ltr; }
-html[lang="en"] .showcase-bottom-nav { direction:ltr; }
-html[lang="en"] .notification-popover { direction:ltr; text-align:left; right:0; }
-html[lang="en"] .challenge-columns, html[lang="en"] .opening-actions, html[lang="en"] .tactics-actions { direction:ltr; }
-html[lang="en"] input, html[lang="en"] textarea, html[lang="en"] select { direction:ltr; text-align:left; }
-html[lang="ar"] body { direction:rtl; }
-html[lang="ar"] .app-shell { direction:rtl; }
+/* Layout direction is intentionally fixed across language changes. Text language may change, geometry does not. */
+html body, html .app-shell, html .topbar, html .topbar-actions, html .showcase-bottom-nav { direction: rtl; }
 @media (max-width:480px) {
   .language-choice { min-width:27px; height:25px; padding:0 6px; font-size:9px; }
   .language-switch { gap:2px; padding:2px; }
