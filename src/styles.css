@@ -2509,3 +2509,124 @@ html[lang="ar"] .app-shell { direction:rtl; }
   .language-choice { min-width:27px; height:25px; padding:0 6px; font-size:9px; }
   .language-switch { gap:2px; padding:2px; }
 }
+
+
+/* Final header alignment: action cluster stays on the physical left in both languages. */
+.topbar {
+  direction: rtl !important;
+  justify-content: space-between;
+  gap: 12px;
+}
+.topbar-actions {
+  position: relative;
+  direction: ltr !important;
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  flex-wrap: nowrap !important;
+  gap: 9px;
+  min-width: 0;
+}
+.topbar-actions .header-rating,
+.topbar-actions .notification-link {
+  display: inline-flex !important;
+}
+.topbar-actions .notification-link {
+  flex: 0 0 40px;
+}
+.topbar-actions .language-switch {
+  flex: 0 0 auto;
+}
+.topbar-actions .install-app-button,
+.topbar-actions .pi-account {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.topbar-actions .pi-account {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notification-popover {
+  right: 0;
+  left: auto;
+  top: calc(100% + 9px);
+  max-width: calc(100vw - 24px);
+}
+html[lang="en"] .topbar,
+html[lang="ar"] .topbar {
+  direction: rtl !important;
+}
+html[lang="en"] .topbar-actions,
+html[lang="ar"] .topbar-actions {
+  direction: ltr !important;
+}
+@media (max-width: 640px) {
+  .topbar {
+    min-height: 64px;
+    height: auto;
+    flex-wrap: nowrap !important;
+    gap: 7px;
+  }
+  .grandmaster-brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+  .grandmaster-brand .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+  .grandmaster-brand > span:last-child {
+    min-width: 0;
+    font-size: 9px;
+  }
+  .grandmaster-brand small {
+    font-size: 6px;
+    letter-spacing: .7px;
+  }
+  .topbar-actions {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+  .topbar-actions .header-rating {
+    display: none !important;
+  }
+  .topbar-actions .notification-link {
+    display: inline-grid !important;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .language-choice {
+    min-width: 25px;
+    height: 25px;
+    padding: 0 5px;
+    font-size: 9px;
+  }
+  .language-switch {
+    gap: 1px;
+    padding: 2px;
+  }
+  .topbar-actions .install-app-button {
+    display: none !important;
+  }
+  .topbar-actions .pi-account {
+    max-width: 72px;
+    padding: 6px 7px;
+    font-size: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .grandmaster-brand > span:last-child {
+    display: none;
+  }
+  .topbar-actions .pi-account {
+    display: none;
+  }
+}
