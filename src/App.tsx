@@ -1098,7 +1098,7 @@ export default function App() {
         </div>
         <div className="route-heading-actions">
           {activePage === "multiplayer"
-            ? <button type="button" className="route-primary-action" onClick={() => void startQuickMatch()} disabled={matchmakingState === "waiting"}>{matchmakingState === "waiting" ? "جارٍ البحث…" : "مطابقة سريعة"}</button>
+            ? <button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث…" : piUser ? "مطابقة سريعة" : "تسجيل الدخول للمطابقة"}</button>
             : activePage === "ai-chess"
               ? <button type="button" className="route-primary-action" onClick={resetGame}>مباراة جديدة</button>
               : <button type="button" className="route-home-action" onClick={() => navigateToPage("home")}>الرئيسية</button>}
