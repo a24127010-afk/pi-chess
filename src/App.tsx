@@ -560,7 +560,7 @@ export default function App() {
       try {
         const message = JSON.parse(String(event.data)) as {
           type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
-          username?: string; text?: string; sentAt?: number; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
+          username?: string; text?: string; sentAt?: number; messages?: { username: string; text: string; sentAt: number }[]; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
         };
         if (message.type === "state" && message.fen) {
           const syncedGame = new Chess(message.fen);
