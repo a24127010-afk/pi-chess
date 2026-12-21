@@ -1681,3 +1681,28 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important; }
 }
+
+
+/* Chessboard palette correction: keep the board aligned with the navy/gold reference, not the old wood theme. */
+.chessboard {
+  border:6px solid #d9ad49 !important;border-radius:13px !important;
+  background:#09172b;box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 0 1px rgba(255,225,138,.28) !important;
+}
+.square.light { background:#e4dcc8 !important; }
+.square.dark { background:#294568 !important; }
+.square.light .coordinate { color:#53617a !important; }
+.square.dark .coordinate { color:#e7d7b2 !important; }
+.square.selected {
+  background-image:radial-gradient(rgba(245,197,66,.55) 30%,transparent 33%) !important;
+  box-shadow:inset 0 0 0 4px #f5c542 !important;
+}
+.square.last-from,.square.last-to { background-image:linear-gradient(rgba(245,197,66,.25),rgba(245,197,66,.25)) !important; }
+.square.hint-from,.square.hint-to { background-image:radial-gradient(rgba(75,190,145,.55) 30%,transparent 33%) !important; }
+.white-piece { color:#fffaf0 !important;text-shadow:0 2px 2px #26344a,0 0 3px #26344a !important; }
+.black-piece { color:#111b2a !important;text-shadow:0 1px 1px #f4d58b,0 0 2px #f4d58b !important; }
+.legal-dot { background:rgba(10,25,42,.48) !important; }
+.legal-capture { border-color:#bd594b !important; }
+.board-footer { color:#c6d1e0 !important; }
+.move-history { background:rgba(4,13,27,.76) !important;border:1px solid rgba(245,197,66,.22) !important; }
+.move-history-heading b { color:#fff0ca !important; }
+.move-history-list,.move-history-empty { color:#c3cede !important; }
