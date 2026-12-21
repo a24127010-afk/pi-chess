@@ -18,6 +18,9 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
+type AppPage = "home" | "multiplayer" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
+const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
+function pageFromPath(path: string): AppPage { const normalized = path.replace(/\/+$/, "") || "/"; const match = (Object.entries(PAGE_PATHS) as [AppPage, string][]).find(([, route]) => route === normalized); return match?.[0] ?? "home"; }
 type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
@@ -40,6 +43,7 @@ function createEngineWorker() {
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState<AppPage>(() => pageFromPath(window.location.pathname));
   const [game, setGame] = useState(() => new Chess());
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -149,6 +153,22 @@ export default function App() {
       displayMode.removeEventListener?.("change", updateInstalledState);
     };
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => setActivePage(pageFromPath(window.location.pathname));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function navigateToPage(page: AppPage, replace = false) {
+    const path = PAGE_PATHS[page];
+    if (window.location.pathname !== path) {
+      if (replace) window.history.replaceState({ page }, "", path);
+      else window.history.pushState({ page }, "", path);
+    }
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 
   const board = useMemo(() => game.board(), [game]);
   const boardRows = useMemo(() => onlineColor === "b" ? board.slice().reverse().map(rank => rank.slice().reverse()) : board, [board, onlineColor]);
@@ -876,12 +896,15 @@ export default function App() {
 
   function startFromHome(nextMode: "computer" | "online") {
     switchMode(nextMode);
-    window.setTimeout(() => document.getElementById("play")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-    if (nextMode === "online") void startQuickMatch();
+    navigateToPage(nextMode === "online" ? "multiplayer" : "ai-chess");
   }
 
   function openWorldTournaments() {
-    document.getElementById("tournaments")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    navigateToPage("tournaments");
+  }
+
+  function openLeaderboards() {
+    navigateToPage("leaderboards");
   }
 
   function switchMode(nextMode: Mode) {
@@ -1041,18 +1064,17 @@ export default function App() {
   }
 
   return (
-    <main className="app-shell" id="home">
+    <main className="app-shell" id="home" data-page={activePage}>
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
         <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
-        <a href="#play">♟ اللعب</a>
-        <a href="#profile">👤 ملف اللاعب</a>
-        <a href="#arena">🌐 الساحة العالمية</a>
-        <a href="#leaderboard">🏆 التصنيف</a>
-        <a href="#tournaments">♜ البطولات</a>
-        <a href="#training">🎯 التدريب</a>
+        <button type="button" onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
+        <button type="button" onClick={() => navigateToPage("multiplayer")}>♟ اللعب الجماعي</button>
+        <button type="button" onClick={() => navigateToPage("ai-chess")}>♞ الذكاء الاصطناعي</button>
+        <button type="button" onClick={() => navigateToPage("tournaments")}>♜ البطولات</button>
+        <button type="button" onClick={() => navigateToPage("leaderboards")}>♛ التصنيف</button>
       </nav>
       <section className="hero grandmaster-hero">
         <div className="hero-copy">
@@ -1100,7 +1122,7 @@ export default function App() {
           <button type="button" className="home-action-card home-action-tournament" onClick={openWorldTournaments}>
             <span className="home-action-icon">🏆</span><span className="home-action-copy"><b>البطولات العالمية</b><small>اكتشف البطولات المفتوحة وانضم للمنافسة.</small></span><span className="home-action-arrow">←</span>
           </button>
-          <button type="button" className="home-action-card home-action-leaderboard" onClick={() => document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+          <button type="button" className="home-action-card home-action-leaderboard" onClick={openLeaderboards}>
             <span className="home-action-icon">♛</span><span className="home-action-copy"><b>التصنيف العالمي</b><small>تابع أفضل اللاعبين وترتيبك بينهم.</small></span><span className="home-action-arrow">←</span>
           </button>
         </div>
@@ -1394,11 +1416,11 @@ export default function App() {
       </section>
       <footer>Pi Chess <span>·</span> مشروع مستقل مفتوح المصدر</footer>
       <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
-        <a href="#home" onClick={event => { event.preventDefault(); window.scrollTo({top:0,behavior:"smooth"}); }}><span>⌂</span><small>الرئيسية</small></a>
-        <a href="#tournaments"><span>♜</span><small>البطولات</small></a>
-        <a href="#play"><span>♟</span><small>اللعب</small></a>
-        <a href="#leaderboard"><span>♛</span><small>التصنيف</small></a>
-        <a href="#profile"><span>♙</span><small>الملف</small></a>
+        <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}><span>⌂</span><small>الرئيسية</small></button>
+        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}><span>♜</span><small>البطولات</small></button>
+        <button type="button" className={activePage === "multiplayer" || activePage === "ai-chess" ? "active" : ""} onClick={() => navigateToPage("multiplayer")}><span>♟</span><small>اللعب</small></button>
+        <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}><span>♛</span><small>التصنيف</small></button>
+        <button type="button" className={activePage === "profile" ? "active" : ""} aria-current={activePage === "profile" ? "page" : undefined} onClick={() => navigateToPage("profile")}><span>♙</span><small>الملف الشخصي</small></button>
       </nav>
     </main>
   );
