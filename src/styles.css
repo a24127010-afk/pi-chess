@@ -1985,3 +1985,155 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
  .room-action-card { padding:18px; }
  .room-connection-panel { align-items:flex-start;flex-direction:column; }
 }
+
+
+/* GRANDMASTER BLACK & GOLD — reference-aligned visual system */
+:root {
+  color-scheme: dark;
+  --pc-bg: #080808;
+  --pc-panel: rgba(18,18,18,.94);
+  --pc-panel-2: rgba(27,25,20,.94);
+  --pc-line: rgba(212,175,55,.22);
+  --pc-muted: #aaa394;
+  --pc-gold: #D4AF37;
+  --pc-cyan: #D4AF37;
+  --pc-green: #65d6a4;
+  --gm-black: #080808;
+  --gm-surface: #111111;
+  --gm-surface-raised: #191919;
+  --gm-gold: #D4AF37;
+  --gm-gold-light: #F0D982;
+  --gm-gold-deep: #9C7920;
+  --gm-text: #F5F0E2;
+  --gm-muted: #A9A18F;
+}
+html, body {
+  background: var(--gm-black) !important;
+  color: var(--gm-text);
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(212,175,55,.13), transparent 34rem),
+    radial-gradient(ellipse at 0% 35%, rgba(212,175,55,.045), transparent 28rem),
+    linear-gradient(180deg,#101010 0%,#080808 58%,#050505 100%) !important;
+  background-attachment: fixed;
+}
+.app-shell { color:var(--gm-text); }
+.topbar { border-bottom-color:rgba(212,175,55,.2) !important; }
+.brand { color:#fff9e9 !important; }
+.brand b,.brand-mark,.eyebrow,.hero h1 span,.hub-status,.hub-card-heading span,
+.panel-title,.turn-label,.leader-rank,.leader-row strong,.room-card-icon,
+.standalone-section-title span,.opening-academy-heading span {
+  color:var(--gm-gold) !important;
+}
+.brand-mark,.mode-icon,.room-card-icon,.ai-level-mark {
+  background:linear-gradient(145deg,#2b2515,#14110a) !important;
+  border:1px solid rgba(212,175,55,.55) !important;
+  color:var(--gm-gold-light) !important;
+  box-shadow:0 5px 20px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.05);
+}
+.hero h1,.hub-heading h2,.standalone-page-heading h2,.ai-level-heading h2,
+.room-action-card h3,.standalone-section-title h3 { color:#F7F0DD !important; }
+.hero p,.hub-heading p,.room-action-card p,.standalone-page-heading p { color:#B5AD9C !important; }
+.board-card,.panel-card,.online-card,.global-hub,.hub-card,
+.standalone-page,.room-action-card,.ai-level-selection,.promotion-dialog,
+.opening-academy,.move-history,.training-panel,.showcase-account,
+.featured-event,.home-actions,.challenge-panel,.challenges-panel,
+.player-profile,.analysis-preview {
+  background:linear-gradient(145deg,rgba(27,27,25,.97),rgba(12,12,12,.98)) !important;
+  border:1px solid rgba(212,175,55,.22) !important;
+  box-shadow:0 18px 48px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.025) !important;
+}
+.hub-card,.room-action-card,.ai-level-card,.standalone-leader-row,
+.standalone-tournament-row,.room-connection-panel {
+  background:linear-gradient(145deg,#1b1a16,#101010) !important;
+  border-color:rgba(212,175,55,.22) !important;
+}
+.hub-status,.hub-message,.notice,.network-pill.offline,
+.room-facts span,.room-code,.chat-history,.move-history,
+.standalone-empty,.room-connection-panel {
+  background-color:#15130e !important;
+  border-color:rgba(212,175,55,.2) !important;
+}
+.hub-status,.hub-message,.notice,.room-facts span,.room-inline-status,
+.room-back-link,.room-feature-note,.room-code-hint,.connection-status {
+  color:#D8C99D !important;
+}
+.action-button,.sound-toggle,.mode-option,.move-history-heading button,
+.opening-actions button,.promotion-options button,.room-back-link,
+.room-invite-panel button,.room-code button {
+  background:linear-gradient(145deg,#242119,#151515) !important;
+  border:1px solid rgba(212,175,55,.28) !important;
+  color:#E9D9A6 !important;
+}
+.action-button.primary,.hero-pi-login,.pi-login,.tournament-row button,
+.tournament-create button,.standalone-tournament-create button,
+.standalone-tournament-row > button,.room-gold-button,.route-primary-action,
+.ai-level-footer .route-primary-action {
+  background:linear-gradient(135deg,#F0D982 0%,#D4AF37 48%,#A98220 100%) !important;
+  border:1px solid #E5C85C !important;
+  color:#15120A !important;
+  box-shadow:0 7px 20px rgba(212,175,55,.16),inset 0 1px rgba(255,255,255,.32) !important;
+}
+.action-button.primary:hover,.hero-pi-login:hover,.pi-login:hover,
+.tournament-row button:hover,.room-gold-button:hover,.route-primary-action:hover {
+  filter:brightness(1.08);
+  box-shadow:0 10px 26px rgba(212,175,55,.22) !important;
+}
+.mode-option.active,.ai-level-card.selected,.sound-toggle[aria-pressed="true"],
+.square.selected,.square.hint-from {
+  border-color:var(--gm-gold) !important;
+  background-color:rgba(212,175,55,.13) !important;
+  color:#F6E6B2 !important;
+}
+.mode-icon { color:var(--gm-gold-light) !important; }
+.pi-login,.hero-pi-login { color:#17130A !important; }
+.pi-account,.hub-status.ready,.network-pill.online {
+  color:#9BE7C4 !important;
+  background:rgba(24,74,49,.25) !important;
+  border-color:rgba(101,214,164,.32) !important;
+}
+input,select,textarea,.online-controls input,.difficulty select,
+.tournament-create input,.tournament-create select,
+.standalone-tournament-create input,.standalone-tournament-create select,
+.room-join-card input,.chat-compose input {
+  background:#090909 !important;
+  color:#F5F0E2 !important;
+  border-color:rgba(212,175,55,.3) !important;
+}
+input::placeholder,textarea::placeholder { color:#817968 !important; }
+button:focus-visible,input:focus-visible,select:focus-visible {
+  outline-color:#E2C45A !important;
+}
+.chessboard,.opening-board {
+  border-color:#D4AF37 !important;
+  box-shadow:0 0 0 1px rgba(212,175,55,.24),0 12px 30px rgba(0,0,0,.4);
+}
+.square.light,.opening-light { background:#D8C58D !important; }
+.square.dark,.opening-dark { background:#302A1B !important; }
+.light .coordinate { color:#342A14 !important; }
+.dark .coordinate { color:#E9DDAF !important; }
+.white-piece { color:#FFF8E5 !important; text-shadow:0 2px 2px #211B0E,0 0 2px #211B0E !important; }
+.black-piece { color:#17130A !important; text-shadow:0 1px 1px #E7D69B !important; }
+.legal-dot { background:rgba(212,175,55,.48) !important; }
+.legal-capture { border-color:#D4AF37 !important; }
+.square.last-from { background-image:linear-gradient(rgba(212,175,55,.32),rgba(212,175,55,.32)) !important; }
+.square.last-to { background-image:linear-gradient(rgba(212,175,55,.48),rgba(212,175,55,.48)) !important; }
+.square.hint-to { box-shadow:inset 0 0 0 5px #D4AF37,0 0 0 1px #D4AF37 !important; }
+.opening-progress-track span { background:linear-gradient(90deg,#A98220,#F0D982) !important; }
+.chat-line b,.room-invite-panel strong,.room-connection-panel b,
+.standalone-leader-row strong,.leader-row strong { color:#E5C85C !important; }
+.panel-divider,.chat-compose,.voice-controls,.move-history-heading,
+.standalone-section-title { border-color:rgba(212,175,55,.16) !important; }
+.live-dot,.room-status-dot.connected { background:#65D6A4 !important; }
+footer { color:#777064 !important; }
+footer span { color:var(--gm-gold) !important; }
+.route-secondary-action,.standalone-toolbar,.standalone-empty p { color:#C6BFAF !important; }
+.route-secondary-action { border-color:rgba(212,175,55,.42) !important; }
+@media (prefers-reduced-motion:no-preference) {
+  .board-card,.panel-card,.global-hub,.standalone-page,.create-room-page { animation:gm-enter .35s ease both; }
+  @keyframes gm-enter { from { opacity:.82;transform:translateY(5px); } to { opacity:1;transform:translateY(0); } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .board-card,.panel-card,.global-hub,.standalone-page,.create-room-page { animation:none !important; }
+}
