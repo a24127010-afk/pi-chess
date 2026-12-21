@@ -1360,59 +1360,132 @@ export default function App() {
         </div>
       </section>}
       {activePage === "home" && <>
-      <section className="hero grandmaster-hero">
-        <div className="hero-copy">
-          <div className="eyebrow">PI NETWORK · GLOBAL CHESS EXPERIENCE</div>
-          <div className="hero-kicker"><span className="hero-kicker-dot" /> ساحة الشطرنج العالمية</div>
-          <h1>ارتقِ إلى مستوى <span>الأساتذة.</span></h1>
-          <p>تحدَّ الذكاء الاصطناعي، نافس لاعبين من حول العالم، واصنع اسمك في Pi Chess.</p>
-          <button type="button" className="start-playing-button" onClick={() => navigateToPage("multiplayer")}>العب الآن <span aria-hidden="true">▶</span></button>
-          <div className={networkOnline ? "network-pill online" : "network-pill offline"}>{networkOnline ? "متصل بالإنترنت" : "دون اتصال — اللعب المحلي متاح"}</div>
-        </div>
-        <div className="hero-chess-art" aria-hidden="true">
-          <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-          <ChessPieceArt type="k" color="w" className="hero-piece-art hero-king-art" /><ChessPieceArt type="n" color="b" className="hero-piece-art hero-knight-art" />
-          <span className="hero-art-caption">THINK · PLAY · MASTER</span>
-        </div>
-      </section>
-      <section className="showcase-account" aria-label="حساب اللاعب">
-        <div className="showcase-account-heading"><div><span className="eyebrow">PLAYER IDENTITY</span><h2>{piUser ? "مرحباً بعودتك، " + piUser.username : "مرحباً بك في Pi Chess"}</h2><p>{piUser ? "ملفك متصل بهوية Pi Network." : "سجّل الدخول لعرض تقييمك وترتيبك الحقيقي."}</p></div><span className={piUser ? "verified-pill" : "guest-pill"}>{piUser ? "✓ VERIFIED ACCOUNT" : "GUEST PLAYER"}</span></div>
-        <div className="showcase-account-body">
-          <div className="showcase-avatar">{piUser ? piUser.username.slice(0,1).toUpperCase() : "♟"}</div>
-          <div className="showcase-player-name"><b>{piUser ? "@" + piUser.username : "لاعب زائر"}</b><small>{piUser ? "Connected via Pi Network · Signed in with Pi Account" : "Pi Network account not connected"}</small></div>
-          <div className="showcase-stat"><small>RATING</small><b>{playerProfile ? playerProfile.rating : "—"}</b><span>{playerProfile ? "ELO" : "بعد تسجيل الدخول"}</span></div>
-          <div className="showcase-stat"><small>WORLD RANK</small><b>{piUser && leaderboard.findIndex(player => player.username.toLowerCase() === piUser.username.toLowerCase()) >= 0 ? "#" + (leaderboard.findIndex(player => player.username.toLowerCase() === piUser.username.toLowerCase()) + 1) : "—"}</b><span>{globalReady ? "من قائمة أفضل 10" : "غير متاح حالياً"}</span></div>
-        </div>
-        <div className="showcase-account-footer"><span>◈ {piUser ? "Connected via Pi Network" : "Secure Pi Network Login"}</span><span>{piUser ? "✓ Pi account verified in this session" : "سجّل الدخول لربط حسابك"}</span>{!piUser && <button type="button" className="pi-login" onClick={loginPi} disabled={authBusy}>{authBusy ? "جارٍ التحقق…" : "تسجيل الدخول عبر Pi"}</button>}</div>
-      </section>
-      <section className="home-actions grandmaster-home" aria-label="ابدأ اللعب">
-        <div className="home-actions-heading">
-          <div><div className="eyebrow">YOUR NEXT MOVE</div><h2>ابدأ اللعب الآن</h2><p>اختر ساحة التحدي المناسبة لك.</p></div>
-          <span className="home-rating">{piUser ? (playerProfile?.rating ?? "—") + " ELO" : "PI CHESS"}</span>
-        </div>
-        <div className="home-action-grid grandmaster-grid">
-          <button type="button" className="home-action-card home-action-player" onClick={() => startFromHome("online")}>
-            <span className="home-action-icon">♟♟</span><span className="home-action-copy"><b>لاعب ضد لاعب</b><small>منافسات مباشرة مع لاعبين حول العالم.</small></span><span className="home-action-arrow">←</span>
-          </button>
-          <button type="button" className="home-action-card home-action-ai" onClick={() => startFromHome("computer")}>
-            <span className="home-action-icon">♞</span><span className="home-action-copy"><b>شطرنج الذكاء الاصطناعي</b><small>تدرّب ضد Stockfish بمستويات متعددة.</small></span><span className="home-action-arrow">←</span>
-          </button>
-          <button type="button" className="home-action-card home-action-tournament" onClick={openWorldTournaments}>
-            <span className="home-action-icon">🏆</span><span className="home-action-copy"><b>البطولات العالمية</b><small>اكتشف البطولات المفتوحة وانضم للمنافسة.</small></span><span className="home-action-arrow">←</span>
-          </button>
-          <button type="button" className="home-action-card home-action-leaderboard" onClick={openLeaderboards}>
-            <span className="home-action-icon">♛</span><span className="home-action-copy"><b>التصنيف العالمي</b><small>تابع أفضل اللاعبين وترتيبك بينهم.</small></span><span className="home-action-arrow">←</span>
-          </button>
-        </div>
-        <div className="featured-event">
-          <div className="featured-event-art"><span>♜</span><small>PI CHESS · GLOBAL ARENA</small></div>
-          <div className="featured-event-copy">
-            <div className="featured-label"><Trophy size={14} /> البطولة المميزة</div>
-            {tournaments.length ? <><h3>{tournaments[0].name}</h3><p>المنظم @{tournaments[0].organizer} · {tournaments[0].entrants}/{tournaments[0].max_players} لاعب</p><button type="button" onClick={() => joinTournament(tournaments[0].id)} disabled={tournaments[0].status !== "open"}>انضم إلى البطولة</button></> : <><h3>بطولات Pi Chess قادمة</h3><p>ستظهر هنا البطولة المنشورة التالية عند توفرها في الساحة العالمية.</p><button type="button" onClick={openWorldTournaments}>استكشف البطولات</button></>}
+        <section className="premium-hero" aria-labelledby="premium-hero-title">
+          <div className="premium-hero-copy">
+            <span className="premium-eyebrow"><span className="premium-live-dot" /> PI NETWORK · GLOBAL CHESS EXPERIENCE</span>
+            <p className="premium-welcome">{language === "en" ? "WELCOME TO PiCHESS" : "مرحباً بك في PiCHESS"}</p>
+            <h1 id="premium-hero-title">{language === "en" ? <>START YOUR CHESS <em>JOURNEY</em></> : <>ابدأ <em>رحلتك</em> في عالم الشطرنج</>}</h1>
+            <p className="premium-hero-description">{language === "en" ? "Challenge your mind. Master the board. Become a legend." : "تحدَّ عقلك، أتقن الرقعة، واصنع أسطورتك."}</p>
+            <div className="premium-hero-actions">
+              <button type="button" className="premium-start-button" onClick={() => navigateToPage("multiplayer")}>
+                {language === "en" ? "START PLAYING" : "ابدأ اللعب"} <span aria-hidden="true">↗</span>
+              </button>
+              <span className={networkOnline ? "premium-network-state online" : "premium-network-state offline"}>
+                <span />{networkOnline ? (language === "en" ? "ONLINE" : "متصل بالإنترنت") : (language === "en" ? "OFFLINE · LOCAL PLAY AVAILABLE" : "دون اتصال · اللعب المحلي متاح")}
+              </span>
+            </div>
           </div>
-        </div>
-      </section>
-            </>}
+          <div className="premium-hero-stage" aria-hidden="true">
+            <div className="premium-stage-halo" />
+            <div className="premium-stage-ring ring-a" />
+            <div className="premium-stage-ring ring-b" />
+            <div className="premium-stage-grid" />
+            <ChessPieceArt type="k" color="w" className="premium-hero-king" />
+            <ChessPieceArt type="n" color="b" className="premium-hero-knight" />
+            <div className="premium-stage-plinth" />
+            <span className="premium-stage-caption">THINK · PLAY · MASTER</span>
+          </div>
+          <div className="premium-hero-index"><span>01</span><i /> THE ROYAL CHESS ARENA</div>
+        </section>
+
+        <section className="premium-modes" aria-labelledby="premium-modes-title">
+          <div className="premium-section-heading">
+            <div>
+              <span className="premium-eyebrow">{language === "en" ? "CHOOSE YOUR BATTLE" : "اختر ساحة التحدي"}</span>
+              <h2 id="premium-modes-title">{language === "en" ? "CHOOSE YOUR GAME MODE" : "اختر طريقة اللعب"}</h2>
+              <p>{language === "en" ? "Three paths. One ambition: become a chess legend." : "ثلاث تجارب مختلفة، وهدف واحد: أن تصبح أسطورة الشطرنج."}</p>
+            </div>
+            <span className="premium-section-mark">Pi<span>♛</span></span>
+          </div>
+
+          <div className="premium-mode-grid">
+            <button type="button" className="premium-mode-card premium-mode-ai" onClick={() => navigateToPage("ai-chess")} aria-label={language === "en" ? "Open AI Chess" : "افتح الشطرنج ضد الذكاء الاصطناعي"}>
+              <span className="premium-card-number">01 / INTELLIGENCE</span>
+              <span className="premium-mode-art premium-ai-art" aria-hidden="true">
+                <span className="premium-mini-board" />
+                <ChessPieceArt type="k" color="w" className="premium-card-king" />
+                <ChessPieceArt type="n" color="b" className="premium-card-knight" />
+                <span className="premium-duel-beam" />
+              </span>
+              <span className="premium-mode-content">
+                <span className="premium-mode-eyebrow">{language === "en" ? "PLAY AGAINST AI" : "العب ضد الذكاء الاصطناعي"}</span>
+                <b>AI CHESS</b>
+                <small>{language === "en" ? "Challenge the intelligence. Improve your strategy." : "تحدَّ الذكاء الاصطناعي وطوّر استراتيجيتك."}</small>
+                <span className="premium-mode-cta">{language === "en" ? "PLAY NOW" : "العب الآن"} <i>↗</i></span>
+              </span>
+            </button>
+
+            <button type="button" className="premium-mode-card premium-mode-tournament" onClick={openWorldTournaments} aria-label={language === "en" ? "Explore tournaments" : "استكشف البطولات"}>
+              <span className="premium-card-number">02 / GLORY</span>
+              <span className="premium-mode-art premium-trophy-art" aria-hidden="true">
+                <span className="premium-trophy-aura" />
+                <Trophy className="premium-trophy-icon" strokeWidth={1.05} />
+                <span className="premium-trophy-star star-one">✦</span>
+                <span className="premium-trophy-star star-two">✧</span>
+                <span className="premium-trophy-base" />
+                <span className="premium-trophy-pawn">♟</span>
+              </span>
+              <span className="premium-mode-content">
+                <span className="premium-mode-eyebrow">{language === "en" ? "JOIN THE TOURNAMENT" : "انضم إلى البطولة"}</span>
+                <b>TOURNAMENTS</b>
+                <small>{language === "en" ? "Compete with champions. Fight for glory." : "نافس الأبطال، وقاتل من أجل المجد."}</small>
+                <span className="premium-mode-cta">{language === "en" ? "EXPLORE TOURNAMENTS" : "استكشف البطولات"} <i>↗</i></span>
+              </span>
+            </button>
+
+            <button type="button" className="premium-mode-card premium-mode-multiplayer" onClick={() => navigateToPage("multiplayer")} aria-label={language === "en" ? "Open multiplayer" : "افتح اللعب الجماعي"}>
+              <span className="premium-card-number">03 / WORLDWIDE</span>
+              <span className="premium-mode-art premium-multiplayer-art" aria-hidden="true">
+                <span className="premium-duel-board" />
+                <ChessPieceArt type="k" color="w" className="premium-multi-king multi-left" />
+                <ChessPieceArt type="k" color="b" className="premium-multi-king multi-right" />
+                <span className="premium-versus">VS</span>
+                <span className="premium-multi-glow" />
+              </span>
+              <span className="premium-mode-content">
+                <span className="premium-mode-eyebrow">{language === "en" ? "PLAY WITH PLAYERS" : "العب مع لاعبين حقيقيين"}</span>
+                <b>MULTIPLAYER</b>
+                <small>{language === "en" ? "Challenge real players around the world." : "تحدَّ لاعبين حقيقيين من جميع أنحاء العالم."}</small>
+                <span className="premium-mode-cta">{language === "en" ? "PLAY WITH OTHERS" : "العب مع الآخرين"} <i>↗</i></span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {tournaments.length > 0 && <section className="premium-live-event" aria-label={language === "en" ? "Available tournament" : "بطولة متاحة"}>
+          <div className="premium-event-emblem"><Trophy size={28} /></div>
+          <div className="premium-event-copy">
+            <span className="premium-eyebrow">{language === "en" ? "LIVE FROM THE ARENA" : "مباشر من الساحة"}</span>
+            <h3>{tournaments[0].name}</h3>
+            <p>{language === "en" ? `Organizer @${tournaments[0].organizer} · ${tournaments[0].entrants}/${tournaments[0].max_players} players` : `المنظم @${tournaments[0].organizer} · ${tournaments[0].entrants}/${tournaments[0].max_players} لاعب`}</p>
+          </div>
+          <button type="button" onClick={() => openWorldTournaments()}>{language === "en" ? "VIEW EVENT" : "عرض البطولة"} ↗</button>
+        </section>}
+
+        {playerProfile && <section className="premium-player-strip" aria-label={language === "en" ? "Player statistics" : "إحصائيات اللاعب"}>
+          <div><span className="premium-eyebrow">{language === "en" ? "YOUR CHESS IDENTITY" : "هويتك في الشطرنج"}</span><b>{piUser ? "@" + piUser.username : (language === "en" ? "PLAYER PROFILE" : "ملف اللاعب")}</b></div>
+          <div><small>{language === "en" ? "RATING" : "التقييم"}</small><strong>{playerProfile.rating}</strong><span>ELO</span></div>
+          <div><small>{language === "en" ? "GAMES" : "المباريات"}</small><strong>{playerProfile.games_played}</strong></div>
+          <div><small>{language === "en" ? "WINS" : "الانتصارات"}</small><strong>{playerProfile.wins}</strong></div>
+          <button type="button" onClick={() => navigateToPage("profile")}>{language === "en" ? "VIEW PROFILE" : "عرض الملف"} ↗</button>
+        </section>}
+
+        <section className="premium-home-footer">
+          <div><span className="premium-eyebrow">BECOME A CHESS LEGEND</span><h2>{language === "en" ? "YOUR NEXT MOVE DEFINES YOU." : "نقلتك القادمة تصنع الفرق."}</h2></div>
+          <button type="button" onClick={() => navigateToPage("multiplayer")}>{language === "en" ? "ENTER THE ARENA" : "ادخل ساحة المنافسة"} ↗</button>
+        </section>
+
+        <section className="showcase-account premium-account-panel" aria-label={language === "en" ? "Player account" : "حساب اللاعب"}>
+          <div className="showcase-account-heading"><div><span className="eyebrow">PLAYER IDENTITY</span><h2>{piUser ? (language === "en" ? "Welcome back, " : "مرحباً بعودتك، ") + piUser.username : (language === "en" ? "Welcome to Pi Chess" : "مرحباً بك في Pi Chess")}</h2><p>{piUser ? (language === "en" ? "Connected to your Pi Network identity." : "ملفك متصل بهوية Pi Network.") : (language === "en" ? "Sign in to view your real rating and ranking." : "سجّل الدخول لعرض تقييمك وترتيبك الحقيقي.")}</p></div><span className={piUser ? "verified-pill" : "guest-pill"}>{piUser ? "✓ VERIFIED ACCOUNT" : "GUEST PLAYER"}</span></div>
+          <div className="showcase-account-body">
+            <div className="showcase-avatar">{piUser ? piUser.username.slice(0,1).toUpperCase() : "♟"}</div>
+            <div className="showcase-player-name"><b>{piUser ? "@" + piUser.username : (language === "en" ? "Guest Player" : "لاعب زائر")}</b><small>{piUser ? "Connected via Pi Network · Signed in with Pi Account" : "Pi Network account not connected"}</small></div>
+            <div className="showcase-stat"><small>RATING</small><b>{playerProfile ? playerProfile.rating : "—"}</b><span>{playerProfile ? "ELO" : (language === "en" ? "Sign in" : "بعد تسجيل الدخول")}</span></div>
+            <div className="showcase-stat"><small>WORLD RANK</small><b>{piUser && leaderboard.findIndex(player => player.username.toLowerCase() === piUser.username.toLowerCase()) >= 0 ? "#" + (leaderboard.findIndex(player => player.username.toLowerCase() === piUser.username.toLowerCase()) + 1) : "—"}</b><span>{globalReady ? (language === "en" ? "Top 10 leaderboard" : "من قائمة أفضل 10") : (language === "en" ? "Unavailable" : "غير متاح حالياً")}</span></div>
+          </div>
+          <div className="showcase-account-footer"><span>◈ {piUser ? "Connected via Pi Network" : "Secure Pi Network Login"}</span><span>{piUser ? "✓ Pi account verified in this session" : (language === "en" ? "Connect your Pi account" : "سجّل الدخول لربط حسابك")}</span>{!piUser && <button type="button" className="pi-login" onClick={loginPi} disabled={authBusy}>{authBusy ? (language === "en" ? "Verifying…" : "جارٍ التحقق…") : (language === "en" ? "Sign in with Pi" : "تسجيل الدخول عبر Pi")}</button>}</div>
+        </section>
+      </>}
       {activePage === "profile" && <>
       <section className="player-profile" id="profile" aria-label="ملف اللاعب">
         <div className="profile-heading">
