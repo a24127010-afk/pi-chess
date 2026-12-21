@@ -28,7 +28,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm install --ignore-scripts
       - run: node --check server/railway.mjs
+      - run: node --test server/railway-move-validation.test.mjs
       - run: node --check server/pi-a2u.mjs
       - run: node --check server/pi-app-studio-auth.mjs
       - run: node --check server/elo.mjs
