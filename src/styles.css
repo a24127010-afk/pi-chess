@@ -1808,3 +1808,58 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
 @media (max-width: 760px) {
   .app-shell[data-page="multiplayer"] > .game-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Route-level isolation: each navigation destination is a focused screen. */
+.app-shell[data-page="home"] > .route-heading,
+.app-shell[data-page="home"] > .global-hub,
+.app-shell[data-page="home"] > .analysis-preview,
+.app-shell[data-page="home"] > .game-layout,
+.app-shell[data-page="home"] > .challenges-panel,
+.app-shell[data-page="home"] > .player-profile { display:none !important; }
+.app-shell[data-page]:not([data-page="home"]) > .hero,
+.app-shell[data-page]:not([data-page="home"]) > .showcase-account,
+.app-shell[data-page]:not([data-page="home"]) > .home-actions,
+.app-shell[data-page]:not([data-page="home"]) > .player-profile { display:none !important; }
+.app-shell[data-page="multiplayer"] > .global-hub,
+.app-shell[data-page="multiplayer"] > .analysis-preview { display:none !important; }
+.app-shell[data-page="multiplayer"] > .game-layout,
+.app-shell[data-page="multiplayer"] > .challenges-panel { display:grid !important; }
+.app-shell[data-page="multiplayer"] .game-layout .difficulty { display:none !important; }
+.app-shell[data-page="create-room"] > .global-hub,
+.app-shell[data-page="create-room"] > .analysis-preview,
+.app-shell[data-page="create-room"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="create-room"] > .game-layout { display:grid !important; }
+.app-shell[data-page="create-room"] > .game-layout .board-card { display:none !important; }
+.app-shell[data-page="create-room"] > .game-layout > aside { width:100%; max-width:760px; margin-inline:auto; }
+.app-shell[data-page="create-room"] > .game-layout > aside > :not(.online-controls):not(.online-card) { display:none !important; }
+.app-shell[data-page="create-room"] .online-controls { display:flex !important; flex-direction:column; }
+.app-shell[data-page="ai-chess"] > .global-hub,
+.app-shell[data-page="ai-chess"] > .analysis-preview,
+.app-shell[data-page="ai-chess"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="ai-chess"] > .game-layout { display:grid !important; }
+.app-shell[data-page="tournaments"] > .analysis-preview,
+.app-shell[data-page="tournaments"] > .game-layout,
+.app-shell[data-page="tournaments"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="tournaments"] > .global-hub { display:block !important; }
+.app-shell[data-page="tournaments"] .global-hub .hub-card:first-child { display:none !important; }
+.app-shell[data-page="tournaments"] .global-hub .hub-grid { grid-template-columns:minmax(0,1fr) !important; }
+.app-shell[data-page="leaderboards"] > .analysis-preview,
+.app-shell[data-page="leaderboards"] > .game-layout,
+.app-shell[data-page="leaderboards"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="leaderboards"] > .global-hub { display:block !important; }
+.app-shell[data-page="leaderboards"] .global-hub .hub-card:last-child { display:none !important; }
+.app-shell[data-page="leaderboards"] .global-hub .hub-grid { grid-template-columns:minmax(0,1fr) !important; }
+.app-shell[data-page="analysis"] > .global-hub,
+.app-shell[data-page="analysis"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="analysis"] > .analysis-preview { display:block !important; }
+.app-shell[data-page="analysis"] > .game-layout { display:grid !important; }
+.app-shell[data-page="profile"] > .global-hub,
+.app-shell[data-page="profile"] > .analysis-preview,
+.app-shell[data-page="profile"] > .game-layout,
+.app-shell[data-page="profile"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="profile"] > .player-profile { display:block !important; }
+@media (max-width:760px) {
+ .app-shell[data-page="multiplayer"] > .game-layout,
+ .app-shell[data-page="create-room"] > .game-layout { grid-template-columns:minmax(0,1fr) !important; }
+}
