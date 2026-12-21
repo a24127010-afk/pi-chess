@@ -52,13 +52,24 @@ function addTrophy(group: THREE.Group) {
   group.add(mesh(new THREE.CylinderGeometry(.42,.48,.18,48),gold,[0,.34,0]));
   group.add(mesh(new THREE.BoxGeometry(.92,.12,.58),shadow,[0,.19,0]));
   group.add(mesh(new THREE.BoxGeometry(1.04,.09,.68),bright,[0,.1,0]));
+  // Royal crown crest mounted on the cup: five raised points and a bright central jewel.
+  const crownGold=metal(0xffd978,.12), crownShadow=metal(0x875518,.2);
+  const crownBase=mesh(new THREE.CylinderGeometry(.25,.29,.12,48),crownShadow,[0,1.02,.43]); group.add(crownBase);
+  const crownBand=mesh(new THREE.TorusGeometry(.25,.035,12,48),bright,[0,1.09,.43]); crownBand.rotation.x=Math.PI/2; group.add(crownBand);
   for(let i=0;i<5;i++) {
-    const star=mesh(new THREE.OctahedronGeometry(.045,1),bright,[(i-2)*.25,1.92+(i%2)*.1,.08]);
+    const x=(i-2)*.105, y=1.19+(i===2?.16:(i%2===0?.08:0));
+    const point=mesh(new THREE.ConeGeometry(.055,.22,5),crownGold,[x,y,.43]); point.rotation.z=(2-i)*-.12; group.add(point);
+    group.add(mesh(new THREE.SphereGeometry(.035,12,10),bright,[x,y+.105,.43]));
+  }
+  group.add(mesh(new THREE.OctahedronGeometry(.075,1),bright,[0,1.28,.47]));
+  for(let i=0;i<3;i++) {
+    const star=mesh(new THREE.OctahedronGeometry(.035,1),bright,[(i-1)*.34,1.96+(i%2)*.08,.08]);
     group.add(star);
   }
 }
 function addKing(group: THREE.Group, color: number, x: number, turn: number) {
-  const body=metal(color,.17), edge=metal(color===0xf2cb68?0xffefb0:0xd7e0ed,.12), dark=metal(color===0xf2cb68?0x8a5a18:0x53647c,.25);
+  const isWhite=color===0xf2f4f7;
+  const body=metal(color,.2), edge=metal(isWhite?0xffffff:0x748196,.12), dark=metal(isWhite?0x9aa6b6:0x03070d,.25);
   const lathe=(points:[number,number][],mat:THREE.Material)=>group.add(mesh(new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),48),mat,[x,0,0]));
   lathe([[0,.04],[.32,.04],[.38,.1],[.37,.16],[.28,.2],[.24,.27],[.18,.36],[.14,.54],[.19,.67],[.14,.77],[0,.8]],body);
   lathe([[0,.14],[.31,.14],[.32,.2],[.26,.24],[0,.24]],edge);
@@ -70,15 +81,15 @@ function addKing(group: THREE.Group, color: number, x: number, turn: number) {
   group.rotation.y=turn;
 }
 function addDuel(group: THREE.Group) {
-  const gold=metal(0xf1c75d,.15), silver=metal(0xd4dbe7,.18), dark=metal(0x152238,.34);
-  const board=mesh(new THREE.BoxGeometry(2.25,.12,1.25),dark,[0,.08,0]); group.add(board);
+  const gold=metal(0xd7ad61,.22), ivory=metal(0xf0f2f5,.28), graphite=metal(0x101722,.34);
+  const board=mesh(new THREE.BoxGeometry(2.25,.12,1.25),graphite,[0,.08,0]); group.add(board);
   const rail=mesh(new THREE.BoxGeometry(2.32,.035,1.32),gold,[0,.15,0]); group.add(rail);
   for(let i=0;i<8;i++) for(let j=0;j<4;j++) {
-    const tile=mesh(new THREE.BoxGeometry(.27,.018,.27),(i+j)%2?gold:silver,[(i-3.5)*.27,.16,(j-1.5)*.27]);
+    const tile=mesh(new THREE.BoxGeometry(.27,.018,.27),(i+j)%2?ivory:graphite,[(i-3.5)*.27,.16,(j-1.5)*.27]);
     tile.material=(tile.material as THREE.Material).clone(); (tile.material as THREE.MeshStandardMaterial).roughness=.35; group.add(tile);
   }
-  addKing(group,gold.color.getHex(),-.63,.16);
-  addKing(group,silver.color.getHex(),.63,Math.PI-.16);
+  addKing(group,ivory.color.getHex(),-.63,.16);
+  addKing(group,graphite.color.getHex(),.63,Math.PI-.16);
   const halo=mesh(new THREE.TorusGeometry(1.12,.012,8,96),gold,[0,.22,0]); halo.rotation.x=Math.PI/2; group.add(halo);
 }
 function dispose(group: THREE.Object3D) {
