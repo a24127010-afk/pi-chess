@@ -1211,11 +1211,11 @@ export default function App() {
         <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
-        <button type="button" onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
-        <button type="button" onClick={() => navigateToPage("multiplayer")}>♟ اللعب الجماعي</button>
-        <button type="button" onClick={() => navigateToPage("ai-chess")}>♞ الذكاء الاصطناعي</button>
-        <button type="button" onClick={() => navigateToPage("tournaments")}>♜ البطولات</button>
-        <button type="button" onClick={() => navigateToPage("leaderboards")}>♛ التصنيف</button>
+        <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
+        <button type="button" className={activePage === "multiplayer" || activePage === "create-room" ? "active" : ""} aria-current={activePage === "multiplayer" || activePage === "create-room" ? "page" : undefined} onClick={() => navigateToPage("multiplayer")}>♟ اللعب الجماعي</button>
+        <button type="button" className={activePage === "ai-chess" ? "active" : ""} aria-current={activePage === "ai-chess" ? "page" : undefined} onClick={() => navigateToPage("ai-chess")}>♞ الذكاء الاصطناعي</button>
+        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}>♜ البطولات</button>
+        <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}>♛ التصنيف</button>
       </nav>
       {activePage !== "home" && <section className="route-heading" aria-labelledby="route-page-title">
         <div className="route-heading-icon" aria-hidden="true">{PAGE_META[activePage].icon}</div>
