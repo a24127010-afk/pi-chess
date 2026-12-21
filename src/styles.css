@@ -2230,3 +2230,140 @@ button.notification-link:focus-visible {
   outline:2px solid var(--gm-gold-light);
   outline-offset:3px;
 }
+
+
+/* Grandmaster reference alignment: midnight navy, obsidian and restrained gold. */
+:root {
+  --gm-navy:#071629;
+  --gm-navy-raised:#10233b;
+  --gm-obsidian:#05080d;
+  --gm-gold:#D4AF37;
+  --gm-gold-light:#F4D779;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(23,67,112,.42),transparent 42rem),
+    radial-gradient(ellipse at 0% 55%,rgba(19,54,91,.22),transparent 30rem),
+    linear-gradient(180deg,#071629 0%,#050a12 52%,#03070c 100%) !important;
+  background-attachment:fixed;
+}
+.app-shell { max-width:1040px; }
+.topbar {
+  min-height:82px;
+  background:linear-gradient(180deg,rgba(5,15,29,.96),rgba(5,12,22,.76));
+}
+.grandmaster-brand .brand-mark {
+  width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle,#3b2e0e,#11131a 72%) !important;
+  border:1px solid rgba(240,217,130,.8) !important;
+  font-size:30px;
+}
+.grandmaster-brand small {
+  display:block;margin-top:2px;color:#c6b77d;
+  font-size:9px;letter-spacing:1.4px;
+}
+.header-rating {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:116px;padding:9px 14px;border:1px solid rgba(240,217,130,.7);
+  border-radius:999px;color:#F4D779;font-size:13px;font-weight:800;
+  background:linear-gradient(145deg,rgba(22,38,57,.96),rgba(7,12,20,.96));
+}
+.notification-link {
+  width:40px;height:40px;border:1px solid rgba(212,175,55,.28);
+  border-radius:50%;color:#F4D779;background:#101b2a;
+}
+.grandmaster-hero {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.82fr);
+  align-items:center;gap:22px;padding:28px 30px;
+  border:1px solid rgba(240,217,130,.75) !important;border-radius:22px;
+  background:
+    radial-gradient(circle at 78% 52%,rgba(212,175,55,.28),transparent 34%),
+    linear-gradient(110deg,#111a27 0%,#07101b 55%,#18253a 100%) !important;
+  box-shadow:0 0 0 3px rgba(212,175,55,.06),0 20px 55px #0009 !important;
+}
+.hero-copy {text-align:right;}
+.hero h1 {font-size:clamp(30px,4vw,48px);line-height:1.22;}
+.hero-chess-art {
+  min-height:190px;display:grid;place-items:center;position:relative;
+  border:1px solid rgba(212,175,55,.2);border-radius:18px;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 70%,rgba(212,175,55,.25),transparent 50%),
+    repeating-linear-gradient(135deg,transparent 0 20px,rgba(212,175,55,.035) 21px 22px),
+    linear-gradient(145deg,#0b1b2e,#080c12);
+}
+.hero-piece {filter:drop-shadow(0 9px 10px #000b);}
+.hero-king {font-size:clamp(92px,13vw,145px);color:#F2D47A;}
+.hero-knight {font-size:clamp(62px,8vw,90px);color:#f8f0dc;margin-inline-start:90px;margin-top:-100px;}
+.hero-art-caption {position:absolute;bottom:12px;color:#d7bd67;font-size:9px;letter-spacing:3px;}
+.start-playing-button {
+  min-width:190px;padding:13px 24px;border-radius:999px;
+  background:linear-gradient(135deg,#f7df8b,#d4af37 58%,#98701a) !important;
+  color:#120f08 !important;font-weight:900;box-shadow:0 9px 28px #d4af3738 !important;
+}
+.showcase-account,.home-actions,.featured-event {
+  border-radius:20px !important;
+  background:linear-gradient(145deg,rgba(14,31,50,.98),rgba(5,12,21,.98)) !important;
+  border-color:rgba(205,219,235,.28) !important;
+}
+.showcase-account-heading h2 {color:#f8f2df;}
+.showcase-avatar {
+  border:3px solid #D4AF37 !important;
+  background:radial-gradient(circle at 35% 25%,#28415d,#080e17 70%) !important;
+  box-shadow:0 0 0 4px rgba(212,175,55,.13);
+}
+.showcase-stat b {color:#F4D779 !important;}
+.showcase-account-footer {
+  border-top-color:rgba(212,175,55,.2) !important;color:#d7cda9 !important;
+}
+.grandmaster-home {padding:22px !important;}
+.home-actions-heading h2 {color:#F7E9BD !important;}
+.grandmaster-grid {gap:12px !important;}
+.grandmaster-grid .home-action-card {
+  min-height:132px;padding:18px;border-radius:19px !important;
+  background:linear-gradient(145deg,#192b40,#091321) !important;
+  border:1px solid rgba(192,205,220,.32) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 12px 28px #0007 !important;
+}
+.home-action-icon {
+  color:#F4D779 !important;text-shadow:0 3px 14px #d4af3766;
+}
+.home-action-copy b {color:#f5f0df !important;font-size:16px;}
+.home-action-copy small {color:#c3cbd5 !important;}
+.home-action-arrow {
+  color:#151006 !important;
+  background:linear-gradient(135deg,#f5dc83,#c99b28) !important;
+}
+.featured-event {
+  background:
+    radial-gradient(circle at 85% 50%,rgba(31,75,122,.35),transparent 40%),
+    linear-gradient(110deg,#14263b,#080e18) !important;
+}
+.featured-label,.featured-event-copy h3 {color:#F4D779 !important;}
+.pi-login.hero-pi-login,.showcase-account-footer .pi-login {
+  background:linear-gradient(135deg,#3d1a83,#21104f) !important;
+  border-color:#9a75e7 !important;color:#fff !important;
+}
+.showcase-bottom-nav {
+  background:rgba(4,12,22,.97) !important;
+  border-color:rgba(212,175,55,.48) !important;
+  box-shadow:0 -8px 32px #0008,0 0 22px rgba(212,175,55,.08);
+}
+.route-heading,.standalone-page,.ai-level-selection,.create-room-page {
+  background:linear-gradient(145deg,#10233a,#060c15) !important;
+  border-color:rgba(212,175,55,.32) !important;
+}
+@media(max-width:700px) {
+  .grandmaster-hero {grid-template-columns:1fr;padding:20px 17px;gap:12px;}
+  .hero-chess-art {min-height:135px;grid-row:1;}
+  .hero-copy {text-align:center;}
+  .grandmaster-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  .grandmaster-grid .home-action-card {min-height:150px;padding:13px;}
+  .showcase-account-body {grid-template-columns:auto 1fr 1fr;gap:10px;}
+  .showcase-account-footer {flex-wrap:wrap;}
+  .header-rating {min-width:auto;padding:7px 10px;font-size:11px;}
+}
+@media(max-width:390px) {
+  .grandmaster-grid {grid-template-columns:1fr !important;}
+  .topbar-actions {gap:6px;}
+  .grandmaster-brand small {font-size:8px;}
+}
