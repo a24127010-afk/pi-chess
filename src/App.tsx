@@ -69,19 +69,19 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   return <svg className={"chess-piece-art " + (light ? "piece-light" : "piece-dark") + " " + className} viewBox="0 0 100 125" role="img" aria-label={(light ? "White " : "Black ") + ({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]} focusable="false">
     <defs>
       <linearGradient id={gold} x1="0" y1="0" x2="1" y2="0.2">
-        <stop offset="0" stopColor={light ? "#111722" : "#422b12"}/>
-        <stop offset=".12" stopColor={light ? "#303b4b" : "#9c6824"}/>
-        <stop offset=".28" stopColor={light ? "#e3e8f0" : "#e4b85b"}/>
-        <stop offset=".43" stopColor={light ? "#18212d" : "#805018"}/>
-        <stop offset=".58" stopColor={light ? "#9aa7b8" : "#f0c76d"}/>
-        <stop offset=".76" stopColor={light ? "#080d14" : "#6e4316"}/>
-        <stop offset=".9" stopColor={light ? "#566273" : "#d7a34b"}/>
-        <stop offset="1" stopColor={light ? "#03060b" : "#3b260f"}/>
+        <stop offset="0" stopColor={light ? "#8b95a4" : "#03060b"}/>
+        <stop offset=".12" stopColor={light ? "#d5dce5" : "#111722"}/>
+        <stop offset=".28" stopColor={light ? "#ffffff" : "#566273"}/>
+        <stop offset=".43" stopColor={light ? "#aab5c3" : "#080d14"}/>
+        <stop offset=".58" stopColor={light ? "#f3f5f8" : "#303b4b"}/>
+        <stop offset=".76" stopColor={light ? "#9aa7b8" : "#05090f"}/>
+        <stop offset=".9" stopColor={light ? "#e8edf3" : "#202a38"}/>
+        <stop offset="1" stopColor={light ? "#667386" : "#020407"}/>
       </linearGradient>
       <linearGradient id={edge} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={light ? "#cbd4e0" : "#f0c66d"}/>
-        <stop offset=".35" stopColor={light ? "#566273" : "#966323"}/>
-        <stop offset="1" stopColor={light ? "#070b11" : "#35210e"}/>
+        <stop offset="0" stopColor={light ? "#ffffff" : "#748196"}/>
+        <stop offset=".35" stopColor={light ? "#c4ccd7" : "#263142"}/>
+        <stop offset="1" stopColor={light ? "#667386" : "#03060b"}/>
       </linearGradient>
       <filter id={shadow} x="-45%" y="-35%" width="190%" height="195%">
         <feGaussianBlur in="SourceAlpha" stdDeviation="2.8" result="blur"/>
