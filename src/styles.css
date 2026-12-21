@@ -1508,3 +1508,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
 
 /* Membership checkout is intentionally not presented as an active purchase feature until server payment verification is enabled. */
 .app-shell > .pi-premium-panel { display:none !important; }
+
+
+/* Reference composition: player identity precedes the main play banner. */
+.app-shell[data-page="home"] { display:flex;flex-direction:column; }
+.app-shell[data-page="home"] > .topbar { order:0; }
+.app-shell[data-page="home"] > .main-nav { display:none !important; }
+.app-shell[data-page="home"] > .showcase-account { order:1; }
+.app-shell[data-page="home"] > .hero { order:2; }
+.app-shell[data-page="home"] > .home-actions { order:3; }
+.app-shell[data-page="home"] > .footer,
+.app-shell[data-page="home"] > footer { order:8; }
+.app-shell[data-page="home"] > .showcase-bottom-nav { order:9; }
+.app-shell:not([data-page="home"]) > .main-nav { display:none !important; }
