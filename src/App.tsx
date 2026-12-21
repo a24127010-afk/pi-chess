@@ -97,6 +97,7 @@ export default function App() {
   const [tournamentBusy, setTournamentBusy] = useState(false);
   const [joiningTournamentId, setJoiningTournamentId] = useState("");
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
+  const matchmakingAbortRef = useRef<AbortController | null>(null);
   const [roomCreating, setRoomCreating] = useState(false);
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
@@ -278,36 +279,68 @@ export default function App() {
   }
 
   async function startQuickMatch() {
+    if (matchmakingState === "waiting") return;
     if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi أولاً للمطابقة العالمية."); return; }
     if (!apiBase) { setEngineError("خادم المطابقة غير مضبوط."); return; }
     setEngineError("");
+    const controller = new AbortController();
+    matchmakingAbortRef.current?.abort();
+    matchmakingAbortRef.current = controller;
     setMatchmakingState("waiting");
     try {
+      const headers = { Authorization: "Bearer " + sessionToken };
       const response = await fetch(apiBase + "/api/matchmaking/join", {
-        method: "POST", headers: { Authorization: "Bearer " + sessionToken }
+        method: "POST", headers, signal: controller.signal, cache: "no-store"
       });
-      const data = await response.json() as { status?: string; roomId?: string; error?: string };
-      if (!response.ok) throw new Error(data.error || "تعذرت المطابقة");
-      if (data.status === "matched" && data.roomId) {
-        setMatchmakingState("matched");
-        setRoomCode(data.roomId);
-        try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
-        setMode("online");
-        connectOnline(data.roomId, sessionToken);
-      } else {
-        setMatchmakingState("waiting");
+      const joined = await response.json() as { status?: string; roomId?: string; error?: string };
+      if (!response.ok) throw new Error(joined.error || "تعذرت المطابقة");
+
+      // The queue is asynchronous: poll its authenticated status endpoint until
+      // the Durable Object assigns a room, or the player cancels.
+      let result = joined;
+      for (let attempt = 0; !controller.signal.aborted && attempt < 150; attempt++) {
+        if (result.status === "matched" && result.roomId) {
+          setMatchmakingState("matched");
+          setRoomCode(result.roomId);
+          try { localStorage.setItem(SAVED_ROOM_KEY, result.roomId); } catch { /* storage may be unavailable */ }
+          setMode("online");
+          connectOnline(result.roomId, sessionToken);
+          matchmakingAbortRef.current = null;
+          return;
+        }
+        if (result.status !== "waiting") throw new Error("انتهى طلب المطابقة. حاول بدء البحث من جديد.");
+        await new Promise(resolve => window.setTimeout(resolve, 2000));
+        if (controller.signal.aborted) return;
+        const statusResponse = await fetch(apiBase + "/api/matchmaking/status", {
+          method: "GET", headers, cache: "no-store", signal: controller.signal
+        });
+        const status = await statusResponse.json() as { status?: string; roomId?: string; error?: string };
+        if (!statusResponse.ok) throw new Error(status.error || "تعذر تحديث حالة البحث عن خصم");
+        result = status;
+      }
+      if (!controller.signal.aborted) {
+        await fetch(apiBase + "/api/matchmaking/leave", { method: "POST", headers }).catch(() => undefined);
+        setMatchmakingState("idle");
+        setEngineError("لم نعثر على خصم خلال خمس دقائق. يمكنك المحاولة مرة أخرى.");
       }
     } catch (error) {
-      setMatchmakingState("idle");
-      setEngineError(error instanceof Error ? error.message : "تعذرت المطابقة");
+      if (!controller.signal.aborted) {
+        setMatchmakingState("idle");
+        setEngineError(error instanceof Error ? error.message : "تعذرت المطابقة");
+      }
+    } finally {
+      if (matchmakingAbortRef.current === controller) matchmakingAbortRef.current = null;
     }
   }
 
   async function cancelQuickMatch() {
+    matchmakingAbortRef.current?.abort();
+    matchmakingAbortRef.current = null;
     if (sessionToken && apiBase) {
       await fetch(apiBase + "/api/matchmaking/leave", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } }).catch(() => undefined);
     }
     setMatchmakingState("idle");
+    setEngineError("تم إلغاء البحث عن خصم.");
   }
 
   async function createTournament() {
@@ -1114,7 +1147,7 @@ export default function App() {
         </div>
         <div className="route-heading-actions">
           {activePage === "multiplayer"
-            ? <><button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث…" : piUser ? "العب الآن" : "تسجيل الدخول للمطابقة"}</button><button type="button" className="route-secondary-action" onClick={() => navigateToPage("create-room")}>إنشاء غرفة</button></>
+            ? <><button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث عن خصم…" : piUser ? "العب الآن" : "تسجيل الدخول للمطابقة"}</button>{matchmakingState === "waiting" && <button type="button" className="route-secondary-action" onClick={() => void cancelQuickMatch()}>إلغاء البحث</button>}<button type="button" className="route-secondary-action" onClick={() => navigateToPage("create-room")}>إنشاء غرفة</button></>
              : activePage === "create-room"
                ? <button type="button" className="route-primary-action" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>{roomCreating ? "جارٍ إنشاء الغرفة…" : "إنشاء الغرفة الآن"}</button>
              : activePage === "ai-chess"
