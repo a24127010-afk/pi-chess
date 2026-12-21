@@ -1234,6 +1234,7 @@ export default function App() {
               : <button type="button" className="route-home-action" onClick={() => navigateToPage("home")}>الرئيسية</button>}
         </div>
       </section>}
+      {activePage === "home" && <>
       <section className="hero grandmaster-hero">
         <div className="hero-copy">
           <div className="eyebrow">PI NETWORK · GLOBAL CHESS EXPERIENCE</div>
@@ -1293,6 +1294,8 @@ export default function App() {
           </div>
         </div>
       </section>
+            </>}
+      {activePage === "profile" && <>
       <section className="player-profile" id="profile" aria-label="ملف اللاعب">
         <div className="profile-heading">
           <div><div className="eyebrow">YOUR CHESS IDENTITY</div><h2>ملف اللاعب</h2><p>إنجازاتك ونتائجك الحقيقية في مباريات Pi Chess العالمية.</p></div>
@@ -1390,6 +1393,8 @@ export default function App() {
         )}
       </section>
             <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
+      </>}
+      </>}
       <section className="global-hub" id="arena">
         <div className="hub-heading">
           <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
