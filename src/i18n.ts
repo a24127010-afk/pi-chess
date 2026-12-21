@@ -51,7 +51,7 @@ export function applyDocumentLanguage(language: AppLanguage): void {
   document.querySelectorAll<HTMLElement>("body *").forEach(element => {
     attrs.forEach(attr => {
       const value = element.getAttribute(attr);
-      if (value) element.setAttribute(attr, translateText(value, language));
+      if (value) { const translated = translateText(value, language); if (translated !== value) element.setAttribute(attr, translated); }
     });
   });
 }
