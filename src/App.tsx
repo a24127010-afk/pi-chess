@@ -1394,36 +1394,6 @@ export default function App() {
       </section>
             <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
       </>}
-      <section className="global-hub" id="arena">
-        <div className="hub-heading">
-          <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
-          <span className={globalReady ? "hub-status ready" : "hub-status"}>{globalReady ? "متصل" : "قيد الإعداد"}</span>
-        </div>
-        {globalError && <div className="hub-message">{globalError}</div>}
-        <div className="hub-grid">
-          <div className="hub-card" id="leaderboard">
-            <div className="hub-card-heading"><b>التصنيف العالمي</b><span>TOP 50 · ELO</span></div>
-            <input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" />
-            {leaderboard.length ? (() => { const filtered = leaderboard.filter(player => player.username.toLowerCase().includes(leaderboardQuery.trim().replace(/^@/, "").toLowerCase())); const visible = showAllLeaders ? filtered : filtered.slice(0, 10); return <><div className="leader-search-meta">{filtered.length} نتيجة مطابقة</div>{visible.map(player => { const rank = leaderboard.findIndex(item => item.username === player.username) + 1; return <div className="leader-row" key={player.username}>
-              <span className="leader-rank">{rank <= 3 ? ["🥇","🥈","🥉"][rank - 1] : rank}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
-            </div>; })}{filtered.length === 0 && <div className="hub-empty">لا توجد نتائج مطابقة.</div>}{filtered.length > 10 && <button className="leader-more-button" type="button" onClick={() => setShowAllLeaders(value => !value)}>{showAllLeaders ? "عرض أفضل 10" : "عرض جميع النتائج"}</button>}</>; })() : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تسجيل نتائج مباريات الإنترنت.</div>}
-          </div>
-          <div className="hub-card" id="tournaments">
-            <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
-            {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <div className="tournament-row" key={event.id}>
-              <div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: progress + "%" }} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div>
-              <button onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : event.status !== "open" ? "مغلقة" : "انضم"}</button>
-            </div>; }) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. أنشئ بطولة مجانية وادعُ اللاعبين.</div>}
-            <div className="tournament-create">
-              <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" />
-              <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)}>
-                <option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option>
-              </select>
-              <button onClick={createTournament} disabled={tournamentBusy}>{tournamentBusy ? "جارٍ إنشاء البطولة…" : "إنشاء بطولة مجانية"}</button>
-            </div>
-          </div>
-        </div>
-      </section>
       {activePage === "leaderboards" && <section className="standalone-page leaderboard-page" aria-labelledby="leaderboard-page-title">
         <div className="standalone-page-heading"><span className="eyebrow">GLOBAL PLAYER RANKINGS</span><h2 id="leaderboard-page-title">التصنيف العالمي</h2><p>تابع ترتيب اللاعبين حسب نقاط ELO ونتائجهم في المباريات.</p></div>
         <div className="standalone-toolbar"><input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" /><span>{globalReady ? "البيانات محدثة من الخادم" : "بانتظار اتصال الخادم"}</span></div>
@@ -1488,17 +1458,17 @@ export default function App() {
         <button type="button" className="room-back-link" onClick={() => navigateToPage("multiplayer")}>← العودة إلى صفحة اللعب الجماعي</button>
         <p className="room-feature-note">خيارات زمن المباراة وإعدادات الخصوصية المتقدمة غير معروضة حالياً لأنها غير مدعومة في طلب إنشاء الغرفة الحالي على الخادم.</p>
       </section>}
-      <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
+      {activePage === "multiplayer" && <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
         setRoomCode(roomId);
         setMode("online");
         try { localStorage.setItem(SAVED_ROOM_KEY, roomId); } catch { /* storage may be unavailable */ }
         connectOnline(roomId, sessionToken);
-      }} />
-      <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
+      }} />}
+      {activePage === "analysis" && <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
         <div><span className="eyebrow">LIVE POSITION ANALYSIS</span><h2>تحليل المباراة</h2><p>ملخص مباشر لحالة الرقعة وسجل النقلات الحالية.</p></div>
         <div className="analysis-metrics"><div><small>حالة المباراة</small><b>{status}</b></div><div><small>عدد النقلات</small><b>{game.history().length}</b></div><div><small>الدور الحالي</small><b>{turnLabel}</b></div><div><small>آخر نقلة</small><b>{lastMove ? lastMove.san : "—"}</b></div></div>
         <p className="analysis-note">هذا ملخص لحالة المباراة الحالية؛ لا يعرض تقييماً رقمياً للموقف ما لم يكن تحليل المحرك متاحاً.</p>
-      </section>
+      </section>}
       {activePage === "ai-chess" && !aiGameStarted && <section className="ai-level-selection" aria-labelledby="ai-level-title">
         <div className="ai-level-heading"><span className="eyebrow">CHOOSE YOUR CHALLENGE</span><h2 id="ai-level-title">اختر مستوى خصمك</h2><p>ابدأ بالمستوى المناسب لك، ويمكنك تغيير المستوى لاحقاً أثناء التدريب.</p></div>
         <div className="ai-level-grid">
@@ -1508,7 +1478,7 @@ export default function App() {
         </div>
         <div className="ai-level-footer"><span>{engineReady ? "محرك Stockfish جاهز" : "جارٍ تجهيز محرك Stockfish…"}</span><button type="button" className="route-primary-action" onClick={() => { switchMode("computer"); setAiGameStarted(true); }}>ابدأ المباراة</button></div>
       </section>}
-      <section className="game-layout" id="play">
+      {((activePage === "ai-chess" && aiGameStarted) || (activePage === "multiplayer" && mode === "online" && onlinePlayers === 2)) && <section className="game-layout" id="play">
         <div className="board-card">
           <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
           <div className="chessboard" role="grid" aria-label="رقعة الشطرنج">
@@ -1649,7 +1619,7 @@ export default function App() {
           </div>
           <div className="online-card"><div className="online-icon"><Users size={19} /></div><div><b>مباريات عادلة</b><p>الخادم يتحقق من قانونية النقلات ويزامن حالة الرقعة مع اللاعبين.</p></div></div>
         </aside>
-      </section>
+      </section>}
       <footer>Pi Chess <span>·</span> مشروع مستقل مفتوح المصدر</footer>
       <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}><span>⌂</span><small>الرئيسية</small></button>
