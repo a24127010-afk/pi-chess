@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { buildReplayPosition } from "./replay";
 import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, ShieldCheck, Trophy, History, Target, Download, Bell, House, ChartNoAxesColumnIncreasing, Crown, UserRound } from "lucide-react";
@@ -55,6 +55,8 @@ function createEngineWorker() {
 export default function App() {
   const [activePage, setActivePage] = useState<AppPage>(() => pageFromPath(window.location.pathname));
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [unreadChallengeCount, setUnreadChallengeCount] = useState(0);
+  const handleIncomingChallengeCount = useCallback((count: number) => setUnreadChallengeCount(count), []);
   const [language, setLanguage] = useState<AppLanguage>(() => {
     try { return window.localStorage.getItem("pichess-language") === "en" ? "en" : "ar"; } catch { return "ar"; }
   });
@@ -1221,7 +1223,7 @@ export default function App() {
     <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark"><Crown size={22} strokeWidth={2.2} aria-hidden="true" /></span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
-        <div className="topbar-actions">{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser && <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div>}<span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>عربي</button><button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label={language === "ar" ? "عرض الإشعارات" : "Show notifications"} aria-expanded={notificationsOpen} aria-controls="header-notifications" title={language === "ar" ? "الإشعارات" : "Notifications"}><Bell size={19} strokeWidth={2.2} /><span className="notification-dot" aria-hidden="true" /></button>{notificationsOpen && <div className="notification-popover" id="header-notifications" role="status"><strong>الإشعارات</strong><p>لا توجد إشعارات جديدة حالياً.</p></div>}</div>
+        <div className="topbar-actions">{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser && <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div>}<span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "ELO —"}</span><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "ar" ? "language-choice active" : "language-choice"} aria-pressed={language === "ar"} onClick={() => setLanguage("ar")}>عربي</button><button type="button" className={language === "en" ? "language-choice active" : "language-choice"} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><button type="button" className="notification-link" onClick={() => setNotificationsOpen(open => !open)} aria-label={language === "ar" ? `الإشعارات: ${unreadChallengeCount} تحديات واردة` : `Notifications: ${unreadChallengeCount} incoming challenges`} aria-expanded={notificationsOpen} aria-controls="header-notifications" title={language === "ar" ? "الإشعارات" : "Notifications"}><Bell size={19} strokeWidth={2.2} />{unreadChallengeCount > 0 && <span className="notification-dot" aria-label={String(unreadChallengeCount)} />}</button>{notificationsOpen && <div className="notification-popover" id="header-notifications" role="status"><strong>الإشعارات</strong>{unreadChallengeCount > 0 ? <><p>لديك {unreadChallengeCount} تحديات واردة بانتظار ردك.</p><button type="button" className="notification-open-challenges" onClick={() => { setNotificationsOpen(false); navigateToPage("multiplayer"); }}>عرض التحديات</button></> : <p>لا توجد إشعارات جديدة حالياً.</p>}</div>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
         <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
@@ -1464,7 +1466,7 @@ export default function App() {
         <button type="button" className="room-back-link" onClick={() => navigateToPage("multiplayer")}>← العودة إلى صفحة اللعب الجماعي</button>
         <p className="room-feature-note">خيارات زمن المباراة وإعدادات الخصوصية المتقدمة غير معروضة حالياً لأنها غير مدعومة في طلب إنشاء الغرفة الحالي على الخادم.</p>
       </section>}
-      {activePage === "multiplayer" && <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
+      {activePage === "multiplayer" && <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onIncomingCountChange={handleIncomingChallengeCount} onJoinRoom={(roomId) => {
         setRoomCode(roomId);
         setMode("online");
         try { localStorage.setItem(SAVED_ROOM_KEY, roomId); } catch { /* storage may be unavailable */ }
