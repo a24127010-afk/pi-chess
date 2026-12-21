@@ -1308,6 +1308,26 @@ export default function App() {
           </div>
         </div>
       </section>
+      {activePage === "leaderboards" && <section className="standalone-page leaderboard-page" aria-labelledby="leaderboard-page-title">
+        <div className="standalone-page-heading"><span className="eyebrow">GLOBAL PLAYER RANKINGS</span><h2 id="leaderboard-page-title">التصنيف العالمي</h2><p>تابع ترتيب اللاعبين حسب نقاط ELO ونتائجهم في المباريات.</p></div>
+        <div className="standalone-toolbar"><input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" /><span>{globalReady ? "البيانات محدثة من الخادم" : "بانتظار اتصال الخادم"}</span></div>
+        <div className="standalone-list">
+          {leaderboard.length ? (() => { const filtered = leaderboard.filter(player => player.username.toLowerCase().includes(leaderboardQuery.trim().replace(/^@/, "").toLowerCase())); const visible = showAllLeaders ? filtered : filtered.slice(0, 20); return <>{visible.map(player => { const rank = leaderboard.findIndex(item => item.username === player.username) + 1; return <div className="leader-row standalone-leader-row" key={player.username}><span className="leader-rank">{rank <= 3 ? ["🥇","🥈","🥉"][rank - 1] : rank}</span><b>@{player.username}</b><strong>{player.rating} ELO</strong><small>{player.games_played} مباراة</small></div>; })}{filtered.length === 0 && <div className="hub-empty">لا توجد نتائج مطابقة.</div>}{filtered.length > 20 && <button className="leader-more-button" type="button" onClick={() => setShowAllLeaders(value => !value)}>{showAllLeaders ? "عرض أول 20" : "عرض جميع النتائج"}</button>}</>; })() : <div className="standalone-empty"><span>♛</span><b>التصنيف في انتظار أولى النتائج</b><p>ستظهر أسماء اللاعبين وتقييماتهم هنا بعد تسجيل نتائج مباريات الإنترنت.</p></div>}
+        </div>
+      </section>}
+      {activePage === "tournaments" && <section className="standalone-page tournaments-page" aria-labelledby="tournaments-page-title">
+        <div className="standalone-page-heading"><span className="eyebrow">COMPETE · IMPROVE · WIN</span><h2 id="tournaments-page-title">بطولات Pi Chess</h2><p>انضم إلى منافسات المجتمع أو أنشئ بطولة مجانية وادعُ اللاعبين.</p></div>
+        <div className="standalone-tournament-create">
+          <div><b>أنشئ بطولة جديدة</b><small>اختر اسماً وعدد المشاركين. يتطلب الإنشاء تسجيل الدخول بحساب Pi.</small></div>
+          <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" aria-label="اسم البطولة الجديدة" />
+          <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)} aria-label="عدد اللاعبين"><option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option></select>
+          <button type="button" onClick={createTournament} disabled={tournamentBusy}>{tournamentBusy ? "جارٍ الإنشاء…" : "إنشاء بطولة مجانية"}</button>
+        </div>
+        <div className="standalone-section-title"><h3>البطولات المتاحة</h3><span>{tournaments.length} بطولة</span></div>
+        <div className="standalone-list">
+          {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <article className="standalone-tournament-row" key={event.id}><div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players} مشارك</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{width:progress+"%"}} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div><button type="button" onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : closed ? "مغلقة" : "انضم للبطولة"}</button></article>; }) : <div className="standalone-empty"><span>♜</span><b>لا توجد بطولات منشورة حالياً</b><p>يمكنك إنشاء أول بطولة مجانية من النموذج أعلاه.</p></div>}
+        </div>
+      </section>}
       <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
         setRoomCode(roomId);
         setMode("online");
