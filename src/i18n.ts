@@ -384,8 +384,10 @@ export function translateText(value: string, language: AppLanguage): string {
 export function applyDocumentLanguage(language: AppLanguage, root: Node = document.body): void {
   if (root === document.body) {
     document.documentElement.lang = language;
-    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-    document.body.dir = language === "ar" ? "rtl" : "ltr";
+    // Keep the application shell direction fixed; language changes update text only.
+    // This prevents the header, navigation, cards, and page geometry from flipping.
+    document.documentElement.dir = "rtl";
+    document.body.dir = "rtl";
   }
 
   if (root.nodeType === Node.TEXT_NODE) {
