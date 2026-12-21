@@ -16,9 +16,10 @@ type Props = {
   apiBase?: string;
   sessionToken: string;
   onJoinRoom: (roomId: string) => void;
+  onIncomingCountChange?: (count: number) => void;
 };
 
-export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: Props) {
+export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom, onIncomingCountChange }: Props) {
   const [username, setUsername] = useState("");
   const [playerQuery, setPlayerQuery] = useState("");
   const [players, setPlayers] = useState<Array<{username:string;rating:number;games_played:number;wins:number}>>([]);
@@ -157,6 +158,7 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
   }
 
   const incoming = items.filter(item => item.incoming && item.status === "pending");
+  useEffect(() => { onIncomingCountChange?.(incoming.length); }, [incoming.length, onIncomingCountChange]);
   const outgoing = items.filter(item => !item.incoming && item.status === "pending");
   const acceptedOutgoing = items.filter(item => !item.incoming && item.status === "accepted");
 
