@@ -12,6 +12,7 @@ import OpeningAcademy from "./OpeningAcademy";
 import PiPaymentsPanel from "./PiPaymentsPanel";
 import ChallengesPanel from "./ChallengesPanel";
 import TacticsTrainer from "./TacticsTrainer";
+import GoldChessScene from "./GoldChessScene";
 
 const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
@@ -1599,6 +1600,7 @@ export default function App() {
         <div className="board-card">
           <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
           <div className="chessboard" role="grid" aria-label="رقعة الشطرنج">
+            <GoldChessScene pieces={boardRows.flatMap((rank,rowIndex) => rank.flatMap((piece,colIndex) => piece ? [{ square: `${boardFiles[colIndex]}${onlineColor === "b" ? rowIndex + 1 : 8 - rowIndex}`, type: piece.type, color: piece.color }] : []))} flipped={onlineColor === "b"} />
             {boardRows.map((rank, rowIndex) => rank.map((piece, colIndex) => {
               const displayRank = onlineColor === "b" ? rowIndex + 1 : 8 - rowIndex;
               const square = `${boardFiles[colIndex]}${displayRank}` as Square;
