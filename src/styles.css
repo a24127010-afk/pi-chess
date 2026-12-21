@@ -1393,3 +1393,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
 .tactics-actions button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 9px 5px; border: 1px solid #ffffff18; border-radius: 8px; color: #e7ebf3; background: #242e40; font: inherit; font-size: 10px; cursor: pointer; }
 .tactics-actions button:disabled { opacity: .4; cursor: not-allowed; }
 .tactics-tip { display: block; margin-top: 9px; color: #77869d; font-size: 9px; line-height: 1.6; }
+
+.tactics-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 12px; }
+.tactics-progress > div { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 3px; border: 1px solid #ffffff12; border-radius: 8px; background: #151f30; }
+.tactics-progress b { display: flex; align-items: center; gap: 3px; color: #f5c46a; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tactics-progress small { color: #8e9cb1; font-size: 9px; white-space: nowrap; }
+@media(max-width:380px) { .tactics-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
