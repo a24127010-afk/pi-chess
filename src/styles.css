@@ -3891,3 +3891,20 @@ html[dir="rtl"] .premium-topbar,
   .app-shell[data-page="home"] .premium-hero-board-frame { width:min(83vw,310px); }
   .app-shell[data-page="home"] .premium-hero { padding-inline:12px; }
 }
+
+ 
+/* Real illustrative artwork for the three home entry cards */
+.premium-mode-grid > .premium-showcase-host,.premium-mode-grid > .premium-showcase-canvas {display:none!important}
+.premium-mode-card .premium-mode-art {display:flex!important;visibility:visible!important;opacity:1!important;position:relative;overflow:visible;isolation:isolate}
+.premium-mode-card .premium-mode-art > * {visibility:visible!important}
+.premium-mode-card .premium-illustration-art {height:230px;min-height:230px;flex:0 0 230px;align-items:center;justify-content:center}
+.premium-robot-aura,.premium-player-aura {position:absolute;width:190px;height:170px;border-radius:50%;background:radial-gradient(ellipse,rgba(224,177,83,.3),rgba(224,177,83,.04) 58%,transparent 72%);filter:blur(5px);z-index:-1}
+.premium-robot-portrait {width:74%;height:100%;max-height:190px;overflow:visible;filter:drop-shadow(0 15px 15px rgba(0,0,0,.48))}
+.premium-robot-knight {position:absolute!important;width:74px;height:94px;right:5%;bottom:2%;filter:drop-shadow(0 8px 8px rgba(0,0,0,.6))}
+.premium-robot-label {position:absolute;left:8%;bottom:16%;padding:7px 12px;border:1px solid rgba(244,208,129,.65);border-radius:10px;color:#ffe4a1;background:#101b2b;font-size:12px;font-weight:900;letter-spacing:2px;box-shadow:0 5px 18px #0008}
+.premium-player-portrait {position:absolute;width:46%;height:100%;max-height:185px;bottom:0;filter:drop-shadow(0 12px 12px rgba(0,0,0,.55))}
+.premium-player-portrait.player-one {left:5%;transform:translateY(5px) rotate(-5deg)}
+.premium-player-portrait.player-two {right:5%;transform:translateY(5px) rotate(5deg)}
+.premium-player-board {position:absolute;bottom:0;left:50%;transform:translateX(-50%);padding:6px 14px;border:1px solid rgba(234,194,104,.5);border-radius:999px;color:#f6d88f;background:#091321;font-size:17px;letter-spacing:3px;box-shadow:0 5px 20px #0008}
+.premium-mode-ai .premium-mode-content,.premium-mode-multiplayer .premium-mode-content,.premium-mode-tournament .premium-mode-content {z-index:5}
+@media(max-width:760px){.premium-mode-card .premium-illustration-art{height:205px;min-height:205px;flex-basis:205px}.premium-robot-portrait{max-height:172px}.premium-player-portrait{max-height:165px}}
