@@ -2529,11 +2529,12 @@ html[lang="ar"] .app-shell { direction:rtl; }
   gap: 9px;
   min-width: 0;
 }
-.topbar-actions .header-rating,
-.topbar-actions .notification-link {
+.topbar-actions .header-rating {
   display: inline-flex !important;
 }
 .topbar-actions .notification-link {
+  display: inline-grid !important;
+  place-items: center;
   flex: 0 0 40px;
 }
 .topbar-actions .language-switch {
