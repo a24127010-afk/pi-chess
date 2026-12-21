@@ -123,13 +123,12 @@ export default function PremiumHomeShowcase() {
     const draw=()=>{
       if(!active.current)return;
       if(visible&&!document.hidden) {
-        const rect=root.getBoundingClientRect(), ratio=renderer.getPixelRatio();
-        const width=Math.round(rect.width*ratio), height=Math.round(rect.height*ratio);
+        const rect=root.getBoundingClientRect();
         renderer.setScissorTest(true); renderer.clear(true,true,true);
         targets.forEach((target,index)=>{
           const t=target.getBoundingClientRect();
-          const x=Math.round((t.left-rect.left)*ratio), y=Math.round((rect.bottom-t.bottom)*ratio);
-          const w=Math.round(t.width*ratio), h=Math.round(t.height*ratio);
+          const x=Math.round(t.left-rect.left), y=Math.round(rect.bottom-t.bottom);
+          const w=Math.round(t.width), h=Math.round(t.height);
           if(w<=0||h<=0)return;
           groups.forEach((g,i)=>g.visible=i===index);
           groups[index].rotation.y=reduced?0:Math.sin(performance.now()*.00035+index)*.12;
