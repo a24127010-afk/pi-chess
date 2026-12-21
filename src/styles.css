@@ -2423,3 +2423,52 @@ body {
   .showcase-bottom-nav button svg {width:22px;height:22px;}
   .showcase-bottom-nav button small {font-size:9px !important;}
 }
+
+
+/* Premium Grandmaster header: crown identity, ELO capsule and notification bell. */
+.topbar {
+  min-height: 76px;
+  height: auto;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(212,175,55,.16);
+  background: linear-gradient(180deg, rgba(17,29,46,.42), rgba(11,19,30,.12));
+}
+.grandmaster-brand { gap: 12px; min-width: 0; }
+.grandmaster-brand .brand-mark {
+  width: 42px; height: 42px; flex: 0 0 42px;
+  border: 1px solid rgba(240,217,130,.72); border-radius: 13px;
+  color: #f0d982; background: linear-gradient(145deg,#263348,#111c2c);
+  box-shadow: 0 0 20px rgba(212,175,55,.12), inset 0 1px rgba(255,255,255,.08);
+}
+.grandmaster-brand>span:last-child { gap: 3px; font-size: 13px; line-height: 1.15; }
+.grandmaster-brand>span:last-child b { color: #f0d982; font-weight: 800; letter-spacing: 1.25px; }
+.grandmaster-brand small { color: #8f9caf; font-size: 8px; letter-spacing: 1.8px; }
+.topbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+.header-rating {
+  display:inline-flex; align-items:center; justify-content:center; min-height:36px;
+  padding:0 13px; border:1px solid rgba(212,175,55,.38); border-radius:999px;
+  color:#f0d982; background:linear-gradient(135deg,rgba(212,175,55,.13),rgba(212,175,55,.045));
+  box-shadow:inset 0 1px rgba(255,255,255,.045); font-size:10px; font-weight:800; letter-spacing:1.1px; white-space:nowrap;
+}
+.notification-link {
+  position:relative; display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px;
+  padding:0; border:1px solid rgba(212,175,55,.32); border-radius:13px;
+  color:#f0d982; background:linear-gradient(145deg,rgba(34,48,67,.96),rgba(15,25,40,.96));
+  box-shadow:0 5px 16px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06);
+  cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.notification-link:hover { transform:translateY(-1px); border-color:rgba(240,217,130,.75); background:linear-gradient(145deg,#2a3a50,#172438); }
+.notification-link:active { transform:scale(.96); }
+.notification-link svg { filter:drop-shadow(0 0 5px rgba(212,175,55,.22)); }
+.notification-dot { position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:#e65b62; border:1.5px solid #142033; box-shadow:0 0 8px rgba(230,91,98,.45); }
+.notification-link:focus-visible { outline:2px solid #f0d982; outline-offset:3px; }
+@media (max-width:480px) {
+  .topbar { min-height:68px; padding:8px 0; }
+  .grandmaster-brand { gap:8px; }
+  .grandmaster-brand .brand-mark { width:36px; height:36px; flex-basis:36px; border-radius:11px; }
+  .grandmaster-brand>span:last-child { font-size:10px; }
+  .grandmaster-brand small { font-size:7px; letter-spacing:1.2px; }
+  .topbar-actions { gap:7px; }
+  .header-rating { min-height:33px; padding:0 9px; font-size:9px; }
+  .notification-link { width:36px; height:36px; flex-basis:36px; border-radius:11px; }
+}
