@@ -21,6 +21,14 @@ type Mode = "computer" | "local" | "online";
 type AppPage = "home" | "multiplayer" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
 const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
 function pageFromPath(path: string): AppPage { const normalized = path.replace(/\/+$/, "") || "/"; const match = (Object.entries(PAGE_PATHS) as [AppPage, string][]).find(([, route]) => route === normalized); return match?.[0] ?? "home"; }
+const PAGE_META: Record<Exclude<AppPage, "home">, { eyebrow: string; title: string; description: string; icon: string }> = {
+  multiplayer: { eyebrow: "GLOBAL MULTIPLAYER ARENA", title: "اللعب الجماعي", description: "ابحث عن خصم مناسب، أنشئ غرفة خاصة، أو انضم إلى أصدقائك في مباراة مباشرة.", icon: "♟" },
+  "ai-chess": { eyebrow: "STOCKFISH TRAINING LAB", title: "الذكاء الاصطناعي", description: "تدرّب ضد محرك الشطرنج واختر المستوى الذي يناسب خبرتك.", icon: "♞" },
+  tournaments: { eyebrow: "COMPETE · IMPROVE · WIN", title: "البطولات", description: "اكتشف البطولات المفتوحة، انضم إلى المنافسات، أو أنشئ بطولة مجانية.", icon: "♜" },
+  leaderboards: { eyebrow: "GLOBAL PLAYER RANKINGS", title: "التصنيف العالمي", description: "تابع تقييمات اللاعبين وترتيب المتنافسين في Pi Chess.", icon: "♛" },
+  analysis: { eyebrow: "CHESS POSITION REVIEW", title: "تحليل المباراة", description: "راجع وضع الرقعة وسجل النقلات وأدوات إدارة المباراة.", icon: "▥" },
+  profile: { eyebrow: "YOUR CHESS IDENTITY", title: "الملف الشخصي", description: "إحصائياتك، إنجازاتك، سجل مبارياتك وتطور تقييمك.", icon: "♙" }
+};
 type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
@@ -1081,6 +1089,21 @@ export default function App() {
         <button type="button" onClick={() => navigateToPage("tournaments")}>♜ البطولات</button>
         <button type="button" onClick={() => navigateToPage("leaderboards")}>♛ التصنيف</button>
       </nav>
+      {activePage !== "home" && <section className="route-heading" aria-labelledby="route-page-title">
+        <div className="route-heading-icon" aria-hidden="true">{PAGE_META[activePage].icon}</div>
+        <div className="route-heading-copy">
+          <span className="eyebrow">{PAGE_META[activePage].eyebrow}</span>
+          <h1 id="route-page-title">{PAGE_META[activePage].title}</h1>
+          <p>{PAGE_META[activePage].description}</p>
+        </div>
+        <div className="route-heading-actions">
+          {activePage === "multiplayer"
+            ? <button type="button" className="route-primary-action" onClick={() => void startQuickMatch()} disabled={matchmakingState === "waiting"}>{matchmakingState === "waiting" ? "جارٍ البحث…" : "مطابقة سريعة"}</button>
+            : activePage === "ai-chess"
+              ? <button type="button" className="route-primary-action" onClick={resetGame}>مباراة جديدة</button>
+              : <button type="button" className="route-home-action" onClick={() => navigateToPage("home")}>الرئيسية</button>}
+        </div>
+      </section>}
       <section className="hero grandmaster-hero">
         <div className="hero-copy">
           <div className="eyebrow">PI NETWORK · GLOBAL CHESS EXPERIENCE</div>
