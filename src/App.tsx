@@ -95,6 +95,7 @@ export default function App() {
   const [tournamentBusy, setTournamentBusy] = useState(false);
   const [joiningTournamentId, setJoiningTournamentId] = useState("");
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
+  const [roomCreating, setRoomCreating] = useState(false);
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
   const profileAnalytics = useMemo(() => {
@@ -634,6 +635,7 @@ export default function App() {
   }
 
   async function createOnlineRoom() {
+    if (roomCreating) return;
     setEngineError("");
     if (!sessionToken) {
       setEngineError("سجّل الدخول بحساب Pi أولاً لإنشاء غرفة.");
@@ -643,6 +645,7 @@ export default function App() {
       setEngineError("خادم اللعب غير مضبوط بعد. تحقق من إعدادات API على Railway.");
       return;
     }
+    setRoomCreating(true);
     try {
       const response = await fetch(apiBase + "/api/rooms", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } });
       const data = await response.json() as { roomId?: string; error?: string };
@@ -652,6 +655,8 @@ export default function App() {
       connectOnline(data.roomId, sessionToken);
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر إنشاء الغرفة");
+    } finally {
+      setRoomCreating(false);
     }
   }
 
@@ -1106,7 +1111,7 @@ export default function App() {
         </div>
         <div className="route-heading-actions">
           {activePage === "multiplayer"
-            ? <button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث…" : piUser ? "مطابقة سريعة" : "تسجيل الدخول للمطابقة"}</button>
+            ? <><button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث…" : piUser ? "مطابقة سريعة" : "تسجيل الدخول للمطابقة"}</button><button type="button" className="route-secondary-action" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>{roomCreating ? "جارٍ إنشاء الغرفة…" : "إنشاء غرفة خاصة"}</button></>
             : activePage === "ai-chess"
               ? <button type="button" className="route-primary-action" onClick={resetGame}>مباراة جديدة</button>
               : <button type="button" className="route-home-action" onClick={() => navigateToPage("home")}>الرئيسية</button>}
