@@ -927,6 +927,11 @@ export default function App() {
     setEngineThinking(false);
   }
 
+  useEffect(() => {
+    if (activePage === "multiplayer" && mode !== "online") switchMode("online");
+    if (activePage === "ai-chess" && mode !== "computer") switchMode("computer");
+  }, [activePage]);
+
   function canPlayerMove(allowPromotionChoice = false): boolean {
     if (game.isGameOver() || resigned || onlineResult || engineThinking || (promotionPending && !allowPromotionChoice)) return false;
     if (mode === "computer" && game.turn() !== "w") return false;
