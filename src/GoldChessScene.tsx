@@ -105,18 +105,18 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
     root.parentElement?.classList.add("webgl-ready");
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-4.15,4.15,4.15,-4.15,.1,40);
-    camera.position.set(0,12,0);
-    camera.up.set(0,0,-1);
+    camera.position.set(0,0,12);
+    camera.up.set(0,1,0);
     camera.lookAt(0,0,0);
     scene.add(new THREE.HemisphereLight(0xffe7b0,0x26180c,2.0));
     const key = new THREE.DirectionalLight(0xffe0a0,3.2);
-    key.position.set(-4,9,5); key.castShadow=true;
+    key.position.set(-4,7,8); key.castShadow=true;
     key.shadow.mapSize.set(1024,1024);
     key.shadow.camera.left=-5; key.shadow.camera.right=5; key.shadow.camera.top=5; key.shadow.camera.bottom=-5;
     key.shadow.bias=-0.0003; scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffffff,1.35); fill.position.set(5,6,-4); scene.add(fill);
+    const fill = new THREE.DirectionalLight(0xffffff,1.35); fill.position.set(5,4,7); scene.add(fill);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:.34}));
-    ground.rotation.x=-Math.PI/2; ground.position.y=.012; ground.receiveShadow=true; scene.add(ground);
+    ground.position.z=-.012; ground.receiveShadow=true; scene.add(ground);
     const models: THREE.Group[] = [];
     for (const piece of pieces) {
       const file = piece.square.charCodeAt(0)-97;
@@ -124,7 +124,7 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
       const col = flipped ? 7-file : file;
       const row = flipped ? rank : 7-rank;
       const model = makePiece(piece);
-      model.position.set(col-3.5,.025,row-3.5);
+      model.position.set(col-3.5,3.5-row,.025);
       const scale = piece.type === "k" || piece.type === "q" ? .91 : .86;
       model.scale.setScalar(scale);
       scene.add(model); models.push(model);
