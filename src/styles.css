@@ -1706,3 +1706,15 @@ body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#
 .move-history { background:rgba(4,13,27,.76) !important;border:1px solid rgba(245,197,66,.22) !important; }
 .move-history-heading b { color:#fff0ca !important; }
 .move-history-list,.move-history-empty { color:#c3cede !important; }
+
+
+/* Put the playable arena first on multiplayer entry; social tools remain immediately below it. */
+.app-shell[data-page="multiplayer"] { display:flex;flex-direction:column; }
+.app-shell[data-page="multiplayer"] > .topbar { order:0; }
+.app-shell[data-page="multiplayer"] > .route-heading { order:1; }
+.app-shell[data-page="multiplayer"] > .game-layout { order:2;margin-top:0; }
+.app-shell[data-page="multiplayer"] > .challenges-panel { order:3;margin-top:18px; }
+.app-shell[data-page="multiplayer"] > footer { order:4; }
+.app-shell[data-page="multiplayer"] > .showcase-bottom-nav { order:5; }
+.app-shell[data-page="analysis"] .side-panel { display:none !important; }
+.app-shell[data-page="analysis"] > .game-layout { grid-template-columns:minmax(0,1fr) !important; }
