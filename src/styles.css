@@ -2177,3 +2177,42 @@ footer span { color:var(--gm-gold) !important; }
   color:#F0D982;background:rgba(212,175,55,.1);outline:none;
 }
 .showcase-bottom-nav button.active {box-shadow:inset 0 0 0 1px rgba(212,175,55,.24);}
+
+
+/* Accessibility and final gold-system consistency pass. */
+.hero h1 span {
+  background:none !important;
+  -webkit-background-clip:initial !important;
+  background-clip:initial !important;
+  -webkit-text-fill-color:var(--gm-gold-light) !important;
+  color:var(--gm-gold-light) !important;
+}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:2px solid var(--gm-gold-light) !important;
+  outline-offset:3px;
+}
+.main-nav {
+  display:flex;
+  gap:7px;
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(212,175,55,.42) transparent;
+}
+.main-nav button.active,
+.main-nav button[aria-current="page"] {
+  color:#F8E8B6 !important;
+  border-color:rgba(212,175,55,.55) !important;
+  background:linear-gradient(145deg,rgba(212,175,55,.2),rgba(212,175,55,.07)) !important;
+  box-shadow:inset 0 0 0 1px rgba(212,175,55,.08),0 5px 18px rgba(0,0,0,.2);
+}
+.main-nav button:focus-visible,
+.showcase-bottom-nav button:focus-visible {
+  outline:2px solid var(--gm-gold-light) !important;
+  outline-offset:2px;
+}
+@media(max-width:600px) {
+  .main-nav { margin-inline:-2px; padding:4px 2px 8px; }
+  .main-nav button { min-height:42px; padding:8px 12px; font-size:11px; }
+}
