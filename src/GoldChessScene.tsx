@@ -240,7 +240,9 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
       active.models.push(model);
     }
     active.renderer.render(active.scene,active.camera);
-  // pieceKey contains every render-relevant piece field and board orientation.\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [pieceKey]);
+  // pieceKey contains every render-relevant piece field and board orientation.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pieceKey]);
 
   return <div className="gold-webgl-layer" ref={host} aria-hidden="true" />;
 }
