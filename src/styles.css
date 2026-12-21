@@ -2481,3 +2481,31 @@ body {
 }
 .notification-popover strong { display:block; color:#f0d982; font-size:13px; }
 .notification-popover p { margin:7px 0 0; color:#aab6c8; font-size:11px; line-height:1.7; }
+
+
+/* Persistent bilingual interface controls and direction-aware layout. */
+.language-switch {
+  display:inline-flex; align-items:center; gap:3px; padding:3px;
+  border:1px solid rgba(212,175,55,.3); border-radius:999px;
+  background:rgba(7,15,26,.72); box-shadow:inset 0 1px rgba(255,255,255,.04);
+}
+.language-choice {
+  min-width:31px; height:27px; padding:0 8px; border:0; border-radius:999px;
+  color:#9eacbf; background:transparent; font-size:10px; font-weight:800; cursor:pointer;
+  transition:background .18s ease,color .18s ease;
+}
+.language-choice.active { color:#101827; background:linear-gradient(135deg,#f0d982,#c99a35); box-shadow:0 2px 8px rgba(212,175,55,.22); }
+.language-choice:focus-visible { outline:2px solid #f0d982; outline-offset:2px; }
+html[lang="en"] body { direction:ltr; }
+html[lang="en"] .app-shell { direction:ltr; }
+html[lang="en"] .topbar, html[lang="en"] .topbar-actions { direction:ltr; }
+html[lang="en"] .showcase-bottom-nav { direction:ltr; }
+html[lang="en"] .notification-popover { direction:ltr; text-align:left; right:0; }
+html[lang="en"] .challenge-columns, html[lang="en"] .opening-actions, html[lang="en"] .tactics-actions { direction:ltr; }
+html[lang="en"] input, html[lang="en"] textarea, html[lang="en"] select { direction:ltr; text-align:left; }
+html[lang="ar"] body { direction:rtl; }
+html[lang="ar"] .app-shell { direction:rtl; }
+@media (max-width:480px) {
+  .language-choice { min-width:27px; height:25px; padding:0 6px; font-size:9px; }
+  .language-switch { gap:2px; padding:2px; }
+}
