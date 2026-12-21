@@ -68,7 +68,7 @@ function addTrophy(group: THREE.Group) {
   }
 }
 function addKing(group: THREE.Group, color: number, x: number, turn: number) {
-  const isWhite=color===0xf2f4f7;
+  const isWhite=color===0xf0f2f5;
   const body=metal(color,.2), edge=metal(isWhite?0xffffff:0x748196,.12), dark=metal(isWhite?0x9aa6b6:0x03070d,.25);
   const lathe=(points:[number,number][],mat:THREE.Material)=>group.add(mesh(new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),48),mat,[x,0,0]));
   lathe([[0,.04],[.32,.04],[.38,.1],[.37,.16],[.28,.2],[.24,.27],[.18,.36],[.14,.54],[.19,.67],[.14,.77],[0,.8]],body);
