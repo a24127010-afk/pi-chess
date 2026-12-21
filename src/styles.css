@@ -3650,3 +3650,192 @@ html[dir="rtl"] .premium-topbar,
 .premium-topbar .notification-popover {
   direction: rtl;
 }
+
+
+/* Premium top navigation — approved concept #2.
+   RTL: GRANDMASTER on the right; notification/language/Pi controls flow left.
+   LTR mirrors the same hierarchy without changing any handlers or auth logic. */
+.premium-topbar {
+  direction: inherit;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 76px;
+  padding: 9px 16px;
+  gap: clamp(7px, 1.4vw, 16px);
+  position: sticky;
+  top: 0;
+  isolation: isolate;
+  overflow: visible;
+  border: 1px solid rgba(220, 177, 83, .34);
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  background:
+    linear-gradient(105deg, rgba(7, 14, 27, .985), rgba(17, 31, 53, .975) 52%, rgba(8, 16, 31, .99));
+  box-shadow: 0 10px 26px rgba(0,0,0,.28), inset 0 -1px rgba(240,198,112,.12);
+}
+.premium-topbar::after {
+  content: "♜";
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(224, 179, 83, .2);
+  font-family: Georgia, serif;
+  font-size: 25px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: -1;
+}
+.premium-topbar .grandmaster-brand {
+  order: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 10px;
+  text-decoration: none;
+}
+.premium-topbar .brand-mark {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid rgba(255,235,175,.55);
+  border-radius: 13px;
+  background: linear-gradient(145deg,#fff0ad 0%,#e4b64c 48%,#92601c 100%);
+  box-shadow: 0 0 20px rgba(227,177,72,.2), inset 0 1px rgba(255,255,255,.72);
+}
+.premium-topbar .brand-wordmark {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  direction: ltr;
+  text-align: start;
+  white-space: nowrap;
+}
+.premium-topbar .brand-wordmark b {
+  color: #f8d98f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(13px, 1.45vw, 17px);
+  font-weight: 800;
+  letter-spacing: .075em;
+  line-height: 1.05;
+  text-shadow: 0 1px 12px rgba(241,194,91,.2);
+}
+.premium-topbar .brand-wordmark small {
+  color: #aebbd0;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .105em;
+  line-height: 1.2;
+}
+.premium-topbar-actions {
+  order: 1;
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(5px, .8vw, 10px);
+  min-width: 0;
+}
+.premium-topbar-actions .premium-notification {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(226,184,94,.52);
+  border-radius: 50%;
+  color: #f4d48b;
+  background: linear-gradient(145deg,rgba(242,198,103,.14),rgba(7,14,26,.9));
+  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 3px 12px rgba(0,0,0,.2);
+}
+.premium-topbar-actions .premium-language-switch {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid rgba(226,184,94,.4);
+  border-radius: 11px;
+  background: rgba(3,9,19,.55);
+}
+.premium-topbar-actions .premium-language-switch .language-choice {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: 8px;
+  color: #c4cede;
+  font-size: 11px;
+  font-weight: 800;
+}
+.premium-topbar-actions .premium-language-switch .language-choice.active {
+  color: #182033;
+  background: linear-gradient(145deg,#ffe9a0,#d7a63d);
+  box-shadow: 0 2px 10px rgba(219,169,66,.22);
+}
+.premium-topbar .premium-pi-button {
+  min-height: 42px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid rgba(237,194,91,.68);
+  border-radius: 12px;
+  color: #f8dfa0;
+  background: linear-gradient(135deg,rgba(229,181,73,.2),rgba(145,92,24,.13));
+  box-shadow: 0 4px 14px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.1);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.premium-topbar .premium-pi-button:focus-visible,
+.premium-topbar .premium-notification:focus-visible,
+.premium-topbar .language-choice:focus-visible,
+.premium-topbar .grandmaster-brand:focus-visible {
+  outline: 2px solid #ffe39a;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .premium-topbar { min-height: 66px; padding: 7px 9px; gap: 6px; }
+  .premium-topbar .grandmaster-brand { gap: 7px; }
+  .premium-topbar .brand-mark { width: 37px; height: 37px; flex-basis: 37px; border-radius: 11px; }
+  .premium-topbar .brand-mark svg { width: 23px; height: 23px; }
+  .premium-topbar .brand-wordmark b { font-size: clamp(11px, 3.05vw, 14px); letter-spacing: .045em; }
+  .premium-topbar .brand-wordmark small { font-size: 6.5px; letter-spacing: .065em; }
+  .premium-topbar-actions { gap: 5px; }
+  .premium-topbar-actions .premium-notification { width: 36px; height: 36px; flex-basis: 36px; }
+  .premium-topbar-actions .premium-language-switch .language-choice { min-width: 29px; height: 29px; padding: 0 5px; font-size: 10px; }
+  .premium-topbar .premium-pi-button { min-height: 37px; padding: 6px 8px; gap: 5px; border-radius: 10px; font-size: 10px; }
+  .premium-topbar .premium-pi-button .premium-pi-symbol { width: 20px; height: 20px; flex-basis: 20px; font-size: 16px; }
+}
+@media (max-width: 390px) {
+  .premium-topbar { padding-inline: 7px; gap: 4px; }
+  .premium-topbar .grandmaster-brand { gap: 5px; }
+  .premium-topbar .brand-mark { width: 33px; height: 33px; flex-basis: 33px; }
+  .premium-topbar .brand-wordmark b { font-size: 10.5px; letter-spacing: .025em; }
+  .premium-topbar .brand-wordmark small { font-size: 5.7px; letter-spacing: .035em; }
+  .premium-topbar-actions { gap: 3px; }
+  .premium-topbar-actions .premium-notification { width: 33px; height: 33px; flex-basis: 33px; }
+  .premium-topbar-actions .premium-language-switch .language-choice { min-width: 25px; padding-inline: 3px; }
+  .premium-topbar .premium-pi-button { padding-inline: 6px; font-size: 9px; }
+  .premium-topbar::after { opacity: .0; }
+}
+@media (max-width: 340px) {
+  .premium-topbar .brand-wordmark small { display: none; }
+  .premium-topbar .brand-wordmark b { font-size: 10px; }
+  .premium-topbar .premium-pi-button { gap: 3px; padding-inline: 5px; }
+  .premium-topbar .premium-pi-button .premium-pi-symbol { width: 18px; height: 18px; flex-basis: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .premium-topbar *, .premium-topbar *::before, .premium-topbar *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
