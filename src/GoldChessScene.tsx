@@ -70,7 +70,7 @@ function makePiece(piece: GoldPiece) {
 
   addLathe([[0,.025],[.34,.025],[.4,.055],[.4,.095],[.36,.13],[.31,.15],[.31,.19],[.25,.22],[0,.22]], dark);
   addLathe([[0,.16],[.28,.16],[.31,.2],[.27,.24],[.2,.28],[.16,.32],[0,.34]], bright);
-  addLathe(profiles[piece.type].map(([r,y]) => [r, y + .26] as [number, number]));
+  addLathe(profiles[piece.type].map(([r,y]) => [r, y + .26] as [number, number]), gold);
   addLathe([[0,.25],[.22,.25],[.25,.28],[.22,.32],[0,.32]], bright);
 
   if (piece.type === "k") {
@@ -146,7 +146,6 @@ export default function GoldChessScene({ pieces, flipped = false }: Props) {
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-4.05,4.05,4.05,-4.05,.1,40);
     const elevation = Math.PI/3;
-    const rowProjection = Math.sin(elevation);
     camera.position.set(0,10,10/Math.tan(elevation));
     camera.up.set(0,1,0);
     camera.lookAt(0,0,0);
