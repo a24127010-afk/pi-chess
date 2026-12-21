@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { buildReplayPosition } from "./replay";
-import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download } from "lucide-react";
+import { RotateCcw, Users, Cpu, Flag, Undo2, LoaderCircle, Wifi, LogIn, ShieldCheck, Trophy, History, Target, Download, Bell } from "lucide-react";
 import { beginPiSignIn, consumePiSignInCallback } from "./pi-sdk";
 import { trainingDepth, trainingGoal, trainingLevels, trainingSkill, type TrainingLevel } from "./training";
 import { describeEngineHint, parseEngineHint } from "./engine-hints";
@@ -18,6 +18,18 @@ const unicodePieces: Record<string, string> = {
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
 type Mode = "computer" | "local" | "online";
+type AppPage = "home" | "multiplayer" | "create-room" | "ai-chess" | "tournaments" | "leaderboards" | "analysis" | "profile";
+const PAGE_PATHS: Record<AppPage, string> = { home: "/", multiplayer: "/multiplayer", "create-room": "/multiplayer/create-room", "ai-chess": "/ai-chess", tournaments: "/tournaments", leaderboards: "/leaderboards", analysis: "/analysis", profile: "/profile" };
+function pageFromPath(path: string): AppPage { const normalized = path.replace(/\/+$/, "") || "/"; const match = (Object.entries(PAGE_PATHS) as [AppPage, string][]).find(([, route]) => route === normalized); return match?.[0] ?? "home"; }
+const PAGE_META: Record<Exclude<AppPage, "home">, { eyebrow: string; title: string; description: string; icon: string }> = {
+  "create-room": { eyebrow: "PRIVATE CHESS ROOM", title: "إنشاء غرفة خاصة", description: "أنشئ غرفة خاصة وشارك رمز الدعوة مع صديقك للعب مباراة مباشرة.", icon: "♜" },
+  multiplayer: { eyebrow: "GLOBAL MULTIPLAYER ARENA", title: "اللعب الجماعي", description: "ابحث عن خصم مناسب، أنشئ غرفة خاصة، أو انضم إلى أصدقائك في مباراة مباشرة.", icon: "♟" },
+  "ai-chess": { eyebrow: "STOCKFISH TRAINING LAB", title: "الذكاء الاصطناعي", description: "تدرّب ضد محرك الشطرنج واختر المستوى الذي يناسب خبرتك.", icon: "♞" },
+  tournaments: { eyebrow: "COMPETE · IMPROVE · WIN", title: "البطولات", description: "اكتشف البطولات المفتوحة، انضم إلى المنافسات، أو أنشئ بطولة مجانية.", icon: "♜" },
+  leaderboards: { eyebrow: "GLOBAL PLAYER RANKINGS", title: "التصنيف العالمي", description: "تابع تقييمات اللاعبين وترتيب المتنافسين في Pi Chess.", icon: "♛" },
+  analysis: { eyebrow: "CHESS POSITION REVIEW", title: "تحليل المباراة", description: "راجع وضع الرقعة وسجل النقلات وأدوات إدارة المباراة.", icon: "▥" },
+  profile: { eyebrow: "YOUR CHESS IDENTITY", title: "الملف الشخصي", description: "إحصائياتك، إنجازاتك، سجل مبارياتك وتطور تقييمك.", icon: "♙" }
+};
 type Difficulty = TrainingLevel;
 type LeaderboardEntry = { username: string; rating: number; games_played: number; wins: number };
 type TournamentEntry = { id: string; name: string; status: string; starts_at: string | null; max_players: number; organizer: string; entrants: number };
@@ -40,12 +52,14 @@ function createEngineWorker() {
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState<AppPage>(() => pageFromPath(window.location.pathname));
   const [game, setGame] = useState(() => new Chess());
   const gameRef = useRef(game);
   gameRef.current = game;
   const [selected, setSelected] = useState<Square | null>(null);
   const [mode, setMode] = useState<Mode>("computer");
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
+  const [aiGameStarted, setAiGameStarted] = useState(false);
   const [engineReady, setEngineReady] = useState(false);
   const [engineThinking, setEngineThinking] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -63,6 +77,10 @@ export default function App() {
   const busyRef = useRef(false);
   const requestedFenRef = useRef("");
   const socketRef = useRef<WebSocket | null>(null);
+  const onlinePlyRef = useRef(0);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const reconnectTargetRef = useRef<{ room: string; token: string } | null>(null);
   const [roomCode, setRoomCode] = useState("");
   const [activeRoom, setActiveRoom] = useState("");
   const [onlineColor, setOnlineColor] = useState<"w" | "b" | null>(null);
@@ -83,6 +101,8 @@ export default function App() {
   const [tournamentBusy, setTournamentBusy] = useState(false);
   const [joiningTournamentId, setJoiningTournamentId] = useState("");
   const [matchmakingState, setMatchmakingState] = useState<"idle" | "waiting" | "matched">("idle");
+  const matchmakingAbortRef = useRef<AbortController | null>(null);
+  const [roomCreating, setRoomCreating] = useState(false);
   const [playerProfile, setPlayerProfile] = useState<PlayerProfile | null>(null);
   const [playerGames, setPlayerGames] = useState<PlayerGame[]>([]);
   const profileAnalytics = useMemo(() => {
@@ -149,6 +169,31 @@ export default function App() {
       displayMode.removeEventListener?.("change", updateInstalledState);
     };
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActivePage(pageFromPath(window.location.pathname));
+      window.scrollTo({ top: 0, behavior: "auto" });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const pageTitle = activePage === "home" ? "PiChess — العب الشطرنج مع العالم" : `${PAGE_META[activePage].title} | PiChess`;
+    document.title = pageTitle;
+  }, [activePage]);
+
+  function navigateToPage(page: AppPage, replace = false) {
+    const path = PAGE_PATHS[page];
+    if (window.location.pathname !== path) {
+      if (replace) window.history.replaceState({ page }, "", path);
+      else window.history.pushState({ page }, "", path);
+    }
+    setActivePage(page);
+    if (page === "ai-chess") setAiGameStarted(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 
   const board = useMemo(() => game.board(), [game]);
   const boardRows = useMemo(() => onlineColor === "b" ? board.slice().reverse().map(rank => rank.slice().reverse()) : board, [board, onlineColor]);
@@ -238,36 +283,68 @@ export default function App() {
   }
 
   async function startQuickMatch() {
+    if (matchmakingState === "waiting") return;
     if (!sessionToken) { setEngineError("سجّل الدخول بحساب Pi أولاً للمطابقة العالمية."); return; }
     if (!apiBase) { setEngineError("خادم المطابقة غير مضبوط."); return; }
     setEngineError("");
+    const controller = new AbortController();
+    matchmakingAbortRef.current?.abort();
+    matchmakingAbortRef.current = controller;
     setMatchmakingState("waiting");
     try {
+      const headers = { Authorization: "Bearer " + sessionToken };
       const response = await fetch(apiBase + "/api/matchmaking/join", {
-        method: "POST", headers: { Authorization: "Bearer " + sessionToken }
+        method: "POST", headers, signal: controller.signal, cache: "no-store"
       });
-      const data = await response.json() as { status?: string; roomId?: string; error?: string };
-      if (!response.ok) throw new Error(data.error || "تعذرت المطابقة");
-      if (data.status === "matched" && data.roomId) {
-        setMatchmakingState("matched");
-        setRoomCode(data.roomId);
-        try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
-        setMode("online");
-        connectOnline(data.roomId, sessionToken);
-      } else {
-        setMatchmakingState("waiting");
+      const joined = await response.json() as { status?: string; roomId?: string; error?: string };
+      if (!response.ok) throw new Error(joined.error || "تعذرت المطابقة");
+
+      // The queue is asynchronous: poll its authenticated status endpoint until
+      // the Durable Object assigns a room, or the player cancels.
+      let result = joined;
+      for (let attempt = 0; !controller.signal.aborted && attempt < 150; attempt++) {
+        if (result.status === "matched" && result.roomId) {
+          setMatchmakingState("matched");
+          setRoomCode(result.roomId);
+          try { localStorage.setItem(SAVED_ROOM_KEY, result.roomId); } catch { /* storage may be unavailable */ }
+          setMode("online");
+          connectOnline(result.roomId, sessionToken);
+          matchmakingAbortRef.current = null;
+          return;
+        }
+        if (result.status !== "waiting") throw new Error("انتهى طلب المطابقة. حاول بدء البحث من جديد.");
+        await new Promise(resolve => window.setTimeout(resolve, 2000));
+        if (controller.signal.aborted) return;
+        const statusResponse = await fetch(apiBase + "/api/matchmaking/status", {
+          method: "GET", headers, cache: "no-store", signal: controller.signal
+        });
+        const status = await statusResponse.json() as { status?: string; roomId?: string; error?: string };
+        if (!statusResponse.ok) throw new Error(status.error || "تعذر تحديث حالة البحث عن خصم");
+        result = status;
+      }
+      if (!controller.signal.aborted) {
+        await fetch(apiBase + "/api/matchmaking/leave", { method: "POST", headers }).catch(() => undefined);
+        setMatchmakingState("idle");
+        setEngineError("لم نعثر على خصم خلال خمس دقائق. يمكنك المحاولة مرة أخرى.");
       }
     } catch (error) {
-      setMatchmakingState("idle");
-      setEngineError(error instanceof Error ? error.message : "تعذرت المطابقة");
+      if (!controller.signal.aborted) {
+        setMatchmakingState("idle");
+        setEngineError(error instanceof Error ? error.message : "تعذرت المطابقة");
+      }
+    } finally {
+      if (matchmakingAbortRef.current === controller) matchmakingAbortRef.current = null;
     }
   }
 
   async function cancelQuickMatch() {
+    matchmakingAbortRef.current?.abort();
+    matchmakingAbortRef.current = null;
     if (sessionToken && apiBase) {
       await fetch(apiBase + "/api/matchmaking/leave", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } }).catch(() => undefined);
     }
     setMatchmakingState("idle");
+    setEngineError("تم إلغاء البحث عن خصم.");
   }
 
   async function createTournament() {
@@ -423,10 +500,21 @@ export default function App() {
     }
   }
 
+  function clearReconnectTimer() {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+  }
+
   function disconnectOnline() {
+    reconnectTargetRef.current = null;
+    reconnectAttemptsRef.current = 0;
+    clearReconnectTimer();
     stopVoice();
-    socketRef.current?.close();
+    const previousSocket = socketRef.current;
     socketRef.current = null;
+    previousSocket?.close(1000, "Client disconnected");
     setActiveRoom("");
     setOnlineColor(null);
     setOnlinePlayers(0);
@@ -434,28 +522,49 @@ export default function App() {
     setChatMessages([]);
   }
 
-  function connectOnline(room: string, token: string) {
+  function connectOnline(room: string, token: string, isReconnect = false) {
     if (!apiBase) {
       setEngineError("لم يتم ضبط عنوان خادم المباريات على Railway في إعدادات البناء.");
       return;
     }
-    disconnectOnline();
+    clearReconnectTimer();
+    if (!isReconnect) {
+      reconnectTargetRef.current = { room, token };
+      reconnectAttemptsRef.current = 0;
+    }
+    const previousSocket = socketRef.current;
+    socketRef.current = null;
+    // Mark reconnect replacement explicitly so the server does not announce
+    // a false opponent-disconnect while the new socket is being established.
+    previousSocket?.close(isReconnect ? 4001 : 1000, isReconnect ? "Reconnected" : "Replacing room connection");
+    const resumeVoiceAfterReconnect = isReconnect && voiceRequestedRef.current;
+    stopVoice();
+    if (resumeVoiceAfterReconnect) {
+      // Preserve the user's explicit voice opt-in; the peer is recreated after
+      // the authoritative room state arrives on the replacement socket.
+      voiceRequestedRef.current = true;
+      setVoiceStatus("عاد الاتصال؛ جارٍ إعادة تهيئة الصوت…");
+    }
     const wsBase = apiBase.replace(/^http/, "ws");
     const socket = new WebSocket(`${wsBase}/api/rooms/${room}?session=${encodeURIComponent(token)}`);
     socketRef.current = socket;
     setActiveRoom(room);
-    setOnlineColor(null);
-    setOnlinePlayers(0);
+    setRoomCode(room);
     setOnlineResult("");
-    setOnlineStatus("جارٍ الاتصال…");
-    socket.onopen = () => setOnlineStatus("متصل بالغرفة");
+    setOnlineStatus(isReconnect ? "انقطع الاتصال؛ جارٍ إعادة الاتصال…" : "جارٍ الاتصال…");
+    socket.onopen = () => {
+      if (socketRef.current !== socket) return;
+      reconnectAttemptsRef.current = 0;
+      setOnlineStatus("متصل بالغرفة");
+    };
     socket.onmessage = (event) => {
       try {
         const message = JSON.parse(String(event.data)) as {
-          type: string; fen?: string; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
-          username?: string; text?: string; sentAt?: number; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
+          type: string; fen?: string; moves?: string[]; you?: "w" | "b"; players?: number; count?: number; message?: string; status?: string; result?: string; drawOffered?: boolean;
+          username?: string; text?: string; sentAt?: number; messages?: { username: string; text: string; sentAt: number }[]; signal?: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
         };
         if (message.type === "state" && message.fen) {
+          onlinePlyRef.current = Array.isArray(message.moves) ? message.moves.length : 0;
           const syncedGame = new Chess(message.fen);
           const syncedMoves = syncedGame.history({ verbose: true });
           if (syncedMoves.length > gameRef.current.history().length && syncedMoves.length) {
@@ -463,12 +572,25 @@ export default function App() {
           }
           setGame(syncedGame);
           if (message.you) setOnlineColor(message.you);
-          if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) void startVoice();
+          if (message.you === "w" && voiceRequestedRef.current && !voiceOfferStartedRef.current) {
+            // Let the player-count state commit before startVoice validates it.
+            window.setTimeout(() => {
+              if (socketRef.current === socket && voiceRequestedRef.current) void startVoice();
+            }, 0);
+          }
           setOnlinePlayers(message.players ?? 1);
           setOnlineResult(message.result === "white-wins" ? "فاز الأبيض" : message.result === "black-wins" ? "فاز الأسود" : message.result === "draw" ? "تعادل" : "");
           if (message.status === "finished" && token) void loadPlayerData(token);
           setSelected(null);
           setNotice("تمت مزامنة المباراة من الخادم");
+        } else if (message.type === "chat-history" && Array.isArray(message.messages)) {
+          setChatMessages(message.messages.filter((entry: unknown): entry is { username: string; text: string; sentAt: number } =>
+            Boolean(entry && typeof entry === "object" &&
+              typeof (entry as { username?: unknown }).username === "string" &&
+              typeof (entry as { text?: unknown }).text === "string" &&
+              typeof (entry as { sentAt?: unknown }).sentAt === "number"
+            )
+          ).slice(-80));
         } else if (message.type === "chat" && message.username && message.text) {
           setChatMessages(messages => [...messages, { username: message.username!, text: message.text!, sentAt: message.sentAt || Date.now() }].slice(-80));
         } else if (message.type === "rtc-signal" && message.signal) {
@@ -484,13 +606,41 @@ export default function App() {
         setEngineError("وصلت رسالة غير مفهومة من خادم المباراة");
       }
     };
-    socket.onerror = () => setOnlineStatus("تعذر الاتصال بالخادم");
+    socket.onerror = () => {
+      if (socketRef.current === socket) setOnlineStatus("تعذر الاتصال؛ جارٍ تجهيز إعادة المحاولة…");
+    };
     socket.onclose = () => {
       if (socketRef.current !== socket) return;
+      socketRef.current = null;
+      const resumeVoiceAfterDisconnect = voiceRequestedRef.current;
       stopVoice();
-      setOnlineStatus("انقطع الاتصال؛ يمكنك إعادة الاتصال برمز الغرفة بعد تسجيل الدخول.");
+      if (resumeVoiceAfterDisconnect) {
+        // Keep the user's opt-in across the automatic socket reconnect.
+        voiceRequestedRef.current = true;
+        setVoiceStatus("انقطع الاتصال؛ سيتم استئناف الصوت بعد عودة الغرفة…");
+      }
       setOnlinePlayers(0);
       setOnlineColor(null);
+      const target = reconnectTargetRef.current;
+      if (!target || target.room !== room || target.token !== token || !navigator.onLine) {
+        setOnlineStatus("انقطع الاتصال بالغرفة.");
+        return;
+      }
+      const attempt = reconnectAttemptsRef.current;
+      if (attempt >= 8) {
+        setOnlineStatus("تعذرت إعادة الاتصال تلقائياً. أعد المحاولة باستخدام رمز الغرفة.");
+        return;
+      }
+      const delay = Math.min(1000 * (2 ** attempt), 15000);
+      reconnectAttemptsRef.current += 1;
+      setOnlineStatus(`انقطع الاتصال؛ إعادة المحاولة خلال ${Math.ceil(delay / 1000)} ث…`);
+      reconnectTimerRef.current = window.setTimeout(() => {
+        reconnectTimerRef.current = null;
+        const current = reconnectTargetRef.current;
+        if (current && current.room === room && current.token === token && navigator.onLine) {
+          connectOnline(current.room, current.token, true);
+        }
+      }, delay);
     };
   }
 
@@ -598,6 +748,7 @@ export default function App() {
   }
 
   async function createOnlineRoom() {
+    if (roomCreating) return;
     setEngineError("");
     if (!sessionToken) {
       setEngineError("سجّل الدخول بحساب Pi أولاً لإنشاء غرفة.");
@@ -607,6 +758,7 @@ export default function App() {
       setEngineError("خادم اللعب غير مضبوط بعد. تحقق من إعدادات API على Railway.");
       return;
     }
+    setRoomCreating(true);
     try {
       const response = await fetch(apiBase + "/api/rooms", { method: "POST", headers: { Authorization: "Bearer " + sessionToken } });
       const data = await response.json() as { roomId?: string; error?: string };
@@ -616,6 +768,8 @@ export default function App() {
       connectOnline(data.roomId, sessionToken);
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "تعذر إنشاء الغرفة");
+    } finally {
+      setRoomCreating(false);
     }
   }
 
@@ -823,38 +977,40 @@ export default function App() {
   }, [game, mode, engineReady, difficulty, resigned]);
 
   useEffect(() => {
-    const updateNetwork = () => setNetworkOnline(navigator.onLine);
+    const updateNetwork = () => {
+      setNetworkOnline(navigator.onLine);
+      if (!navigator.onLine) {
+        clearReconnectTimer();
+        if (reconnectTargetRef.current) setOnlineStatus("لا يوجد اتصال بالإنترنت؛ ستتم إعادة المحاولة عند عودته.");
+        return;
+      }
+      const target = reconnectTargetRef.current;
+      if (target && (!socketRef.current || socketRef.current.readyState === WebSocket.CLOSED)) {
+        clearReconnectTimer();
+        reconnectTimerRef.current = window.setTimeout(() => {
+          reconnectTimerRef.current = null;
+          const current = reconnectTargetRef.current;
+          if (current && navigator.onLine) connectOnline(current.room, current.token, true);
+        }, 300);
+      }
+    };
     window.addEventListener("online", updateNetwork);
     window.addEventListener("offline", updateNetwork);
     return () => {
       window.removeEventListener("online", updateNetwork);
       window.removeEventListener("offline", updateNetwork);
+      clearReconnectTimer();
     };
   }, []);
   useEffect(() => { void loadGlobalData(); }, []);
-  useEffect(() => {
-    if (matchmakingState !== "waiting" || !sessionToken || !apiBase) return;
-    const poll = window.setInterval(async () => {
-      try {
-        const response = await fetch(apiBase + "/api/matchmaking/status", { headers: { Authorization: "Bearer " + sessionToken } });
-        const data = await response.json() as { status?: string; roomId?: string };
-        if (data.status === "matched" && data.roomId) {
-          window.clearInterval(poll);
-          setMatchmakingState("matched");
-          setRoomCode(data.roomId);
-          try { localStorage.setItem(SAVED_ROOM_KEY, data.roomId); } catch { /* storage may be unavailable */ }
-          setMode("online");
-          connectOnline(data.roomId, sessionToken);
-        } else if (data.status === "idle") {
-          window.clearInterval(poll);
-          setMatchmakingState("idle");
-          setEngineError("انتهى البحث عن المباراة. ابدأ المطابقة مجدداً للانضمام إلى الطابور.");
-        }
-      } catch { /* retry on next poll */ }
-    }, 3000);
-    return () => window.clearInterval(poll);
-  }, [matchmakingState, sessionToken]);
-  useEffect(() => () => { stopVoice(); socketRef.current?.close(); }, []);
+  useEffect(() => () => {
+    reconnectTargetRef.current = null;
+    clearReconnectTimer();
+    stopVoice();
+    const socket = socketRef.current;
+    socketRef.current = null;
+    socket?.close(1000, "App unmounted");
+  }, []);
 
   function resetGame() {
     setHintMove(null);
@@ -876,12 +1032,15 @@ export default function App() {
 
   function startFromHome(nextMode: "computer" | "online") {
     switchMode(nextMode);
-    window.setTimeout(() => document.getElementById("play")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-    if (nextMode === "online") void startQuickMatch();
+    navigateToPage(nextMode === "online" ? "multiplayer" : "ai-chess");
   }
 
   function openWorldTournaments() {
-    document.getElementById("tournaments")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    navigateToPage("tournaments");
+  }
+
+  function openLeaderboards() {
+    navigateToPage("leaderboards");
   }
 
   function switchMode(nextMode: Mode) {
@@ -903,6 +1062,11 @@ export default function App() {
     busyRef.current = false;
     setEngineThinking(false);
   }
+
+  useEffect(() => {
+    if (activePage === "multiplayer" && mode !== "online") switchMode("online");
+    if (activePage === "ai-chess" && mode !== "computer") switchMode("computer");
+  }, [activePage]);
 
   function canPlayerMove(allowPromotionChoice = false): boolean {
     if (game.isGameOver() || resigned || onlineResult || engineThinking || (promotionPending && !allowPromotionChoice)) return false;
@@ -930,7 +1094,7 @@ export default function App() {
           setEngineError("انقطع اتصال المباراة؛ لم تُرسل النقلة.");
           return;
         }
-        socketRef.current.send(JSON.stringify({ type: "move", from, to, promotion }));
+        socketRef.current.send(JSON.stringify({ type: "move", from, to, promotion, ply: onlinePlyRef.current }));
       } else {
         setGame(next);
       }
@@ -1041,25 +1205,43 @@ export default function App() {
   }
 
   return (
-    <main className="app-shell" id="home">
+    <main className="app-shell" id="home" data-page={activePage} data-ai-started={aiGameStarted ? "true" : "false"}>
       <header className="topbar">
         <a className="brand grandmaster-brand" href="/" aria-label="Pi Chess World"><span className="brand-mark">♞</span><span><b>GRANDMASTER</b><small>CHESS AI · PI NETWORK</small></span></a>
-        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><a className="notification-link" href="#tournaments" aria-label="البطولات والإشعارات">♧</a>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
+        <div className="topbar-actions"><span className="header-rating">{piUser ? `${playerProfile?.rating ?? "—"} ELO` : "PI CHESS"}</span><button type="button" className="notification-link" onClick={() => navigateToPage("tournaments")} aria-label="فتح صفحة البطولات" title="البطولات"><Bell size={19} strokeWidth={2.2} /><span className="notification-dot" aria-hidden="true" /></button>{!appInstalled && <button className="install-app-button" type="button" onClick={installApp} aria-label="تثبيت Pi Chess على الجهاز"><Download size={16} /><span>تثبيت</span></button>}{piUser ? <div className="pi-account"><ShieldCheck size={16} /><span>@{piUser.username}</span></div> : <button className="pi-login" onClick={loginPi} disabled={authBusy}><LogIn size={16} />{authBusy ? "جارٍ التحقق…" : "دخول Pi"}</button>}</div>
       </header>
       <nav className="main-nav" aria-label="التنقل الرئيسي">
-        <a href="#play">♟ اللعب</a>
-        <a href="#profile">👤 ملف اللاعب</a>
-        <a href="#arena">🌐 الساحة العالمية</a>
-        <a href="#leaderboard">🏆 التصنيف</a>
-        <a href="#tournaments">♜ البطولات</a>
-        <a href="#training">🎯 التدريب</a>
+        <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}>⌂ الرئيسية</button>
+        <button type="button" className={activePage === "multiplayer" || activePage === "create-room" ? "active" : ""} aria-current={activePage === "multiplayer" || activePage === "create-room" ? "page" : undefined} onClick={() => navigateToPage("multiplayer")}>♟ اللعب الجماعي</button>
+        <button type="button" className={activePage === "ai-chess" ? "active" : ""} aria-current={activePage === "ai-chess" ? "page" : undefined} onClick={() => navigateToPage("ai-chess")}>♞ الذكاء الاصطناعي</button>
+        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}>♜ البطولات</button>
+        <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}>♛ التصنيف</button>
       </nav>
+      {activePage !== "home" && <section className="route-heading" aria-labelledby="route-page-title">
+        <div className="route-heading-icon" aria-hidden="true">{PAGE_META[activePage].icon}</div>
+        <div className="route-heading-copy">
+          <span className="eyebrow">{PAGE_META[activePage].eyebrow}</span>
+          <h1 id="route-page-title">{PAGE_META[activePage].title}</h1>
+          <p>{PAGE_META[activePage].description}</p>
+        </div>
+        <div className="route-heading-actions">
+          {activePage === "multiplayer"
+            ? <><button type="button" className="route-primary-action" onClick={() => piUser ? void startQuickMatch() : void loginPi()} disabled={authBusy || matchmakingState === "waiting"}>{authBusy ? "جارٍ تسجيل الدخول…" : matchmakingState === "waiting" ? "جارٍ البحث عن خصم…" : piUser ? "العب الآن" : "تسجيل الدخول للمطابقة"}</button>{matchmakingState === "waiting" && <button type="button" className="route-secondary-action" onClick={() => void cancelQuickMatch()}>إلغاء البحث</button>}<button type="button" className="route-secondary-action" onClick={() => navigateToPage("create-room")}>إنشاء غرفة</button></>
+             : activePage === "create-room"
+               ? <button type="button" className="route-primary-action" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>{roomCreating ? "جارٍ إنشاء الغرفة…" : "إنشاء الغرفة الآن"}</button>
+             : activePage === "ai-chess"
+              ? <button type="button" className="route-primary-action" onClick={resetGame}>مباراة جديدة</button>
+              : <button type="button" className="route-home-action" onClick={() => navigateToPage("home")}>الرئيسية</button>}
+        </div>
+      </section>}
+      {activePage === "home" && <>
       <section className="hero grandmaster-hero">
         <div className="hero-copy">
           <div className="eyebrow">PI NETWORK · GLOBAL CHESS EXPERIENCE</div>
           <div className="hero-kicker"><span className="hero-kicker-dot" /> ساحة الشطرنج العالمية</div>
           <h1>ارتقِ إلى مستوى <span>الأساتذة.</span></h1>
           <p>تحدَّ الذكاء الاصطناعي، نافس لاعبين من حول العالم، واصنع اسمك في Pi Chess.</p>
+          <button type="button" className="start-playing-button" onClick={() => navigateToPage("multiplayer")}>العب الآن <span aria-hidden="true">▶</span></button>
           <div className="hero-auth">
             {piUser
               ? <div className="pi-account hero-account"><ShieldCheck size={17} /><span>حساب Pi متصل · @{piUser.username}</span></div>
@@ -1100,7 +1282,7 @@ export default function App() {
           <button type="button" className="home-action-card home-action-tournament" onClick={openWorldTournaments}>
             <span className="home-action-icon">🏆</span><span className="home-action-copy"><b>البطولات العالمية</b><small>اكتشف البطولات المفتوحة وانضم للمنافسة.</small></span><span className="home-action-arrow">←</span>
           </button>
-          <button type="button" className="home-action-card home-action-leaderboard" onClick={() => document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+          <button type="button" className="home-action-card home-action-leaderboard" onClick={openLeaderboards}>
             <span className="home-action-icon">♛</span><span className="home-action-copy"><b>التصنيف العالمي</b><small>تابع أفضل اللاعبين وترتيبك بينهم.</small></span><span className="home-action-arrow">←</span>
           </button>
         </div>
@@ -1112,6 +1294,8 @@ export default function App() {
           </div>
         </div>
       </section>
+            </>}
+      {activePage === "profile" && <>
       <section className="player-profile" id="profile" aria-label="ملف اللاعب">
         <div className="profile-heading">
           <div><div className="eyebrow">YOUR CHESS IDENTITY</div><h2>ملف اللاعب</h2><p>إنجازاتك ونتائجك الحقيقية في مباريات Pi Chess العالمية.</p></div>
@@ -1209,48 +1393,92 @@ export default function App() {
         )}
       </section>
             <PiPaymentsPanel apiBase={apiBase} sessionToken={sessionToken} uid={piUser?.uid} />
-      <section className="global-hub" id="arena">
-        <div className="hub-heading">
-          <div><div className="eyebrow">GLOBAL ARENA · PI COMMUNITY</div><h2>الساحة العالمية</h2><p>تصنيف اللاعبين والبطولات المفتوحة في مجتمع Pi Chess.</p></div>
-          <span className={globalReady ? "hub-status ready" : "hub-status"}>{globalReady ? "متصل" : "قيد الإعداد"}</span>
+      </>}
+      {activePage === "leaderboards" && <section className="standalone-page leaderboard-page" aria-labelledby="leaderboard-page-title">
+        <div className="standalone-page-heading"><span className="eyebrow">GLOBAL PLAYER RANKINGS</span>{globalError && <div className="global-data-alert" role="alert">{globalError}</div>}<h2 id="leaderboard-page-title">التصنيف العالمي</h2><p>تابع ترتيب اللاعبين حسب نقاط ELO ونتائجهم في المباريات.</p></div>
+        <div className="standalone-toolbar"><input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" /><span>{globalReady ? "البيانات محدثة من الخادم" : "بانتظار اتصال الخادم"}</span></div>
+        <div className="standalone-list">
+          {leaderboard.length ? (() => { const filtered = leaderboard.filter(player => player.username.toLowerCase().includes(leaderboardQuery.trim().replace(/^@/, "").toLowerCase())); const visible = showAllLeaders ? filtered : filtered.slice(0, 20); return <>{visible.map(player => { const rank = leaderboard.findIndex(item => item.username === player.username) + 1; return <div className="leader-row standalone-leader-row" key={player.username}><span className="leader-rank">{rank <= 3 ? ["🥇","🥈","🥉"][rank - 1] : rank}</span><b>@{player.username}</b><strong>{player.rating} ELO</strong><small>{player.games_played} مباراة</small></div>; })}{filtered.length === 0 && <div className="hub-empty">لا توجد نتائج مطابقة.</div>}{filtered.length > 20 && <button className="leader-more-button" type="button" onClick={() => setShowAllLeaders(value => !value)}>{showAllLeaders ? "عرض أول 20" : "عرض جميع النتائج"}</button>}</>; })() : <div className="standalone-empty"><span>♛</span><b>التصنيف في انتظار أولى النتائج</b><p>ستظهر أسماء اللاعبين وتقييماتهم هنا بعد تسجيل نتائج مباريات الإنترنت.</p></div>}
         </div>
-        {globalError && <div className="hub-message">{globalError}</div>}
-        <div className="hub-grid">
-          <div className="hub-card" id="leaderboard">
-            <div className="hub-card-heading"><b>التصنيف العالمي</b><span>TOP 50 · ELO</span></div>
-            <input className="leader-search-input" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="ابحث عن لاعب بالاسم…" aria-label="البحث في التصنيف العالمي" />
-            {leaderboard.length ? (() => { const filtered = leaderboard.filter(player => player.username.toLowerCase().includes(leaderboardQuery.trim().replace(/^@/, "").toLowerCase())); const visible = showAllLeaders ? filtered : filtered.slice(0, 10); return <><div className="leader-search-meta">{filtered.length} نتيجة مطابقة</div>{visible.map(player => { const rank = leaderboard.findIndex(item => item.username === player.username) + 1; return <div className="leader-row" key={player.username}>
-              <span className="leader-rank">{rank <= 3 ? ["🥇","🥈","🥉"][rank - 1] : rank}</span><b>@{player.username}</b><strong>{player.rating}</strong><small>{player.games_played} مباراة</small>
-            </div>; })}{filtered.length === 0 && <div className="hub-empty">لا توجد نتائج مطابقة.</div>}{filtered.length > 10 && <button className="leader-more-button" type="button" onClick={() => setShowAllLeaders(value => !value)}>{showAllLeaders ? "عرض أفضل 10" : "عرض جميع النتائج"}</button>}</>; })() : <div className="hub-empty">سيظهر ترتيب اللاعبين بعد تسجيل نتائج مباريات الإنترنت.</div>}
-          </div>
-          <div className="hub-card" id="tournaments">
-            <div className="hub-card-heading"><b>البطولات المجانية</b><span>OPEN EVENTS</span></div>
-            {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <div className="tournament-row" key={event.id}>
-              <div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players}</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: progress + "%" }} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div>
-              <button onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : event.status !== "open" ? "مغلقة" : "انضم"}</button>
-            </div>; }) : <div className="hub-empty">لا توجد بطولات منشورة حالياً. أنشئ بطولة مجانية وادعُ اللاعبين.</div>}
-            <div className="tournament-create">
-              <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" />
-              <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)}>
-                <option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option>
-              </select>
-              <button onClick={createTournament} disabled={tournamentBusy}>{tournamentBusy ? "جارٍ إنشاء البطولة…" : "إنشاء بطولة مجانية"}</button>
-            </div>
-          </div>
+      </section>}
+      {activePage === "tournaments" && <section className="standalone-page tournaments-page" aria-labelledby="tournaments-page-title">
+        <div className="standalone-page-heading"><span className="eyebrow">COMPETE · IMPROVE · WIN</span>{globalError && <div className="global-data-alert" role="alert">{globalError}</div>}<h2 id="tournaments-page-title">بطولات Pi Chess</h2><p>انضم إلى منافسات المجتمع أو أنشئ بطولة مجانية وادعُ اللاعبين.</p></div>
+        <div className="standalone-tournament-create">
+          <div><b>أنشئ بطولة جديدة</b><small>اختر اسماً وعدد المشاركين. يتطلب الإنشاء تسجيل الدخول بحساب Pi.</small></div>
+          <input value={tournamentName} maxLength={60} onChange={event => setTournamentName(event.target.value)} placeholder="اسم البطولة الجديدة" aria-label="اسم البطولة الجديدة" />
+          <select value={tournamentCapacity} onChange={event => setTournamentCapacity(event.target.value)} aria-label="عدد اللاعبين"><option value="8">8 لاعبين</option><option value="16">16 لاعباً</option><option value="32">32 لاعباً</option><option value="64">64 لاعباً</option><option value="128">128 لاعباً</option></select>
+          <button type="button" onClick={createTournament} disabled={tournamentBusy}>{tournamentBusy ? "جارٍ الإنشاء…" : "إنشاء بطولة مجانية"}</button>
         </div>
-      </section>
-      <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
+        <div className="standalone-section-title"><h3>البطولات المتاحة</h3><span>{tournaments.length} بطولة</span></div>
+        <div className="standalone-list">
+          {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <article className="standalone-tournament-row" key={event.id}><div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players} مشارك</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{width:progress+"%"}} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div><button type="button" onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : closed ? "مغلقة" : "انضم للبطولة"}</button></article>; }) : <div className="standalone-empty"><span>♜</span><b>لا توجد بطولات منشورة حالياً</b><p>يمكنك إنشاء أول بطولة مجانية من النموذج أعلاه.</p></div>}
+        </div>
+      </section>}
+      {activePage === "create-room" && <section className="standalone-page create-room-page" aria-labelledby="create-room-title">
+        <div className="standalone-page-heading">
+          <span className="eyebrow">PRIVATE MATCH · INVITE A FRIEND</span>
+          <h2 id="create-room-title">غرفتك الخاصة تبدأ هنا</h2>
+          <p>أنشئ غرفة مباشرة وشارك رمز الدعوة مع صديقك، أو أدخل رمز غرفة وصلك للانضمام.</p>
+        </div>
+        <div className="room-workspace">
+          <article className="room-action-card">
+            <span className="room-card-icon" aria-hidden="true">♜</span>
+            <h3>إنشاء غرفة جديدة</h3>
+            <p>سيتم إنشاء غرفة على خادم اللعب وربطك بها تلقائياً. تحتاج هذه العملية إلى تسجيل الدخول بحساب Pi.</p>
+            <div className="room-facts"><span>♙ لاعبان فقط</span><span>⌁ اتصال مباشر</span><span>♧ دعوة برمز خاص</span></div>
+            <button type="button" className="room-gold-button" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>
+              {roomCreating ? "جارٍ إنشاء الغرفة…" : authBusy ? "جارٍ تسجيل الدخول…" : piUser ? "إنشاء الغرفة الآن" : "تسجيل الدخول ثم إنشاء الغرفة"}
+            </button>
+            {activeRoom && <div className="room-invite-panel" aria-live="polite">
+              <small>رمز الدعوة الخاص بك</small>
+              <strong dir="ltr">{activeRoom}</strong>
+              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(activeRoom); setNotice("تم نسخ رمز الدعوة."); } catch { setEngineError("تعذر نسخ الرمز؛ حدده وانسخه يدوياً."); } }}>نسخ رمز الدعوة</button>
+            </div>}
+            {roomCreating && <p className="room-inline-status" role="status">نتواصل مع خادم الغرف لإنشاء جلستك…</p>}
+          </article>
+          <article className="room-action-card room-join-card">
+            <span className="room-card-icon" aria-hidden="true">♞</span>
+            <h3>الانضمام إلى غرفة</h3>
+            <p>أدخل رمز الدعوة المكوّن من 12 حرفاً أو رقماً كما أرسله لك صاحب الغرفة.</p>
+            <label htmlFor="standalone-room-code">رمز الغرفة</label>
+            <input id="standalone-room-code" value={roomCode} maxLength={12} autoComplete="off" spellCheck={false} dir="ltr" onChange={event => setRoomCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="A1B2C3D4E5F6" />
+            <small className="room-code-hint">{roomCode.length}/12 · أحرف وأرقام إنجليزية فقط</small>
+            <button type="button" className="room-gold-button" onClick={() => piUser ? joinOnlineRoom() : void loginPi()} disabled={authBusy || roomCode.length !== 12}>
+              {piUser ? "الانضمام إلى الغرفة" : "تسجيل الدخول للانضمام"}
+            </button>
+          </article>
+        </div>
+        <div className="room-connection-panel">
+          <div><span className={onlinePlayers === 2 ? "room-status-dot connected" : "room-status-dot"} /> <b>{onlineStatus}</b></div>
+          <span>اللاعبون: {onlinePlayers}/2</span>
+          {onlineColor && <span>لون قطعك: {onlineColor === "w" ? "الأبيض" : "الأسود"}</span>}
+        </div>
+        {engineError && <p className="room-error" role="alert">{engineError}</p>}
+        {!apiBase && <p className="room-error" role="status">خادم اللعب غير مضبوط حالياً؛ لن تعمل عمليات إنشاء الغرف أو الانضمام حتى إعداد عنوان API.</p>}
+        <button type="button" className="room-back-link" onClick={() => navigateToPage("multiplayer")}>← العودة إلى صفحة اللعب الجماعي</button>
+        <p className="room-feature-note">خيارات زمن المباراة وإعدادات الخصوصية المتقدمة غير معروضة حالياً لأنها غير مدعومة في طلب إنشاء الغرفة الحالي على الخادم.</p>
+      </section>}
+      {activePage === "multiplayer" && <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
         setRoomCode(roomId);
         setMode("online");
         try { localStorage.setItem(SAVED_ROOM_KEY, roomId); } catch { /* storage may be unavailable */ }
         connectOnline(roomId, sessionToken);
-      }} />
-      <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
+      }} />}
+      {activePage === "analysis" && <section className="analysis-preview" id="analysis" aria-label="تحليل المباراة">
         <div><span className="eyebrow">LIVE POSITION ANALYSIS</span><h2>تحليل المباراة</h2><p>ملخص مباشر لحالة الرقعة وسجل النقلات الحالية.</p></div>
         <div className="analysis-metrics"><div><small>حالة المباراة</small><b>{status}</b></div><div><small>عدد النقلات</small><b>{game.history().length}</b></div><div><small>الدور الحالي</small><b>{turnLabel}</b></div><div><small>آخر نقلة</small><b>{lastMove ? lastMove.san : "—"}</b></div></div>
         <p className="analysis-note">هذا ملخص لحالة المباراة الحالية؛ لا يعرض تقييماً رقمياً للموقف ما لم يكن تحليل المحرك متاحاً.</p>
-      </section>
-      <section className="game-layout" id="play">
+      </section>}
+      {activePage === "ai-chess" && !aiGameStarted && <section className="ai-level-selection" aria-labelledby="ai-level-title">
+        <div className="ai-level-heading"><span className="eyebrow">CHOOSE YOUR CHALLENGE</span><h2 id="ai-level-title">اختر مستوى خصمك</h2><p>ابدأ بالمستوى المناسب لك، ويمكنك تغيير المستوى لاحقاً أثناء التدريب.</p></div>
+        <div className="ai-level-grid">
+          {trainingLevels.map(level => <button key={level.value} type="button" className={`ai-level-card ${difficulty === level.value ? "selected" : ""}`} aria-pressed={difficulty === level.value} onClick={() => setDifficulty(level.value)}>
+            <span className="ai-level-mark">{level.value === "beginner" ? "♙" : level.value === "intermediate" ? "♘" : "♛"}</span><b>{level.label}</b><small>{trainingGoal[level.value]}</small><span className="ai-level-select">{difficulty === level.value ? "المستوى المحدد" : "اختيار المستوى"}</span>
+          </button>)}
+        </div>
+        <div className="ai-level-footer"><span>{engineReady ? "محرك Stockfish جاهز" : "جارٍ تجهيز محرك Stockfish…"}</span><button type="button" className="route-primary-action" onClick={() => { switchMode("computer"); setAiGameStarted(true); }}>ابدأ المباراة</button></div>
+      </section>}
+      {((activePage === "ai-chess" && aiGameStarted) || (activePage === "multiplayer" && mode === "online" && onlinePlayers === 2)) && <section className="game-layout" id="play">
         <div className="board-card">
           <div className="board-heading"><div><span className="live-dot" /> مباراة مباشرة</div><span className="turn-label">{engineThinking ? "الكمبيوتر يفكر…" : status}</span></div>
           <div className="chessboard" role="grid" aria-label="رقعة الشطرنج">
@@ -1391,14 +1619,14 @@ export default function App() {
           </div>
           <div className="online-card"><div className="online-icon"><Users size={19} /></div><div><b>مباريات عادلة</b><p>الخادم يتحقق من قانونية النقلات ويزامن حالة الرقعة مع اللاعبين.</p></div></div>
         </aside>
-      </section>
+      </section>}
       <footer>Pi Chess <span>·</span> مشروع مستقل مفتوح المصدر</footer>
       <nav className="showcase-bottom-nav" aria-label="التنقل السفلي">
-        <a href="#home" onClick={event => { event.preventDefault(); window.scrollTo({top:0,behavior:"smooth"}); }}><span>⌂</span><small>الرئيسية</small></a>
-        <a href="#tournaments"><span>♜</span><small>البطولات</small></a>
-        <a href="#play"><span>♟</span><small>اللعب</small></a>
-        <a href="#leaderboard"><span>♛</span><small>التصنيف</small></a>
-        <a href="#profile"><span>♙</span><small>الملف</small></a>
+        <button type="button" className={activePage === "home" ? "active" : ""} aria-current={activePage === "home" ? "page" : undefined} onClick={() => navigateToPage("home")}><span>⌂</span><small>الرئيسية</small></button>
+        <button type="button" className={activePage === "tournaments" ? "active" : ""} aria-current={activePage === "tournaments" ? "page" : undefined} onClick={() => navigateToPage("tournaments")}><span>♜</span><small>البطولات</small></button>
+        <button type="button" className={activePage === "analysis" ? "active" : ""} aria-current={activePage === "analysis" ? "page" : undefined} onClick={() => navigateToPage("analysis")}><span>▥</span><small>تحليل</small></button>
+        <button type="button" className={activePage === "leaderboards" ? "active" : ""} aria-current={activePage === "leaderboards" ? "page" : undefined} onClick={() => navigateToPage("leaderboards")}><span>♛</span><small>التصنيف</small></button>
+        <button type="button" className={activePage === "profile" ? "active" : ""} aria-current={activePage === "profile" ? "page" : undefined} onClick={() => navigateToPage("profile")}><span>♙</span><small>الملف الشخصي</small></button>
       </nav>
     </main>
   );

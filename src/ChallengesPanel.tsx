@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Swords, Send, RefreshCw, Check, X, Clock3 } from "lucide-react";
 
 type Challenge = {
@@ -25,21 +25,39 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
   const [playersLoading, setPlayersLoading] = useState(false);
   const [playerSearchError, setPlayerSearchError] = useState("");
   const [items, setItems] = useState<Challenge[]>([]);
+  const [loadingChallenges, setLoadingChallenges] = useState(false);
   const [busy, setBusy] = useState(false);
+  const refreshController = useRef<AbortController | null>(null);
   const [message, setMessage] = useState("");
 
   const refresh = useCallback(async () => {
-    if (!apiBase || !sessionToken) return;
+    if (!apiBase || !sessionToken) {
+      setItems([]);
+      setLoadingChallenges(false);
+      return;
+    }
+    refreshController.current?.abort();
+    const controller = new AbortController();
+    refreshController.current = controller;
+    setLoadingChallenges(true);
     try {
       const response = await fetch(apiBase + "/api/challenges", {
         headers: { Authorization: "Bearer " + sessionToken },
-        cache: "no-store"
+        cache: "no-store",
+        signal: controller.signal
       });
       if (!response.ok) throw new Error("تعذر تحميل التحديات");
       const data = await response.json() as { challenges?: Challenge[] };
-      setItems(data.challenges || []);
+      if (!controller.signal.aborted) {
+        setItems(Array.isArray(data.challenges) ? data.challenges : []);
+        setMessage(current => current === "تعذر تحميل التحديات" ? "" : current);
+      }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "تعذر تحديث التحديات");
+      if (!controller.signal.aborted) {
+        setMessage(error instanceof Error ? error.message : "تعذر تحديث التحديات");
+      }
+    } finally {
+      if (!controller.signal.aborted) setLoadingChallenges(false);
     }
   }, [apiBase, sessionToken]);
 
@@ -80,8 +98,16 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
   useEffect(() => {
     void refresh();
     if (!apiBase || !sessionToken) return;
-    const timer = window.setInterval(() => void refresh(), 12000);
-    return () => window.clearInterval(timer);
+    const poll = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const timer = window.setInterval(poll, 15000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+      refreshController.current?.abort();
+    };
   }, [apiBase, sessionToken, refresh]);
 
   async function sendChallenge(event: React.FormEvent) {
@@ -139,7 +165,7 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
       <div className="challenges-heading">
         <div className="challenge-mark"><Swords size={21} /></div>
         <div><span className="eyebrow">PLAYER DUELS</span><h2 id="challenges-title">تحديات الأصدقاء</h2><p>ابحث عن لاعب Pi وأرسل له دعوة لمباراة مباشرة.</p></div>
-        <button className="challenge-refresh" type="button" onClick={() => void refresh()} disabled={!sessionToken || busy} aria-label="تحديث التحديات"><RefreshCw size={17} /></button>
+        <button className="challenge-refresh" type="button" onClick={() => void refresh()} disabled={!sessionToken || busy || loadingChallenges} aria-label={loadingChallenges ? "جارٍ تحديث التحديات" : "تحديث التحديات"} aria-busy={loadingChallenges}><RefreshCw size={17} /></button>
       </div>
       <div className="challenge-player-search">
         <label htmlFor="challenge-search">اكتشف اللاعبين</label>
@@ -174,6 +200,7 @@ export default function ChallengesPanel({ apiBase, sessionToken, onJoinRoom }: P
         </div>
       </form>
       {!sessionToken && <p className="challenge-hint">سجّل الدخول بحساب Pi لتتمكن من تحدي اللاعبين.</p>}
+      {loadingChallenges && items.length === 0 && <p className="challenge-hint" role="status">جارٍ تحميل التحديات…</p>}
       <div className="challenge-columns">
         <div className="challenge-list">
           <h3>التحديات الواردة <span>{incoming.length}</span></h3>

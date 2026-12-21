@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { applyOnlineMove } from "./move-validation";
 interface Env {
   CHESS_ROOMS: DurableObjectNamespace;
   MATCHMAKING: DurableObjectNamespace;
@@ -25,7 +26,7 @@ interface RoomState {
 }
 type Session = { uid: string; username: string; exp: number };
 type ClientMessage =
-  | { type: "move"; from: string; to: string; promotion?: "q" | "r" | "b" | "n" }
+  | { type: "move"; from: string; to: string; ply: number; promotion?: "q" | "r" | "b" | "n" }
   | { type: "chat"; text: string }
   | { type: "rtc-signal"; signal: { type: "offer" | "answer" | "candidate"; sdp?: string; candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null } }
   | { type: "resign" } | { type: "draw-offer" } | { type: "draw-accept" } | { type: "rematch" };
@@ -467,6 +468,8 @@ export class ChessRoom {
       this.ctx.acceptWebSocket(pair[1]);
       pair[1].serializeAttachment({ playerId, color: player.color });
       pair[1].send(JSON.stringify(this.statePayload(room, player.color)));
+      const chatHistory = await this.ctx.storage.get<{ username: string; text: string; sentAt: number }[]>("chat-history") ?? [];
+      pair[1].send(JSON.stringify({ type: "chat-history", messages: chatHistory.slice(-80) }));
       this.broadcast({ type: "player-count", count: room.players.length });
       await this.scheduleExpiry();
       return new Response(null, { status: 101, webSocket: pair[0] });
@@ -498,7 +501,11 @@ export class ChessRoom {
       if (recent.length >= 8) { socket.send(JSON.stringify({ type: "error", message: "أرسلت رسائل كثيرة. انتظر قليلاً." })); return; }
       recent.push(now);
       this.chatRate.set(player.playerId, recent);
-      this.broadcastExcept(socket, { type: "chat", username: player.username, text, sentAt: Date.now() });
+      const chatEntry = { username: player.username, text, sentAt: now };
+      const chatHistory = await this.ctx.storage.get<typeof chatEntry[]>("chat-history") ?? [];
+      chatHistory.push(chatEntry);
+      await this.ctx.storage.put("chat-history", chatHistory.slice(-80));
+      this.broadcastExcept(socket, { type: "chat", ...chatEntry });
       return;
     }
     if (message.type === "rtc-signal") {
@@ -527,18 +534,24 @@ export class ChessRoom {
     if (message.type === "move") {
       if (room.status !== "playing") return;
       const game = new Chess(room.fen);
-      if (game.turn() !== player.color || !/^[a-h][1-8]$/.test(message.from) || !/^[a-h][1-8]$/.test(message.to)) {
-        socket.send(JSON.stringify({ type: "error", message: "Invalid turn or square" })); return;
+      // Room messages are serialized; ply validation also rejects delayed/replayed moves.
+      const validation = applyOnlineMove(game, player.color, message, room.moves.length);
+      if (!validation.ok) {
+        const errorMessage = validation.reason === "stale-position"
+          ? "تغيرت حالة المباراة؛ تمت مزامنة الرقعة، حاول مجدداً."
+          : validation.reason === "wrong-turn" ? "ليس دورك في هذه اللحظة."
+          : validation.reason === "invalid-square" ? "مربع غير صالح."
+          : "هذه النقلة غير قانونية.";
+        socket.send(JSON.stringify({ type: "error", message: errorMessage, currentPly: room.moves.length }));
+        if (validation.reason === "stale-position") socket.send(JSON.stringify(this.statePayload(room, player.color)));
+        return;
       }
-      try {
-        const move = game.move({ from: message.from, to: message.to, promotion: message.promotion || "q" });
-        room.fen = game.fen(); room.moves.push(move.san);
-        if (game.isGameOver()) {
-          room.status = "finished";
-          room.result = game.isCheckmate() ? (game.turn() === "w" ? "black-wins" : "white-wins") : "draw";
-        }
-        room.drawOfferBy = undefined;
-      } catch { socket.send(JSON.stringify({ type: "error", message: "Illegal move" })); return; }
+      room.fen = game.fen(); room.moves.push(validation.move.san);
+      if (game.isGameOver()) {
+        room.status = "finished";
+        room.result = game.isCheckmate() ? (game.turn() === "w" ? "black-wins" : "white-wins") : "draw";
+      }
+      room.drawOfferBy = undefined;
     } else if (message.type === "resign") {
       if (room.status !== "playing") return;
       room.status = "finished"; room.result = player.color === "w" ? "black-wins" : "white-wins";
@@ -575,8 +588,32 @@ export class ChessRoom {
     else await this.scheduleExpiry();
     this.broadcast(this.statePayload(room));
   }
-  webSocketClose(): void { this.broadcast({ type: "player-disconnected" }); }
-  webSocketError(): void { this.broadcast({ type: "player-disconnected" }); }
+  webSocketClose(socket: WebSocket, code: number, reason: string): void {
+    // Replacing an old socket during a legitimate reconnect must not look like
+    // the player left the room. The new socket receives the authoritative state.
+    if (code === 4001 || reason === "Reconnected") return;
+    const attachment = socket.deserializeAttachment() as RoomPlayer | null;
+    if (!attachment) return;
+    const playerStillConnected = this.ctx.getWebSockets().some((candidate) => {
+      try {
+        const current = candidate.deserializeAttachment() as RoomPlayer | null;
+        return current?.playerId === attachment.playerId;
+      } catch { return false; }
+    });
+    if (!playerStillConnected) this.broadcast({ type: "player-disconnected" });
+  }
+
+  webSocketError(socket: WebSocket): void {
+    const attachment = socket.deserializeAttachment() as RoomPlayer | null;
+    if (!attachment) return;
+    const playerStillConnected = this.ctx.getWebSockets().some((candidate) => {
+      try {
+        const current = candidate.deserializeAttachment() as RoomPlayer | null;
+        return current?.playerId === attachment.playerId;
+      } catch { return false; }
+    });
+    if (!playerStillConnected) this.broadcast({ type: "player-disconnected" });
+  }
   alarm(): Promise<void> {
     return this.serialized(() => this.handleAlarm());
   }

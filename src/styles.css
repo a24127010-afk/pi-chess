@@ -1399,3 +1399,993 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe0a3!important;outline
 .tactics-progress b { display: flex; align-items: center; gap: 3px; color: #f5c46a; font-size: 13px; font-variant-numeric: tabular-nums; }
 .tactics-progress small { color: #8e9cb1; font-size: 9px; white-space: nowrap; }
 @media(max-width:380px) { .tactics-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+/* PiChess Grandmaster multi-screen experience */
+.app-shell[data-page="home"] > .player-profile,
+.app-shell[data-page="home"] > .global-hub,
+.app-shell[data-page="home"] > .challenges-panel,
+.app-shell[data-page="home"] > .analysis-preview,
+.app-shell[data-page="home"] > .game-layout,
+.app-shell[data-page="home"] > .pi-payments-panel { display:none !important; }
+
+.app-shell[data-page="profile"] > .hero,
+.app-shell[data-page="profile"] > .showcase-account,
+.app-shell[data-page="profile"] > .home-actions,
+.app-shell[data-page="profile"] > .global-hub,
+.app-shell[data-page="profile"] > .challenges-panel,
+.app-shell[data-page="profile"] > .analysis-preview,
+.app-shell[data-page="profile"] > .game-layout { display:none !important; }
+
+.app-shell[data-page="leaderboards"] > .hero,
+.app-shell[data-page="leaderboards"] > .showcase-account,
+.app-shell[data-page="leaderboards"] > .home-actions,
+.app-shell[data-page="leaderboards"] > .player-profile,
+.app-shell[data-page="leaderboards"] > .challenges-panel,
+.app-shell[data-page="leaderboards"] > .analysis-preview,
+.app-shell[data-page="leaderboards"] > .game-layout { display:none !important; }
+.app-shell[data-page="leaderboards"] #tournaments { display:none !important; }
+
+.app-shell[data-page="tournaments"] > .hero,
+.app-shell[data-page="tournaments"] > .showcase-account,
+.app-shell[data-page="tournaments"] > .home-actions,
+.app-shell[data-page="tournaments"] > .player-profile,
+.app-shell[data-page="tournaments"] > .challenges-panel,
+.app-shell[data-page="tournaments"] > .analysis-preview,
+.app-shell[data-page="tournaments"] > .game-layout { display:none !important; }
+.app-shell[data-page="tournaments"] #leaderboard { display:none !important; }
+
+.app-shell[data-page="multiplayer"] > .hero,
+.app-shell[data-page="multiplayer"] > .showcase-account,
+.app-shell[data-page="multiplayer"] > .home-actions,
+.app-shell[data-page="multiplayer"] > .player-profile,
+.app-shell[data-page="multiplayer"] > .global-hub,
+.app-shell[data-page="multiplayer"] > .analysis-preview { display:none !important; }
+
+.app-shell[data-page="ai-chess"] > .hero,
+.app-shell[data-page="ai-chess"] > .showcase-account,
+.app-shell[data-page="ai-chess"] > .home-actions,
+.app-shell[data-page="ai-chess"] > .player-profile,
+.app-shell[data-page="ai-chess"] > .global-hub,
+.app-shell[data-page="ai-chess"] > .challenges-panel,
+.app-shell[data-page="ai-chess"] > .analysis-preview { display:none !important; }
+
+.app-shell[data-page="analysis"] > .hero,
+.app-shell[data-page="analysis"] > .showcase-account,
+.app-shell[data-page="analysis"] > .home-actions,
+.app-shell[data-page="analysis"] > .player-profile,
+.app-shell[data-page="analysis"] > .global-hub,
+.app-shell[data-page="analysis"] > .challenges-panel { display:none !important; }
+
+.app-shell[data-page="analysis"] > .analysis-preview { display:block !important; }
+.app-shell[data-page="analysis"] > .game-layout { display:grid !important; }
+.app-shell[data-page="analysis"] .side-panel .panel-card > :not(.panel-title):not(.notice) { display:none !important; }
+
+.app-shell[data-page="multiplayer"] > .game-layout,
+.app-shell[data-page="ai-chess"] > .game-layout { display:grid; }
+.app-shell[data-page="profile"] > .player-profile,
+.app-shell[data-page="leaderboards"] > .global-hub,
+.app-shell[data-page="tournaments"] > .global-hub { display:block; }
+
+.app-shell[data-page="multiplayer"] > .challenges-panel { display:block !important; }
+.app-shell[data-page="multiplayer"] > .game-layout { margin-bottom:18px; }
+.app-shell[data-page="multiplayer"] .difficulty { display:none !important; }
+.app-shell[data-page="ai-chess"] .online-controls { display:none !important; }
+.app-shell[data-page="ai-chess"] .mode-option:not(:first-of-type) { display:none !important; }
+
+.main-nav button {
+  color:#f3dfbd;background:linear-gradient(180deg,#182b46,#0b1729);
+  border:1px solid rgba(245,197,66,.34);border-radius:10px;padding:9px 13px;
+  font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+.main-nav button:hover,.main-nav button:focus-visible {
+  color:#fff;background:linear-gradient(180deg,#314766,#172942);
+  border-color:#f5c542;outline:none;
+}
+.showcase-bottom-nav button {
+  display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;padding:9px 3px 8px;border:0;border-inline-end:1px solid rgba(245,197,66,.12);
+  color:#d8c69d;background:transparent;font:inherit;cursor:pointer;
+}
+.showcase-bottom-nav button:last-child { border-inline-end:0; }
+.showcase-bottom-nav button span { font-size:23px;line-height:1;color:#e8bd57;text-shadow:0 0 12px rgba(245,197,66,.22); }
+.showcase-bottom-nav button small { font-size:10px;font-weight:800;white-space:nowrap; }
+.showcase-bottom-nav button.active { color:#fff1c4;background:linear-gradient(180deg,rgba(245,197,66,.13),rgba(245,197,66,.025));box-shadow:inset 0 -3px #f5c542; }
+.showcase-bottom-nav button.active span { color:#ffe08a;text-shadow:0 0 16px rgba(255,208,91,.7); }
+.app-shell[data-page="home"] .showcase-bottom-nav { position:sticky;bottom:0;z-index:20; }
+.app-shell:not([data-page="home"]) .showcase-bottom-nav { position:sticky;bottom:0;z-index:20;margin-top:18px; }
+.app-shell[data-page="profile"] > .player-profile,
+.app-shell[data-page="leaderboards"] > .global-hub,
+.app-shell[data-page="tournaments"] > .global-hub { min-height:55vh; }
+.app-shell[data-page="multiplayer"] > .challenges-panel { margin-top:16px; }
+@media(max-width:520px) {
+  .main-nav { gap:6px;padding:8px 0; }
+  .main-nav button { padding:8px 10px;font-size:10px; }
+  .showcase-bottom-nav button small { font-size:9px; }
+  .app-shell[data-page="multiplayer"] .game-layout,
+  .app-shell[data-page="ai-chess"] .game-layout { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Membership checkout is intentionally not presented as an active purchase feature until server payment verification is enabled. */
+.app-shell > .pi-premium-panel { display:none !important; }
+
+
+/* Reference composition: player identity precedes the main play banner. */
+.app-shell[data-page="home"] { display:flex;flex-direction:column; }
+.app-shell[data-page="home"] > .topbar { order:0; }
+.app-shell[data-page="home"] > .main-nav { display:none !important; }
+.app-shell[data-page="home"] > .showcase-account { order:1; }
+.app-shell[data-page="home"] > .hero { order:2; }
+.app-shell[data-page="home"] > .home-actions { order:3; }
+.app-shell[data-page="home"] > .footer,
+.app-shell[data-page="home"] > footer { order:8; }
+.app-shell[data-page="home"] > .showcase-bottom-nav { order:9; }
+.app-shell:not([data-page="home"]) > .main-nav { display:none !important; }
+
+
+/* Final navy-and-gold palette override — supersedes the earlier temporary wood theme. */
+:root { color:#f7f4ec;background:#050914; }
+body { color:#f7f4ec;background:radial-gradient(ellipse at 50% -12%,#17345a 0%,#09172b 42%,#040812 100%); }
+.app-shell { color:#f7f4ec; }
+.topbar { border-bottom:1px solid rgba(245,197,66,.24); }
+.brand { color:#fff4d5; }
+.brand b { color:#f5c542; }
+.brand-mark { background:linear-gradient(145deg,#ffe18a,#bd8426);color:#171421;border:1px solid #ffe7a6;box-shadow:0 0 20px rgba(245,197,66,.22); }
+.header-rating { color:#ffdc77; }
+.showcase-account,.home-actions,.player-profile,.global-hub,.board-card,.panel-card,.online-card,.training-panel {
+  background:linear-gradient(145deg,rgba(20,39,66,.98),rgba(7,16,31,.99)) !important;
+  border:1px solid rgba(245,197,66,.34) !important;
+  border-radius:20px !important;
+  box-shadow:0 16px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.055) !important;
+  color:#f7f4ec;
+}
+.hero.grandmaster-hero {
+  background:linear-gradient(115deg,rgba(7,18,35,.98),rgba(16,42,73,.95)) !important;
+  border:1px solid #e7b94c !important;border-radius:22px !important;
+  box-shadow:0 18px 42px rgba(0,0,0,.42),inset 0 0 35px rgba(245,197,66,.055) !important;
+}
+.hero h1,.showcase-account-heading h2,.home-actions-heading h2,.profile-heading h2 { color:#fff6df !important; }
+.hero h1 span,.eyebrow,.hero-kicker,.featured-label { color:#f5c542 !important; }
+.hero p,.showcase-account-heading p,.home-actions-heading p,.profile-heading p { color:#c3cede !important; }
+.hero-chess-art { background:radial-gradient(circle at 50% 45%,#25466c,#0a172b 72%) !important;border:1px solid rgba(245,197,66,.55) !important;border-radius:18px !important; }
+.hero-piece { color:#ffe7a5;text-shadow:0 7px 4px #02050b,0 0 22px rgba(245,197,66,.38); }
+.hero-knight { color:#f0d9b0; }
+.home-action-card {
+  background:linear-gradient(145deg,#1b3454,#0b192d) !important;
+  border:1px solid rgba(245,197,66,.42) !important;border-radius:17px !important;
+  color:#fff3d6 !important;box-shadow:0 10px 24px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.07) !important;
+}
+.home-action-card:hover { background:linear-gradient(145deg,#29486e,#11233c) !important;border-color:#f5c542 !important; }
+.home-action-icon { background:linear-gradient(145deg,#172d4a,#091426) !important;color:#ffd76a !important;border:1px solid rgba(245,197,66,.42) !important;border-radius:15px !important; }
+.home-action-copy b { color:#fff3d6 !important; }
+.home-action-copy small { color:#b8c5d8 !important; }
+.home-action-arrow { color:#f5c542 !important; }
+.featured-event { background:linear-gradient(110deg,#0b1a30,#152d4d) !important;border:1px solid rgba(245,197,66,.55) !important;border-radius:18px !important; }
+.featured-event-art { background:radial-gradient(circle,#294b70,#0b172b) !important;color:#ffdc77 !important; }
+.featured-event-copy h3 { color:#fff2cf !important; }
+.featured-event-copy p { color:#bdc9d9 !important; }
+.featured-event-copy button,.action-button.primary,.tournament-row button,.tournament-create button {
+  background:linear-gradient(180deg,#ffe18a,#d99b2b) !important;color:#201707 !important;
+  border:1px solid #fff0b9 !important;border-radius:12px !important;
+}
+.pi-login,.install-app-button {
+  background:linear-gradient(135deg,#6d35c5,#421c8c) !important;color:#fff !important;
+  border:1px solid #a98aff !important;border-radius:12px !important;
+}
+.pi-account { background:rgba(27,120,75,.2) !important;color:#9df0bd !important;border:1px solid #2d9d67 !important;border-radius:12px !important; }
+.verified-pill { background:rgba(24,145,83,.18) !important;color:#8ef0b5 !important;border:1px solid #26985f; }
+.guest-pill { background:rgba(245,197,66,.12) !important;color:#ffdc77 !important;border:1px solid rgba(245,197,66,.4); }
+.hub-card,.analytics-tile,.achievement,.profile-identity,.profile-history,.profile-analytics,.profile-achievements {
+  background:rgba(5,15,29,.65) !important;border:1px solid rgba(245,197,66,.22) !important;border-radius:15px !important;
+}
+.hub-card-heading,.leader-row,.tournament-row,.game-history-row { border-color:rgba(245,197,66,.18) !important;color:#f5e9ce; }
+.leader-row strong,.leader-rank,.profile-tier,.analytics-tile strong { color:#ffda75 !important; }
+.tournament-row b,.achievement b,.game-opponent b { color:#fff1d0 !important; }
+.tournament-row small,.analytics-tile span,.achievement small,.game-opponent small { color:#b8c5d8 !important; }
+.notice,.chat-history,.chat-compose input,.online-controls input,.room-code {
+  background:#071326 !important;color:#e7edf7 !important;border:1px solid rgba(245,197,66,.22) !important;border-radius:11px !important;
+}
+.difficulty select,.tournament-create input,.tournament-create select {
+  background:#071326 !important;color:#fff0d0 !important;border:1px solid rgba(245,197,66,.32) !important;border-radius:10px !important;
+}
+.showcase-bottom-nav { background:rgba(4,10,20,.96) !important;border-top:1px solid rgba(245,197,66,.35) !important;backdrop-filter:blur(16px); }
+
+
+.start-playing-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:14px;
+  margin:14px 0 4px;padding:13px 24px;min-width:190px;
+  border:1px solid #fff0b9;border-radius:999px;
+  color:#201707;background:linear-gradient(180deg,#ffe18a,#d99b2b);
+  box-shadow:0 7px 20px rgba(218,157,43,.24),inset 0 1px rgba(255,255,255,.65);
+  font:inherit;font-size:15px;font-weight:900;cursor:pointer;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.start-playing-button:hover { transform:translateY(-2px);box-shadow:0 10px 26px rgba(218,157,43,.34); }
+.start-playing-button span { font-size:14px; }
+@media(max-width:520px) { .start-playing-button { width:100%;max-width:240px; } }
+
+
+/* Dedicated page headers: one consistent entry point for every PiChess destination. */
+.route-heading {
+  display:flex;align-items:center;gap:18px;position:relative;overflow:hidden;
+  margin:18px 0;padding:20px 22px;min-height:116px;
+  border:1px solid rgba(245,197,66,.42);border-radius:20px;
+  background:radial-gradient(ellipse at 92% 12%,rgba(45,83,129,.42),transparent 44%),linear-gradient(130deg,#142b49 0%,#0b192d 64%,#101a2a 100%);
+  box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.06);
+}
+.route-heading::after {
+  content:"";position:absolute;inset:auto -30px -90px auto;width:220px;height:220px;
+  border:1px solid rgba(245,197,66,.12);border-radius:50%;
+  box-shadow:0 0 0 22px rgba(245,197,66,.025),0 0 0 48px rgba(245,197,66,.02);
+  pointer-events:none;
+}
+.route-heading-icon {
+  display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;
+  border:1px solid rgba(245,197,66,.58);border-radius:17px;
+  color:#ffe18a;background:linear-gradient(145deg,#213e62,#0b172a);
+  font-size:36px;text-shadow:0 4px 12px rgba(245,197,66,.28);
+  box-shadow:0 8px 20px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.1);
+}
+.route-heading-copy { min-width:0;flex:1;position:relative;z-index:1; }
+.route-heading-copy .eyebrow { display:block;margin-bottom:5px;color:#f5c542;font-size:10px;letter-spacing:1.4px;font-weight:900; }
+.route-heading-copy h1 { margin:0;color:#fff1d0;font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.25; }
+.route-heading-copy p { margin:7px 0 0;color:#c3cede;font-size:13px;line-height:1.65; }
+.route-heading-actions { position:relative;z-index:1;display:flex;align-items:center;gap:8px; }
+.route-primary-action,.route-home-action {
+  min-height:42px;padding:0 17px;border-radius:12px;font:inherit;font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer;
+  transition:transform .18s ease,filter .18s ease;
+}
+.route-primary-action { color:#241a08;background:linear-gradient(180deg,#ffe18a,#d99b2b);border:1px solid #fff0b9;box-shadow:0 7px 18px rgba(218,157,43,.2); }
+.route-home-action { color:#ffe7a5;background:rgba(7,18,34,.75);border:1px solid rgba(245,197,66,.4); }
+.route-primary-action:hover,.route-home-action:hover { transform:translateY(-1px);filter:brightness(1.07); }
+.route-primary-action:disabled { opacity:.65;cursor:wait;transform:none; }
+.app-shell[data-page="multiplayer"] .challenges-panel { margin-top:0; }
+.app-shell[data-page="multiplayer"] .game-layout { margin-top:18px; }
+.app-shell[data-page="tournaments"] .global-hub,
+.app-shell[data-page="leaderboards"] .global-hub { margin-top:0; }
+.app-shell[data-page="profile"] .player-profile { margin-top:0; }
+.app-shell[data-page="analysis"] .analysis-preview { margin-top:0; }
+@media(max-width:620px) {
+  .route-heading { align-items:flex-start;gap:12px;margin:12px 0;padding:15px;flex-wrap:wrap; }
+  .route-heading-icon { flex-basis:48px;width:48px;height:48px;border-radius:13px;font-size:28px; }
+  .route-heading-copy { flex:1 1 calc(100% - 64px); }
+  .route-heading-copy h1 { font-size:22px; }
+  .route-heading-copy p { font-size:12px; }
+  .route-heading-actions { width:100%;padding-inline-start:60px; }
+  .route-primary-action,.route-home-action { min-height:40px; }
+}
+
+
+/* Accessibility and touch ergonomics for the Pi Browser mobile shell. */
+.showcase-bottom-nav button { min-height:58px;touch-action:manipulation; }
+.showcase-bottom-nav button:focus-visible,
+.home-action-card:focus-visible,
+.start-playing-button:focus-visible,
+.route-primary-action:focus-visible,
+.route-home-action:focus-visible {
+  outline:2px solid #ffe18a;outline-offset:3px;
+}
+.challenge-refresh:focus-visible,
+.challenge-actions button:focus-visible,
+.challenge-input-row button:focus-visible {
+  outline:2px solid #ffe18a;outline-offset:2px;
+}
+.showcase-bottom-nav {
+  padding-bottom:max(0px,env(safe-area-inset-bottom));
+}
+.app-shell { padding-bottom:max(14px,env(safe-area-inset-bottom)); }
+@media(hover:none) {
+  .home-action-card:hover,.start-playing-button:hover,
+  .route-primary-action:hover,.route-home-action:hover { transform:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important;animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important; }
+}
+
+
+/* Chessboard palette correction: keep the board aligned with the navy/gold reference, not the old wood theme. */
+.chessboard {
+  border:6px solid #d9ad49 !important;border-radius:13px !important;
+  background:#09172b;box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 0 1px rgba(255,225,138,.28) !important;
+}
+.square.light { background:#e4dcc8 !important; }
+.square.dark { background:#294568 !important; }
+.square.light .coordinate { color:#53617a !important; }
+.square.dark .coordinate { color:#e7d7b2 !important; }
+.square.selected {
+  background-image:radial-gradient(rgba(245,197,66,.55) 30%,transparent 33%) !important;
+  box-shadow:inset 0 0 0 4px #f5c542 !important;
+}
+.square.last-from,.square.last-to { background-image:linear-gradient(rgba(245,197,66,.25),rgba(245,197,66,.25)) !important; }
+.square.hint-from,.square.hint-to { background-image:radial-gradient(rgba(75,190,145,.55) 30%,transparent 33%) !important; }
+.white-piece { color:#fffaf0 !important;text-shadow:0 2px 2px #26344a,0 0 3px #26344a !important; }
+.black-piece { color:#111b2a !important;text-shadow:0 1px 1px #f4d58b,0 0 2px #f4d58b !important; }
+.legal-dot { background:rgba(10,25,42,.48) !important; }
+.legal-capture { border-color:#bd594b !important; }
+.board-footer { color:#c6d1e0 !important; }
+.move-history { background:rgba(4,13,27,.76) !important;border:1px solid rgba(245,197,66,.22) !important; }
+.move-history-heading b { color:#fff0ca !important; }
+.move-history-list,.move-history-empty { color:#c3cede !important; }
+
+
+/* Put the playable arena first on multiplayer entry; social tools remain immediately below it. */
+.app-shell[data-page="multiplayer"] { display:flex;flex-direction:column; }
+.app-shell[data-page="multiplayer"] > .topbar { order:0; }
+.app-shell[data-page="multiplayer"] > .route-heading { order:1; }
+.app-shell[data-page="multiplayer"] > .game-layout { order:2;margin-top:0; }
+.app-shell[data-page="multiplayer"] > .challenges-panel { order:3;margin-top:18px; }
+.app-shell[data-page="multiplayer"] > footer { order:4; }
+.app-shell[data-page="multiplayer"] > .showcase-bottom-nav { order:5; }
+.app-shell[data-page="analysis"] .side-panel { display:none !important; }
+.app-shell[data-page="analysis"] > .game-layout { grid-template-columns:minmax(0,1fr) !important; }
+
+
+.route-secondary-action {
+  min-height:42px;padding:0 15px;border-radius:12px;
+  color:#ffe7a5;background:linear-gradient(145deg,rgba(35,57,86,.94),rgba(10,22,40,.98));
+  border:1px solid rgba(245,197,66,.48);font:inherit;font-size:12px;font-weight:900;
+  white-space:nowrap;cursor:pointer;transition:transform .18s ease,border-color .18s ease;
+}
+.route-secondary-action:hover { transform:translateY(-1px);border-color:#ffe18a; }
+.route-secondary-action:disabled { opacity:.62;cursor:wait;transform:none; }
+.route-secondary-action:focus-visible { outline:2px solid #ffe18a;outline-offset:3px; }
+@media(max-width:620px) {
+  .route-heading-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .route-primary-action,.route-secondary-action { width:100%;padding-inline:9px;font-size:11px; }
+}
+
+
+/* Challenge inbox loading and pending-state feedback. */
+.challenge-refresh[aria-busy="true"] svg { animation:challenge-refresh-spin .9s linear infinite; }
+.challenge-refresh:disabled { opacity:.58;cursor:wait; }
+.challenge-search-status,.challenge-hint { color:#b9c8dc; }
+.challenge-search-error { color:#ff9a91; }
+.challenge-message { border:1px solid rgba(245,197,66,.28);background:rgba(245,197,66,.08);border-radius:12px;padding:10px 12px;color:#ffe4a0; }
+.challenge-empty { border:1px dashed rgba(245,197,66,.2);border-radius:12px;padding:14px;color:#9eacc0;text-align:center; }
+@keyframes challenge-refresh-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) {
+  .challenge-refresh[aria-busy="true"] svg { animation:none; }
+}
+
+
+/* Dedicated route composition: never expose another mode by scrolling. */
+.app-shell[data-page="home"] > .route-heading,
+.app-shell[data-page="home"] > .global-hub,
+.app-shell[data-page="home"] > .analysis-preview,
+.app-shell[data-page="home"] > .game-layout,
+.app-shell[data-page="home"] > .challenge-panel,
+.app-shell[data-page="home"] > .challenges-panel,
+.app-shell[data-page="home"] > .player-profile { display: none; }
+
+.app-shell[data-page]:not([data-page="home"]) > .hero,
+.app-shell[data-page]:not([data-page="home"]) > .showcase-account,
+.app-shell[data-page]:not([data-page="home"]) > .home-actions,
+.app-shell[data-page]:not([data-page="home"]) > .featured-event,
+.app-shell[data-page]:not([data-page="home"]) > .player-profile { display: none; }
+
+.app-shell[data-page="multiplayer"] > .global-hub,
+.app-shell[data-page="multiplayer"] > .analysis-preview { display: none; }
+.app-shell[data-page="multiplayer"] > .game-layout,
+.app-shell[data-page="multiplayer"] > .challenge-panel,
+.app-shell[data-page="multiplayer"] > .challenges-panel { display: block; }
+
+.app-shell[data-page="ai-chess"] > .global-hub,
+.app-shell[data-page="ai-chess"] > .analysis-preview,
+.app-shell[data-page="ai-chess"] > .challenge-panel,
+.app-shell[data-page="ai-chess"] > .challenges-panel { display: none; }
+.app-shell[data-page="ai-chess"] > .game-layout { display: grid; }
+
+.app-shell[data-page="tournaments"] > .analysis-preview,
+.app-shell[data-page="tournaments"] > .game-layout,
+.app-shell[data-page="tournaments"] > .challenge-panel,
+.app-shell[data-page="tournaments"] > .challenges-panel { display: none; }
+.app-shell[data-page="tournaments"] > .global-hub { display: block; }
+.app-shell[data-page="tournaments"] .global-hub .hub-card:first-child { display: none; }
+.app-shell[data-page="tournaments"] .global-hub .hub-grid { grid-template-columns: minmax(0, 1fr); }
+
+.app-shell[data-page="leaderboards"] > .analysis-preview,
+.app-shell[data-page="leaderboards"] > .game-layout,
+.app-shell[data-page="leaderboards"] > .challenge-panel,
+.app-shell[data-page="leaderboards"] > .challenges-panel { display: none; }
+.app-shell[data-page="leaderboards"] > .global-hub { display: block; }
+.app-shell[data-page="leaderboards"] .global-hub .hub-card:last-child { display: none; }
+.app-shell[data-page="leaderboards"] .global-hub .hub-grid { grid-template-columns: minmax(0, 1fr); }
+
+.app-shell[data-page="analysis"] > .global-hub,
+.app-shell[data-page="analysis"] > .challenge-panel,
+.app-shell[data-page="analysis"] > .challenges-panel { display: none; }
+.app-shell[data-page="analysis"] > .analysis-preview { display: block; }
+.app-shell[data-page="analysis"] > .game-layout { display: grid; }
+
+.app-shell[data-page="profile"] > .global-hub,
+.app-shell[data-page="profile"] > .analysis-preview,
+.app-shell[data-page="profile"] > .game-layout,
+.app-shell[data-page="profile"] > .challenge-panel,
+.app-shell[data-page="profile"] > .challenges-panel { display: none; }
+.app-shell[data-page="profile"] > .player-profile { display: block; }
+
+.route-heading { scroll-margin-top: 18px; }
+@media (max-width: 760px) {
+  .app-shell[data-page="multiplayer"] > .game-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* Route-level isolation: each navigation destination is a focused screen. */
+.app-shell[data-page="home"] > .route-heading,
+.app-shell[data-page="home"] > .global-hub,
+.app-shell[data-page="home"] > .analysis-preview,
+.app-shell[data-page="home"] > .game-layout,
+.app-shell[data-page="home"] > .challenges-panel,
+.app-shell[data-page="home"] > .player-profile { display:none !important; }
+.app-shell[data-page]:not([data-page="home"]) > .hero,
+.app-shell[data-page]:not([data-page="home"]) > .showcase-account,
+.app-shell[data-page]:not([data-page="home"]) > .home-actions,
+.app-shell[data-page]:not([data-page="home"]) > .player-profile { display:none !important; }
+.app-shell[data-page="multiplayer"] > .global-hub,
+.app-shell[data-page="multiplayer"] > .analysis-preview { display:none !important; }
+.app-shell[data-page="multiplayer"] > .game-layout,
+.app-shell[data-page="multiplayer"] > .challenges-panel { display:grid !important; }
+.app-shell[data-page="multiplayer"] .game-layout .difficulty { display:none !important; }
+.app-shell[data-page="create-room"] > .global-hub,
+.app-shell[data-page="create-room"] > .analysis-preview,
+.app-shell[data-page="create-room"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="create-room"] > .game-layout { display:grid !important; }
+.app-shell[data-page="create-room"] > .game-layout .board-card { display:none !important; }
+.app-shell[data-page="create-room"] > .game-layout > aside { width:100%; max-width:760px; margin-inline:auto; }
+.app-shell[data-page="create-room"] > .game-layout > aside > :not(.online-controls):not(.online-card) { display:none !important; }
+.app-shell[data-page="create-room"] .online-controls { display:flex !important; flex-direction:column; }
+.app-shell[data-page="ai-chess"] > .global-hub,
+.app-shell[data-page="ai-chess"] > .analysis-preview,
+.app-shell[data-page="ai-chess"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="ai-chess"] > .game-layout { display:grid !important; }
+.app-shell[data-page="tournaments"] > .analysis-preview,
+.app-shell[data-page="tournaments"] > .game-layout,
+.app-shell[data-page="tournaments"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="tournaments"] > .global-hub { display:block !important; }
+.app-shell[data-page="tournaments"] .global-hub .hub-card:first-child { display:none !important; }
+.app-shell[data-page="tournaments"] .global-hub .hub-grid { grid-template-columns:minmax(0,1fr) !important; }
+.app-shell[data-page="leaderboards"] > .analysis-preview,
+.app-shell[data-page="leaderboards"] > .game-layout,
+.app-shell[data-page="leaderboards"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="leaderboards"] > .global-hub { display:block !important; }
+.app-shell[data-page="leaderboards"] .global-hub .hub-card:last-child { display:none !important; }
+.app-shell[data-page="leaderboards"] .global-hub .hub-grid { grid-template-columns:minmax(0,1fr) !important; }
+.app-shell[data-page="analysis"] > .global-hub,
+.app-shell[data-page="analysis"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="analysis"] > .analysis-preview { display:block !important; }
+.app-shell[data-page="analysis"] > .game-layout { display:grid !important; }
+.app-shell[data-page="profile"] > .global-hub,
+.app-shell[data-page="profile"] > .analysis-preview,
+.app-shell[data-page="profile"] > .game-layout,
+.app-shell[data-page="profile"] > .challenges-panel { display:none !important; }
+.app-shell[data-page="profile"] > .player-profile { display:block !important; }
+@media (max-width:760px) {
+ .app-shell[data-page="multiplayer"] > .game-layout,
+ .app-shell[data-page="create-room"] > .game-layout { grid-template-columns:minmax(0,1fr) !important; }
+}
+
+
+/* Dedicated AI onboarding: choose a level before entering the chess arena. */
+.app-shell[data-page="ai-chess"][data-ai-started="false"] > .game-layout { display:none !important; }
+.app-shell[data-page="ai-chess"][data-ai-started="false"] > .ai-level-selection {
+  display:block;max-width:1080px;margin:22px auto;padding:clamp(18px,3vw,30px);
+  border:1px solid rgba(245,197,66,.38);border-radius:22px;
+  background:radial-gradient(ellipse at 50% 0,rgba(49,83,126,.36),transparent 55%),linear-gradient(145deg,#102440,#071326);
+  box-shadow:0 18px 44px rgba(0,0,0,.28);
+}
+.ai-level-heading { text-align:center;margin:0 auto 24px;max-width:620px; }
+.ai-level-heading .eyebrow { color:#f5c542;font-size:10px;font-weight:900;letter-spacing:1.5px; }
+.ai-level-heading h2 { margin:8px 0;color:#fff0cf;font-size:clamp(23px,4vw,32px); }
+.ai-level-heading p { margin:0;color:#bdc9d9;font-size:13px;line-height:1.8; }
+.ai-level-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px; }
+.ai-level-card { display:flex;flex-direction:column;align-items:center;gap:10px;min-height:190px;padding:20px 14px;
+  border:1px solid rgba(245,197,66,.25);border-radius:17px;background:rgba(4,14,28,.72);color:#fff0d0;
+  font:inherit;text-align:center;cursor:pointer;transition:border-color .18s,transform .18s,background .18s;
+}
+.ai-level-card:hover { transform:translateY(-3px);border-color:rgba(245,197,66,.72); }
+.ai-level-card.selected { border-color:#f5c542;background:linear-gradient(145deg,rgba(65,77,88,.72),rgba(27,45,67,.92));box-shadow:inset 0 0 0 1px rgba(245,197,66,.28),0 10px 25px rgba(0,0,0,.22); }
+.ai-level-mark { display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#172d49;border:1px solid rgba(245,197,66,.4);color:#ffdc77;font-size:30px; }
+.ai-level-card b { font-size:16px; }
+.ai-level-card small { color:#b8c5d8;font-size:11px;line-height:1.6; }
+.ai-level-select { margin-top:auto;color:#f5c542;font-size:11px;font-weight:900; }
+.ai-level-footer { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid rgba(245,197,66,.18);color:#bdc9d9;font-size:12px; }
+@media(max-width:650px) {
+ .ai-level-grid { grid-template-columns:1fr; }
+ .ai-level-card { min-height:125px;display:grid;grid-template-columns:54px 1fr;grid-template-rows:auto auto;align-items:center;text-align:start;padding:14px; }
+ .ai-level-mark { grid-row:1 / span 2; }
+ .ai-level-card small,.ai-level-select { grid-column:2; }
+ .ai-level-footer { align-items:stretch;flex-direction:column; }
+ .ai-level-footer .route-primary-action { width:100%; }
+}
+
+
+/* Independent tournament and leaderboard destinations. */
+.app-shell[data-page="tournaments"] > .global-hub,
+.app-shell[data-page="leaderboards"] > .global-hub { display:none !important; }
+.standalone-page { max-width:1080px;margin:22px auto;padding:clamp(18px,3vw,30px);border:1px solid rgba(245,197,66,.34);border-radius:22px;background:radial-gradient(ellipse at 50% 0,rgba(49,83,126,.3),transparent 55%),linear-gradient(145deg,#102440,#071326);box-shadow:0 18px 44px rgba(0,0,0,.25);color:#fff0cf; }
+.standalone-page-heading { text-align:center;max-width:650px;margin:0 auto 25px; }
+.standalone-page-heading .eyebrow { color:#f5c542;font-size:10px;font-weight:900;letter-spacing:1.5px; }
+.standalone-page-heading h2 { color:#fff0cf;font-size:clamp(24px,4vw,34px);margin:8px 0; }
+.standalone-page-heading p { color:#bdc9d9;font-size:13px;line-height:1.8;margin:0; }
+.standalone-toolbar { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:#bdc9d9;font-size:11px; }
+.standalone-toolbar .leader-search-input { flex:1;max-width:520px; }
+.standalone-list { display:grid;gap:10px; }
+.standalone-leader-row { display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:15px 17px;border:1px solid rgba(245,197,66,.18);border-radius:13px;background:rgba(4,14,28,.68); }
+.standalone-leader-row strong { color:#f5c542; }
+.standalone-leader-row small { color:#aebdd0; }
+.standalone-empty { display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:38px 18px;border:1px dashed rgba(245,197,66,.3);border-radius:16px;color:#bdc9d9; }
+.standalone-empty > span { color:#f5c542;font-size:38px; }
+.standalone-empty b { color:#fff0cf;font-size:16px; }
+.standalone-empty p { margin:0;font-size:12px;line-height:1.7; }
+.standalone-tournament-create { display:grid;grid-template-columns:minmax(170px,1fr) minmax(180px,1.3fr) 140px auto;align-items:center;gap:10px;padding:17px;margin-bottom:25px;border:1px solid rgba(245,197,66,.25);border-radius:16px;background:rgba(4,14,28,.68); }
+.standalone-tournament-create > div { display:flex;flex-direction:column;gap:6px; }
+.standalone-tournament-create > div b { color:#fff0cf;font-size:14px; }
+.standalone-tournament-create > div small { color:#aebdd0;font-size:10px;line-height:1.6; }
+.standalone-tournament-create input,.standalone-tournament-create select { min-width:0;width:100%;padding:11px;border:1px solid rgba(245,197,66,.24);border-radius:9px;background:#0a1b30;color:#fff0cf;font:inherit;font-size:12px; }
+.standalone-tournament-create button,.standalone-tournament-row > button { border:1px solid #e9bd4b;border-radius:9px;background:linear-gradient(135deg,#f4d47d,#c9952d);color:#172238;padding:11px 14px;font:inherit;font-size:12px;font-weight:900;cursor:pointer; }
+.standalone-tournament-create button:disabled,.standalone-tournament-row > button:disabled { opacity:.5;cursor:not-allowed; }
+.standalone-section-title { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px; }
+.standalone-section-title h3 { margin:0;color:#fff0cf;font-size:17px; }
+.standalone-section-title span { color:#f5c542;font-size:11px; }
+.standalone-tournament-row { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid rgba(245,197,66,.18);border-radius:13px;background:rgba(4,14,28,.68); }
+.standalone-tournament-row .tournament-info { flex:1;min-width:0; }
+.standalone-tournament-row .tournament-info > b { color:#fff0cf; }
+@media(max-width:760px) {
+ .standalone-tournament-create { grid-template-columns:1fr 1fr; }
+ .standalone-tournament-create > div { grid-column:1/-1; }
+ .standalone-tournament-create button { grid-column:1/-1; }
+}
+@media(max-width:560px) {
+ .standalone-toolbar { align-items:stretch;flex-direction:column; }
+ .standalone-toolbar .leader-search-input { max-width:none;width:100%; }
+ .standalone-leader-row { grid-template-columns:34px minmax(0,1fr) auto;gap:9px;padding:12px; }
+ .standalone-leader-row small { grid-column:2/-1; }
+ .standalone-tournament-create { grid-template-columns:1fr; }
+ .standalone-tournament-create > div,.standalone-tournament-create button { grid-column:auto; }
+ .standalone-tournament-row { align-items:stretch;flex-direction:column; }
+ .standalone-tournament-row > button { width:100%; }
+}
+
+
+/* Dedicated private-room workflow; only server-supported room actions are exposed. */
+.app-shell[data-page="create-room"] > .global-hub,
+.app-shell[data-page="create-room"] > .game-layout,
+.app-shell[data-page="create-room"] > .analysis-preview,
+.app-shell[data-page="create-room"] > .challenges-panel,
+.app-shell[data-page="create-room"] > .ai-level-selection { display:none !important; }
+.app-shell[data-page="create-room"] > .create-room-page { display:block !important; }
+.room-workspace { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:900px;margin:0 auto; }
+.room-action-card { display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:clamp(18px,3vw,26px);border:1px solid rgba(245,197,66,.25);border-radius:18px;background:rgba(4,14,28,.72); }
+.room-card-icon { display:grid;place-items:center;width:48px;height:48px;border:1px solid rgba(245,197,66,.4);border-radius:14px;background:#172d49;color:#ffdc77;font-size:27px; }
+.room-action-card h3 { margin:16px 0 7px;color:#fff0cf;font-size:19px; }
+.room-action-card p { margin:0 0 16px;color:#bdc9d9;font-size:12px;line-height:1.9; }
+.room-facts { display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px; }
+.room-facts span { padding:7px 9px;border:1px solid rgba(245,197,66,.16);border-radius:8px;color:#e6d4a5;background:#ffffff08;font-size:10px; }
+.room-gold-button { width:100%;min-height:46px;margin-top:auto;border:1px solid #e9bd4b;border-radius:10px;background:linear-gradient(135deg,#f4d47d,#c9952d);color:#172238;font:inherit;font-size:12px;font-weight:900;cursor:pointer; }
+.room-gold-button:disabled { opacity:.48;cursor:not-allowed; }
+.room-join-card label { margin:5px 0 7px;color:#f5d98d;font-size:11px;font-weight:700; }
+.room-join-card input { width:100%;min-height:48px;padding:10px 12px;border:1px solid rgba(245,197,66,.32);border-radius:10px;outline:none;background:#071426;color:#fff0cf;font:700 17px ui-monospace,monospace;letter-spacing:2px;text-align:center; }
+.room-join-card input:focus-visible { border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.15); }
+.room-code-hint { min-height:30px;padding:7px 0;color:#93a5bb;font-size:10px; }
+.room-invite-panel { display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;width:100%;margin-top:16px;padding:13px;border:1px solid rgba(67,212,154,.32);border-radius:12px;background:rgba(22,59,43,.35); }
+.room-invite-panel small { grid-column:1/-1;color:#a8d8bd;font-size:10px; }
+.room-invite-panel strong { color:#ffe19a;font:800 19px ui-monospace,monospace;letter-spacing:2px; }
+.room-invite-panel button { padding:8px 10px;border:1px solid rgba(245,197,66,.4);border-radius:8px;background:#172d49;color:#ffdc77;font:inherit;font-size:10px;cursor:pointer; }
+.room-inline-status { margin-top:12px !important;color:#f5d98d !important; }
+.room-connection-panel { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:17px auto 0;padding:14px 17px;border:1px solid #ffffff18;border-radius:12px;background:#071426;color:#bdc9d9;font-size:11px; }
+.room-connection-panel > div { display:flex;align-items:center;gap:8px; }
+.room-connection-panel b { color:#f5d98d; }
+.room-status-dot { width:8px;height:8px;border-radius:50%;background:#d49b3c;box-shadow:0 0 10px #d49b3c66; }
+.room-status-dot.connected { background:#43d49a;box-shadow:0 0 10px #43d49a88; }
+.room-error { max-width:900px;margin:12px auto 0;padding:11px 13px;border:1px solid #d9775744;border-radius:9px;background:#7f1d1d22;color:#ffc0a8;font-size:11px;line-height:1.7; }
+.room-back-link { display:block;margin:18px auto 0;padding:9px 13px;border:1px solid rgba(245,197,66,.25);border-radius:9px;background:#ffffff08;color:#f5d98d;font:inherit;font-size:11px;cursor:pointer; }
+.room-feature-note { max-width:800px;margin:13px auto 0;color:#8496ad;font-size:10px;line-height:1.8;text-align:center; }
+@media(max-width:650px) {
+ .room-workspace { grid-template-columns:1fr; }
+ .room-action-card { padding:18px; }
+ .room-connection-panel { align-items:flex-start;flex-direction:column; }
+}
+
+
+/* GRANDMASTER BLACK & GOLD — reference-aligned visual system */
+:root {
+  color-scheme: dark;
+  --pc-bg: #080808;
+  --pc-panel: rgba(18,18,18,.94);
+  --pc-panel-2: rgba(27,25,20,.94);
+  --pc-line: rgba(212,175,55,.22);
+  --pc-muted: #aaa394;
+  --pc-gold: #D4AF37;
+  --pc-cyan: #D4AF37;
+  --pc-green: #65d6a4;
+  --gm-black: #080808;
+  --gm-surface: #111111;
+  --gm-surface-raised: #191919;
+  --gm-gold: #D4AF37;
+  --gm-gold-light: #F0D982;
+  --gm-gold-deep: #9C7920;
+  --gm-text: #F5F0E2;
+  --gm-muted: #A9A18F;
+}
+html, body {
+  background: var(--gm-black) !important;
+  color: var(--gm-text);
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(212,175,55,.13), transparent 34rem),
+    radial-gradient(ellipse at 0% 35%, rgba(212,175,55,.045), transparent 28rem),
+    linear-gradient(180deg,#101010 0%,#080808 58%,#050505 100%) !important;
+  background-attachment: fixed;
+}
+.app-shell { color:var(--gm-text); }
+.topbar { border-bottom-color:rgba(212,175,55,.2) !important; }
+.brand { color:#fff9e9 !important; }
+.brand b,.brand-mark,.eyebrow,.hero h1 span,.hub-status,.hub-card-heading span,
+.panel-title,.turn-label,.leader-rank,.leader-row strong,.room-card-icon,
+.standalone-section-title span,.opening-academy-heading span {
+  color:var(--gm-gold) !important;
+}
+.brand-mark,.mode-icon,.room-card-icon,.ai-level-mark {
+  background:linear-gradient(145deg,#2b2515,#14110a) !important;
+  border:1px solid rgba(212,175,55,.55) !important;
+  color:var(--gm-gold-light) !important;
+  box-shadow:0 5px 20px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.05);
+}
+.hero h1,.hub-heading h2,.standalone-page-heading h2,.ai-level-heading h2,
+.room-action-card h3,.standalone-section-title h3 { color:#F7F0DD !important; }
+.hero p,.hub-heading p,.room-action-card p,.standalone-page-heading p { color:#B5AD9C !important; }
+.board-card,.panel-card,.online-card,.global-hub,.hub-card,
+.standalone-page,.room-action-card,.ai-level-selection,.promotion-dialog,
+.opening-academy,.move-history,.training-panel,.showcase-account,
+.featured-event,.home-actions,.challenge-panel,.challenges-panel,
+.player-profile,.analysis-preview {
+  background:linear-gradient(145deg,rgba(27,27,25,.97),rgba(12,12,12,.98)) !important;
+  border:1px solid rgba(212,175,55,.22) !important;
+  box-shadow:0 18px 48px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.025) !important;
+}
+.hub-card,.room-action-card,.ai-level-card,.standalone-leader-row,
+.standalone-tournament-row,.room-connection-panel {
+  background:linear-gradient(145deg,#1b1a16,#101010) !important;
+  border-color:rgba(212,175,55,.22) !important;
+}
+.hub-status,.hub-message,.notice,.network-pill.offline,
+.room-facts span,.room-code,.chat-history,.move-history,
+.standalone-empty,.room-connection-panel {
+  background-color:#15130e !important;
+  border-color:rgba(212,175,55,.2) !important;
+}
+.hub-status,.hub-message,.notice,.room-facts span,.room-inline-status,
+.room-back-link,.room-feature-note,.room-code-hint,.connection-status {
+  color:#D8C99D !important;
+}
+.action-button,.sound-toggle,.mode-option,.move-history-heading button,
+.opening-actions button,.promotion-options button,.room-back-link,
+.room-invite-panel button,.room-code button {
+  background:linear-gradient(145deg,#242119,#151515) !important;
+  border:1px solid rgba(212,175,55,.28) !important;
+  color:#E9D9A6 !important;
+}
+.action-button.primary,.hero-pi-login,.pi-login,.tournament-row button,
+.tournament-create button,.standalone-tournament-create button,
+.standalone-tournament-row > button,.room-gold-button,.route-primary-action,
+.ai-level-footer .route-primary-action {
+  background:linear-gradient(135deg,#F0D982 0%,#D4AF37 48%,#A98220 100%) !important;
+  border:1px solid #E5C85C !important;
+  color:#15120A !important;
+  box-shadow:0 7px 20px rgba(212,175,55,.16),inset 0 1px rgba(255,255,255,.32) !important;
+}
+.action-button.primary:hover,.hero-pi-login:hover,.pi-login:hover,
+.tournament-row button:hover,.room-gold-button:hover,.route-primary-action:hover {
+  filter:brightness(1.08);
+  box-shadow:0 10px 26px rgba(212,175,55,.22) !important;
+}
+.mode-option.active,.ai-level-card.selected,.sound-toggle[aria-pressed="true"],
+.square.selected,.square.hint-from {
+  border-color:var(--gm-gold) !important;
+  background-color:rgba(212,175,55,.13) !important;
+  color:#F6E6B2 !important;
+}
+.mode-icon { color:var(--gm-gold-light) !important; }
+.pi-login,.hero-pi-login { color:#17130A !important; }
+.pi-account,.hub-status.ready,.network-pill.online {
+  color:#9BE7C4 !important;
+  background:rgba(24,74,49,.25) !important;
+  border-color:rgba(101,214,164,.32) !important;
+}
+input,select,textarea,.online-controls input,.difficulty select,
+.tournament-create input,.tournament-create select,
+.standalone-tournament-create input,.standalone-tournament-create select,
+.room-join-card input,.chat-compose input {
+  background:#090909 !important;
+  color:#F5F0E2 !important;
+  border-color:rgba(212,175,55,.3) !important;
+}
+input::placeholder,textarea::placeholder { color:#817968 !important; }
+button:focus-visible,input:focus-visible,select:focus-visible {
+  outline-color:#E2C45A !important;
+}
+.chessboard,.opening-board {
+  border-color:#D4AF37 !important;
+  box-shadow:0 0 0 1px rgba(212,175,55,.24),0 12px 30px rgba(0,0,0,.4);
+}
+.square.light,.opening-light { background:#D8C58D !important; }
+.square.dark,.opening-dark { background:#302A1B !important; }
+.light .coordinate { color:#342A14 !important; }
+.dark .coordinate { color:#E9DDAF !important; }
+.white-piece { color:#FFF8E5 !important; text-shadow:0 2px 2px #211B0E,0 0 2px #211B0E !important; }
+.black-piece { color:#17130A !important; text-shadow:0 1px 1px #E7D69B !important; }
+.legal-dot { background:rgba(212,175,55,.48) !important; }
+.legal-capture { border-color:#D4AF37 !important; }
+.square.last-from { background-image:linear-gradient(rgba(212,175,55,.32),rgba(212,175,55,.32)) !important; }
+.square.last-to { background-image:linear-gradient(rgba(212,175,55,.48),rgba(212,175,55,.48)) !important; }
+.square.hint-to { box-shadow:inset 0 0 0 5px #D4AF37,0 0 0 1px #D4AF37 !important; }
+.opening-progress-track span { background:linear-gradient(90deg,#A98220,#F0D982) !important; }
+.chat-line b,.room-invite-panel strong,.room-connection-panel b,
+.standalone-leader-row strong,.leader-row strong { color:#E5C85C !important; }
+.panel-divider,.chat-compose,.voice-controls,.move-history-heading,
+.standalone-section-title { border-color:rgba(212,175,55,.16) !important; }
+.live-dot,.room-status-dot.connected { background:#65D6A4 !important; }
+footer { color:#777064 !important; }
+footer span { color:var(--gm-gold) !important; }
+.route-secondary-action,.standalone-toolbar,.standalone-empty p { color:#C6BFAF !important; }
+.route-secondary-action { border-color:rgba(212,175,55,.42) !important; }
+@media (prefers-reduced-motion:no-preference) {
+  .board-card,.panel-card,.global-hub,.standalone-page,.create-room-page { animation:gm-enter .35s ease both; }
+  @keyframes gm-enter { from { opacity:.82;transform:translateY(5px); } to { opacity:1;transform:translateY(0); } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .board-card,.panel-card,.global-hub,.standalone-page,.create-room-page { animation:none !important; }
+}
+
+
+/* Final reference polish: actual button-based navigation and true black/gold hero. */
+.grandmaster-hero {
+  background:
+    radial-gradient(circle at 78% 48%,rgba(212,175,55,.16),transparent 34%),
+    linear-gradient(115deg,#17150f 0%,#0d0d0c 58%,#19160d 100%) !important;
+  border-color:rgba(212,175,55,.34) !important;
+}
+.hero-kicker-dot { background:#D4AF37 !important;box-shadow:0 0 12px rgba(212,175,55,.65) !important; }
+.main-nav {
+  background:rgba(12,12,11,.94) !important;
+  border-color:rgba(212,175,55,.24) !important;
+}
+.main-nav button {
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-height:38px;padding:8px 15px;border:1px solid transparent;
+  border-radius:11px;background:transparent;color:#c9c0a9;
+  font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;
+}
+.main-nav button:hover,.main-nav button:focus-visible {
+  color:#F0D982;border-color:rgba(212,175,55,.3);
+  background:rgba(212,175,55,.09);outline:none;
+}
+.showcase-bottom-nav {
+  background:rgba(12,12,11,.96) !important;
+  border-color:rgba(212,175,55,.32) !important;
+}
+.showcase-bottom-nav button {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  min-height:42px;border:0;border-radius:11px;background:transparent;
+  color:#aaa394;font:inherit;cursor:pointer;
+}
+.showcase-bottom-nav button span {font-size:18px;line-height:1;color:inherit;}
+.showcase-bottom-nav button small {font-size:8px;color:inherit;}
+.showcase-bottom-nav button:hover,.showcase-bottom-nav button:focus-visible,
+.showcase-bottom-nav button.active {
+  color:#F0D982;background:rgba(212,175,55,.1);outline:none;
+}
+.showcase-bottom-nav button.active {box-shadow:inset 0 0 0 1px rgba(212,175,55,.24);}
+
+
+/* Accessibility and final gold-system consistency pass. */
+.hero h1 span {
+  background:none !important;
+  -webkit-background-clip:initial !important;
+  background-clip:initial !important;
+  -webkit-text-fill-color:var(--gm-gold-light) !important;
+  color:var(--gm-gold-light) !important;
+}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:2px solid var(--gm-gold-light) !important;
+  outline-offset:3px;
+}
+.main-nav {
+  display:flex;
+  gap:7px;
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(212,175,55,.42) transparent;
+}
+.main-nav button.active,
+.main-nav button[aria-current="page"] {
+  color:#F8E8B6 !important;
+  border-color:rgba(212,175,55,.55) !important;
+  background:linear-gradient(145deg,rgba(212,175,55,.2),rgba(212,175,55,.07)) !important;
+  box-shadow:inset 0 0 0 1px rgba(212,175,55,.08),0 5px 18px rgba(0,0,0,.2);
+}
+.main-nav button:focus-visible,
+.showcase-bottom-nav button:focus-visible {
+  outline:2px solid var(--gm-gold-light) !important;
+  outline-offset:2px;
+}
+@media(max-width:600px) {
+  .main-nav { margin-inline:-2px; padding:4px 2px 8px; }
+  .main-nav button { min-height:42px; padding:8px 12px; font-size:11px; }
+}
+
+/* Header notification is an in-app route button, not a page fragment link. */
+button.notification-link {
+  appearance:none;
+  -webkit-appearance:none;
+  font:inherit;
+  cursor:pointer;
+  display:inline-grid;
+  place-items:center;
+}
+button.notification-link:focus-visible {
+  outline:2px solid var(--gm-gold-light);
+  outline-offset:3px;
+}
+
+
+/* Grandmaster reference alignment: midnight navy, obsidian and restrained gold. */
+:root {
+  --gm-navy:#071629;
+  --gm-navy-raised:#10233b;
+  --gm-obsidian:#05080d;
+  --gm-gold:#D4AF37;
+  --gm-gold-light:#F4D779;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(23,67,112,.42),transparent 42rem),
+    radial-gradient(ellipse at 0% 55%,rgba(19,54,91,.22),transparent 30rem),
+    linear-gradient(180deg,#071629 0%,#050a12 52%,#03070c 100%) !important;
+  background-attachment:fixed;
+}
+.app-shell { max-width:1040px; }
+.topbar {
+  min-height:82px;
+  background:linear-gradient(180deg,rgba(5,15,29,.96),rgba(5,12,22,.76));
+}
+.grandmaster-brand .brand-mark {
+  width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle,#3b2e0e,#11131a 72%) !important;
+  border:1px solid rgba(240,217,130,.8) !important;
+  font-size:30px;
+}
+.grandmaster-brand small {
+  display:block;margin-top:2px;color:#c6b77d;
+  font-size:9px;letter-spacing:1.4px;
+}
+.header-rating {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:116px;padding:9px 14px;border:1px solid rgba(240,217,130,.7);
+  border-radius:999px;color:#F4D779;font-size:13px;font-weight:800;
+  background:linear-gradient(145deg,rgba(22,38,57,.96),rgba(7,12,20,.96));
+}
+.notification-link {
+  width:40px;height:40px;border:1px solid rgba(212,175,55,.28);
+  border-radius:50%;color:#F4D779;background:#101b2a;
+}
+.grandmaster-hero {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.82fr);
+  align-items:center;gap:22px;padding:28px 30px;
+  border:1px solid rgba(240,217,130,.75) !important;border-radius:22px;
+  background:
+    radial-gradient(circle at 78% 52%,rgba(212,175,55,.28),transparent 34%),
+    linear-gradient(110deg,#111a27 0%,#07101b 55%,#18253a 100%) !important;
+  box-shadow:0 0 0 3px rgba(212,175,55,.06),0 20px 55px #0009 !important;
+}
+.hero-copy {text-align:right;}
+.hero h1 {font-size:clamp(30px,4vw,48px);line-height:1.22;}
+.hero-chess-art {
+  min-height:190px;display:grid;place-items:center;position:relative;
+  border:1px solid rgba(212,175,55,.2);border-radius:18px;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 70%,rgba(212,175,55,.25),transparent 50%),
+    repeating-linear-gradient(135deg,transparent 0 20px,rgba(212,175,55,.035) 21px 22px),
+    linear-gradient(145deg,#0b1b2e,#080c12);
+}
+.hero-piece {filter:drop-shadow(0 9px 10px #000b);}
+.hero-king {font-size:clamp(92px,13vw,145px);color:#F2D47A;}
+.hero-knight {font-size:clamp(62px,8vw,90px);color:#f8f0dc;margin-inline-start:90px;margin-top:-100px;}
+.hero-art-caption {position:absolute;bottom:12px;color:#d7bd67;font-size:9px;letter-spacing:3px;}
+.start-playing-button {
+  min-width:190px;padding:13px 24px;border-radius:999px;
+  background:linear-gradient(135deg,#f7df8b,#d4af37 58%,#98701a) !important;
+  color:#120f08 !important;font-weight:900;box-shadow:0 9px 28px #d4af3738 !important;
+}
+.showcase-account,.home-actions,.featured-event {
+  border-radius:20px !important;
+  background:linear-gradient(145deg,rgba(14,31,50,.98),rgba(5,12,21,.98)) !important;
+  border-color:rgba(205,219,235,.28) !important;
+}
+.showcase-account-heading h2 {color:#f8f2df;}
+.showcase-avatar {
+  border:3px solid #D4AF37 !important;
+  background:radial-gradient(circle at 35% 25%,#28415d,#080e17 70%) !important;
+  box-shadow:0 0 0 4px rgba(212,175,55,.13);
+}
+.showcase-stat b {color:#F4D779 !important;}
+.showcase-account-footer {
+  border-top-color:rgba(212,175,55,.2) !important;color:#d7cda9 !important;
+}
+.grandmaster-home {padding:22px !important;}
+.home-actions-heading h2 {color:#F7E9BD !important;}
+.grandmaster-grid {gap:12px !important;}
+.grandmaster-grid .home-action-card {
+  min-height:132px;padding:18px;border-radius:19px !important;
+  background:linear-gradient(145deg,#192b40,#091321) !important;
+  border:1px solid rgba(192,205,220,.32) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 12px 28px #0007 !important;
+}
+.home-action-icon {
+  color:#F4D779 !important;text-shadow:0 3px 14px #d4af3766;
+}
+.home-action-copy b {color:#f5f0df !important;font-size:16px;}
+.home-action-copy small {color:#c3cbd5 !important;}
+.home-action-arrow {
+  color:#151006 !important;
+  background:linear-gradient(135deg,#f5dc83,#c99b28) !important;
+}
+.featured-event {
+  background:
+    radial-gradient(circle at 85% 50%,rgba(31,75,122,.35),transparent 40%),
+    linear-gradient(110deg,#14263b,#080e18) !important;
+}
+.featured-label,.featured-event-copy h3 {color:#F4D779 !important;}
+.pi-login.hero-pi-login,.showcase-account-footer .pi-login {
+  background:linear-gradient(135deg,#3d1a83,#21104f) !important;
+  border-color:#9a75e7 !important;color:#fff !important;
+}
+.showcase-bottom-nav {
+  background:rgba(4,12,22,.97) !important;
+  border-color:rgba(212,175,55,.48) !important;
+  box-shadow:0 -8px 32px #0008,0 0 22px rgba(212,175,55,.08);
+}
+.route-heading,.standalone-page,.ai-level-selection,.create-room-page {
+  background:linear-gradient(145deg,#10233a,#060c15) !important;
+  border-color:rgba(212,175,55,.32) !important;
+}
+@media(max-width:700px) {
+  .grandmaster-hero {grid-template-columns:1fr;padding:20px 17px;gap:12px;}
+  .hero-chess-art {min-height:135px;grid-row:1;}
+  .hero-copy {text-align:center;}
+  .grandmaster-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+  .grandmaster-grid .home-action-card {min-height:150px;padding:13px;}
+  .showcase-account-body {grid-template-columns:auto 1fr 1fr;gap:10px;}
+  .showcase-account-footer {flex-wrap:wrap;}
+  .header-rating {min-width:auto;padding:7px 10px;font-size:11px;}
+}
+@media(max-width:390px) {
+  .grandmaster-grid {grid-template-columns:1fr !important;}
+  .topbar-actions {gap:6px;}
+  .grandmaster-brand small {font-size:8px;}
+}
+
+
+/* Accessible service-state feedback on the standalone global pages. */
+.global-data-alert {
+  margin:0 0 16px;padding:12px 15px;border-radius:12px;
+  border:1px solid rgba(244,115,115,.48);
+  background:rgba(105,24,29,.22);color:#ffd0cb;
+  font-size:13px;line-height:1.6;
+}
+
+
+/* Header bell treatment from the supplied Grandmaster reference. */
+.notification-link {position:relative;display:inline-grid;place-items:center;}
+.notification-link .notification-dot {
+  position:absolute;top:4px;right:4px;width:8px;height:8px;
+  border-radius:50%;background:#e33b43;
+  border:1.5px solid #071629;
+  box-shadow:0 0 10px rgba(227,59,67,.55);
+}
+.notification-link:focus-visible {
+  outline:2px solid #F4D779;outline-offset:3px;
+}
