@@ -3621,7 +3621,7 @@ body { overflow-x: hidden; padding-bottom: calc(104px + env(safe-area-inset-bott
 @media (max-width: 350px) {
   .premium-topbar .brand-wordmark small { display:none; }
   .premium-topbar .brand-wordmark b { font-size:9px; }
-  .premium-install-button { display:none; }
+  .premium-install-button { display:inline-flex; width:28px; min-width:28px; height:28px; min-height:28px; padding:0; }
   .premium-topbar-actions .premium-notification { flex-basis:30px; width:30px; height:30px; }
   .premium-pi-button { padding-inline:5px; }
 }
