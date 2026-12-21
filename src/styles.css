@@ -2472,3 +2472,12 @@ body {
   .header-rating { min-height:33px; padding:0 9px; font-size:9px; }
   .notification-link { width:36px; height:36px; flex-basis:36px; border-radius:11px; }
 }
+
+.notification-popover {
+  position:absolute; z-index:150; top:calc(100% + 10px); right:0; width:min(270px,calc(100vw - 36px));
+  padding:15px 16px; border:1px solid rgba(212,175,55,.35); border-radius:14px;
+  color:#e8edf5; background:linear-gradient(145deg,#1b293d,#101a2a);
+  box-shadow:0 16px 38px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.05);
+}
+.notification-popover strong { display:block; color:#f0d982; font-size:13px; }
+.notification-popover p { margin:7px 0 0; color:#aab6c8; font-size:11px; line-height:1.7; }
