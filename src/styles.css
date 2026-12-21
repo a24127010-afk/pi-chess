@@ -2389,3 +2389,37 @@ body {
 .notification-link:focus-visible {
   outline:2px solid #F4D779;outline-offset:3px;
 }
+
+/* Grandmaster reference: one Pi sign-in action and a persistent five-item gold tab bar. */
+.showcase-bottom-nav {
+  position:fixed !important; z-index:100 !important; right:50% !important;
+  bottom:max(8px,env(safe-area-inset-bottom)) !important; transform:translateX(50%) !important;
+  display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+  width:min(560px,calc(100vw - 20px)) !important; margin:0 !important;
+  padding:8px 7px calc(8px + env(safe-area-inset-bottom)) !important;
+  border:1px solid rgba(212,175,55,.48) !important; border-radius:19px !important;
+  background:linear-gradient(180deg,rgba(10,20,34,.98),rgba(4,10,19,.99)) !important;
+  box-shadow:0 12px 38px rgba(0,0,0,.55),0 0 24px rgba(212,175,55,.09) !important;
+  backdrop-filter:blur(20px);
+}
+.showcase-bottom-nav button {
+  min-width:0 !important; min-height:64px !important; padding:7px 2px 5px !important;
+  gap:5px !important; border:0 !important; border-inline-end:1px solid rgba(212,175,55,.13) !important;
+  border-radius:0 !important; color:#d5c7a7 !important; background:transparent !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  justify-content:center !important; cursor:pointer; touch-action:manipulation;
+}
+.showcase-bottom-nav button:last-child {border-inline-end:0 !important;}
+.showcase-bottom-nav button svg {width:25px;height:25px;flex:0 0 auto;color:#e7bd59;filter:drop-shadow(0 0 7px rgba(212,175,55,.22));}
+.showcase-bottom-nav button small {display:block !important;color:inherit !important;font-size:10px !important;font-weight:800 !important;line-height:1.35;white-space:nowrap;}
+.showcase-bottom-nav button.active {color:#fff0b7 !important;background:linear-gradient(180deg,rgba(212,175,55,.17),rgba(212,175,55,.035)) !important;box-shadow:inset 0 -3px #e4b94f !important;}
+.showcase-bottom-nav button.active svg {color:#ffe08a;filter:drop-shadow(0 0 10px rgba(255,208,91,.7));}
+.showcase-bottom-nav button:focus-visible {outline:2px solid #f0d982 !important;outline-offset:-3px;}
+.app-shell {padding-bottom:calc(104px + env(safe-area-inset-bottom)) !important;}
+.showcase-account-footer .pi-login {min-height:48px;padding:11px 22px;border-radius:12px !important;font-size:14px;font-weight:900;}
+@media(max-width:390px) {
+  .showcase-bottom-nav {width:calc(100vw - 12px) !important;padding-inline:3px !important;}
+  .showcase-bottom-nav button {min-height:60px !important;gap:4px !important;}
+  .showcase-bottom-nav button svg {width:22px;height:22px;}
+  .showcase-bottom-nav button small {font-size:9px !important;}
+}
