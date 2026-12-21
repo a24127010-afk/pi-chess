@@ -1,12 +1,22 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Chess, type Square } from "chess.js";
-import { ChevronLeft, RotateCcw, Target } from "lucide-react";
+import { ChevronLeft, RotateCcw, Target, Flame, Trophy } from "lucide-react";
 import { evaluateTacticMove, tacticPuzzles } from "./tactics";
+import { readTacticsProgress, recordTacticsMistake, recordTacticsSolve, type TacticsProgress } from "./tactics-progress";
 
+const STORAGE_KEY = "pichess:tactics-progress:v1";
 const pieces: Record<string, string> = {
   wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
   bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
 };
+
+function loadProgress(): TacticsProgress {
+  try {
+    return readTacticsProgress(window.localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return readTacticsProgress(null);
+  }
+}
 
 export default function TacticsTrainer() {
   const [puzzleIndex, setPuzzleIndex] = useState(0);
@@ -14,9 +24,18 @@ export default function TacticsTrainer() {
   const [selected, setSelected] = useState<Square | null>(null);
   const [solved, setSolved] = useState(false);
   const [feedback, setFeedback] = useState("اختر القطعة البيضاء ثم العب أفضل نقلة.");
+  const [progress, setProgress] = useState<TacticsProgress>(loadProgress);
   const puzzle = tacticPuzzles[puzzleIndex];
   const board = useMemo(() => position.board(), [position]);
   const legalTargets = useMemo(() => new Set<Square>(selected ? position.moves({ square: selected, verbose: true }).map(move => move.to) : []), [position, selected]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch {
+      // Progress remains available for the current session when storage is unavailable.
+    }
+  }, [progress]);
 
   function reset() {
     setPosition(new Chess(puzzle.fen));
@@ -44,9 +63,11 @@ export default function TacticsTrainer() {
         nextPosition.move({ from: selected, to: square, promotion: "q" });
         setPosition(nextPosition);
         setSolved(true);
-        setFeedback("أحسنت! " + puzzle.explanation);
+        setProgress(current => recordTacticsSolve(current));
+        setFeedback("أحسنت! +100 نقطة. " + puzzle.explanation);
       } else {
-        setFeedback(result === "illegal" ? "هذه النقلة غير قانونية. جرّب مربعاً آخر." : "النقلة قانونية، لكنها لا تحل اللغز. أعد المحاولة.");
+        setProgress(current => recordTacticsMistake(current));
+        setFeedback(result === "illegal" ? "هذه النقلة غير قانونية. جرّب مربعاً آخر." : "النقلة قانونية، لكنها لا تحل اللغز. حاول مجدداً.");
         setSelected(null);
       }
       return;
@@ -62,6 +83,12 @@ export default function TacticsTrainer() {
   return (
     <section className="tactics-trainer" aria-label="مدرب التكتيكات">
       <div className="tactics-heading"><span><Target size={17} /> مدرب التكتيكات</span><small>لغز {puzzleIndex + 1} من {tacticPuzzles.length}</small></div>
+      <div className="tactics-progress" aria-label="إحصائيات التدريب">
+        <div><b>{progress.score}</b><small>النقاط</small></div>
+        <div><b>{progress.solved}</b><small>ألغاز محلولة</small></div>
+        <div><b><Flame size={13} /> {progress.streak}</b><small>السلسلة الحالية</small></div>
+        <div><b><Trophy size={13} /> {progress.bestStreak}</b><small>أفضل سلسلة</small></div>
+      </div>
       <div className="tactics-meta"><b>{puzzle.title}</b><span>{puzzle.theme}</span></div>
       <div className="tactics-board" role="group" aria-label="رقعة لغز تكتيكي">
         {board.flatMap((rank, row) => rank.map((piece, col) => {
@@ -81,7 +108,7 @@ export default function TacticsTrainer() {
         <button type="button" onClick={reset}><RotateCcw size={14} /> إعادة المحاولة</button>
         <button type="button" onClick={nextPuzzle} disabled={!solved}>اللغز التالي <ChevronLeft size={14} /></button>
       </div>
-      <small className="tactics-tip">ملاحظة: هذه ألغاز تكتيكية قصيرة للتدريب، وليست تقييماً كاملاً للموقف.</small>
+      <small className="tactics-tip">تُحفظ نقاطك وسلسلة إنجازاتك على هذا الجهاز. الألغاز الحالية تدريب تكتيكي قصير.</small>
     </section>
   );
 }
