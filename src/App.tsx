@@ -1328,6 +1328,50 @@ export default function App() {
           {tournaments.length ? tournaments.map(event => { const full = event.entrants >= event.max_players; const closed = event.status !== "open" || full; const progress = Math.min(100, Math.round(event.entrants / Math.max(1, event.max_players) * 100)); return <article className="standalone-tournament-row" key={event.id}><div className="tournament-info"><b>{event.name}</b><small>المنظم @{event.organizer} · {event.entrants}/{event.max_players} مشارك</small><div className="tournament-capacity" role="progressbar" aria-label="نسبة اكتمال البطولة" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{width:progress+"%"}} /></div><small className="tournament-state">{full ? "اكتمل العدد" : event.status === "open" ? "التسجيل مفتوح" : "التسجيل مغلق"}</small></div><button type="button" onClick={() => joinTournament(event.id)} disabled={closed || joiningTournamentId !== ""}>{joiningTournamentId === event.id ? "جارٍ الانضمام…" : full ? "مكتملة" : closed ? "مغلقة" : "انضم للبطولة"}</button></article>; }) : <div className="standalone-empty"><span>♜</span><b>لا توجد بطولات منشورة حالياً</b><p>يمكنك إنشاء أول بطولة مجانية من النموذج أعلاه.</p></div>}
         </div>
       </section>}
+      {activePage === "create-room" && <section className="standalone-page create-room-page" aria-labelledby="create-room-title">
+        <div className="standalone-page-heading">
+          <span className="eyebrow">PRIVATE MATCH · INVITE A FRIEND</span>
+          <h2 id="create-room-title">غرفتك الخاصة تبدأ هنا</h2>
+          <p>أنشئ غرفة مباشرة وشارك رمز الدعوة مع صديقك، أو أدخل رمز غرفة وصلك للانضمام.</p>
+        </div>
+        <div className="room-workspace">
+          <article className="room-action-card">
+            <span className="room-card-icon" aria-hidden="true">♜</span>
+            <h3>إنشاء غرفة جديدة</h3>
+            <p>سيتم إنشاء غرفة على خادم اللعب وربطك بها تلقائياً. تحتاج هذه العملية إلى تسجيل الدخول بحساب Pi.</p>
+            <div className="room-facts"><span>♙ لاعبان فقط</span><span>⌁ اتصال مباشر</span><span>♧ دعوة برمز خاص</span></div>
+            <button type="button" className="room-gold-button" onClick={() => piUser ? void createOnlineRoom() : void loginPi()} disabled={authBusy || roomCreating}>
+              {roomCreating ? "جارٍ إنشاء الغرفة…" : authBusy ? "جارٍ تسجيل الدخول…" : piUser ? "إنشاء الغرفة الآن" : "تسجيل الدخول ثم إنشاء الغرفة"}
+            </button>
+            {activeRoom && <div className="room-invite-panel" aria-live="polite">
+              <small>رمز الدعوة الخاص بك</small>
+              <strong dir="ltr">{activeRoom}</strong>
+              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(activeRoom); setNotice("تم نسخ رمز الدعوة."); } catch { setEngineError("تعذر نسخ الرمز؛ حدده وانسخه يدوياً."); } }}>نسخ رمز الدعوة</button>
+            </div>}
+            {roomCreating && <p className="room-inline-status" role="status">نتواصل مع خادم الغرف لإنشاء جلستك…</p>}
+          </article>
+          <article className="room-action-card room-join-card">
+            <span className="room-card-icon" aria-hidden="true">♞</span>
+            <h3>الانضمام إلى غرفة</h3>
+            <p>أدخل رمز الدعوة المكوّن من 12 حرفاً أو رقماً كما أرسله لك صاحب الغرفة.</p>
+            <label htmlFor="standalone-room-code">رمز الغرفة</label>
+            <input id="standalone-room-code" value={roomCode} maxLength={12} autoComplete="off" spellCheck={false} dir="ltr" onChange={event => setRoomCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="A1B2C3D4E5F6" />
+            <small className="room-code-hint">{roomCode.length}/12 · أحرف وأرقام إنجليزية فقط</small>
+            <button type="button" className="room-gold-button" onClick={() => piUser ? joinOnlineRoom() : void loginPi()} disabled={authBusy || roomCode.length !== 12}>
+              {piUser ? "الانضمام إلى الغرفة" : "تسجيل الدخول للانضمام"}
+            </button>
+          </article>
+        </div>
+        <div className="room-connection-panel">
+          <div><span className={onlinePlayers === 2 ? "room-status-dot connected" : "room-status-dot"} /> <b>{onlineStatus}</b></div>
+          <span>اللاعبون: {onlinePlayers}/2</span>
+          {onlineColor && <span>لون قطعك: {onlineColor === "w" ? "الأبيض" : "الأسود"}</span>}
+        </div>
+        {engineError && <p className="room-error" role="alert">{engineError}</p>}
+        {!apiBase && <p className="room-error" role="status">خادم اللعب غير مضبوط حالياً؛ لن تعمل عمليات إنشاء الغرف أو الانضمام حتى إعداد عنوان API.</p>}
+        <button type="button" className="room-back-link" onClick={() => navigateToPage("multiplayer")}>← العودة إلى صفحة اللعب الجماعي</button>
+        <p className="room-feature-note">خيارات زمن المباراة وإعدادات الخصوصية المتقدمة غير معروضة حالياً لأنها غير مدعومة في طلب إنشاء الغرفة الحالي على الخادم.</p>
+      </section>}
       <ChallengesPanel apiBase={apiBase} sessionToken={sessionToken} onJoinRoom={(roomId) => {
         setRoomCode(roomId);
         setMode("online");
