@@ -195,7 +195,7 @@ const server = createServer(async (req,res) => {
       let database = false;
       if (pool) { try { await pool.query("SELECT 1"); database = true; } catch {} }
       return send(res, isApiReady({ databaseConnected: database, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET }) ? 200 : 503, {
-        service:"pi-chess-railway-api", status: database && databaseSchemaReady && SESSION_SECRET?.length >= 32 ? "online":"degraded",
+        service:"pi-chess-railway-api", status: isApiReady({ databaseConnected: database, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET }) ? "online":"degraded",
         checks:{database,schemaReady:databaseSchemaReady,sessionSecret:Boolean(SESSION_SECRET && SESSION_SECRET.length >= 32),runtime:"node"}
       }, origin);
     }
