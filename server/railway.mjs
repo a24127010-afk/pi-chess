@@ -749,8 +749,8 @@ server.on("upgrade", async (request, socket, head) => {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); socket.destroy(); return;
   }
   const roomId = match[1].toUpperCase();
-  const session = verify(url.searchParams.get("session"));
-  if (!session) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); socket.destroy(); return; }
+  const ticket = url.searchParams.get("ticket") || "";
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(ticket)) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); socket.destroy(); return; }
   try {
     const client = await pool.connect();
     let seat;
