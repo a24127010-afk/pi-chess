@@ -9,12 +9,13 @@ import { calculateEloDelta } from "./elo.mjs";
 import { applyRailwayOnlineMove } from "./railway-move-validation.mjs";
 import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
 import { createRateLimiter, createRematchConsensus } from "./request-rate-limit.mjs";
+import { isAllowedOrigin, parseAllowedOrigins } from "./origin-policy.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
 const DATABASE_URL = process.env.DATABASE_URL;
 const SESSION_SECRET = process.env.SESSION_SECRET;
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "";
+const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.ALLOWED_ORIGINS || process.env.ALLOWED_ORIGIN || "");
 const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 10, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const requestLimiter = createRateLimiter({ maxEntries: 12000 });
 const rematchConsensus = createRematchConsensus({ maxRooms: 10000, ttlMs: 10 * 60 * 1000 });
@@ -56,7 +57,7 @@ function verify(token) {
 }
 function send(res, status, data, origin) {
   const headers = { "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "x-content-type-options":"nosniff", "referrer-policy":"no-referrer", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000", "content-security-policy":"default-src 'none'; frame-ancestors 'none'; base-uri 'none'", "vary":"Origin" };
-  if (origin && origin === ALLOWED_ORIGIN) {
+  if (isAllowedOrigin(origin, ALLOWED_ORIGINS)) {
     headers["access-control-allow-origin"] = origin;
     headers["access-control-allow-headers"] = "Authorization,Content-Type";
     headers["access-control-allow-methods"] = "GET,POST,OPTIONS";
@@ -178,7 +179,7 @@ const server = createServer(async (req,res) => {
   const origin = req.headers.origin || "";
   const url = new URL(req.url || "/", "http://localhost");
   if (req.method === "OPTIONS") return send(res, 204, {}, origin);
-  if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res, 403, {error:"Origin not allowed"}, "");
+  if (origin && !isAllowedOrigin(origin, ALLOWED_ORIGINS)) return send(res, 403, {error:"Origin not allowed"}, "");
   const ratePolicy = requestRatePolicy(url.pathname, req.method || "GET");
   if (ratePolicy) {
     const rate = requestLimiter.consume(ratePolicy.key + ":" + requestClientKey(req), ratePolicy.limit, ratePolicy.windowMs);
@@ -720,7 +721,7 @@ server.on("upgrade", async (request, socket, head) => {
   const url = new URL(request.url || "/", "http://localhost");
   const match = url.pathname.match(new RegExp("^/api/rooms/([A-Z0-9]{12})$","i"));
   const origin = request.headers.origin || "";
-  if (!match || (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) || !pool) {
+  if (!match || !isAllowedOrigin(origin, ALLOWED_ORIGINS) || !pool) {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); socket.destroy(); return;
   }
   const roomId = match[1].toUpperCase();
