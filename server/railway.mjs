@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
+import { createHmac, createHash, randomBytes, timingSafeEqual, randomUUID } from "node:crypto";
 import pg from "pg";
 import { Chess } from "chess.js";
 import { WebSocketServer, WebSocket } from "ws";
@@ -24,6 +24,7 @@ function requestRatePolicy(path, method) {
   if (path === "/api/matchmaking/status") return { key: "matchmaking-status", limit: 90, windowMs: 60000 };
   if (path.startsWith("/api/matchmaking/")) return { key: "matchmaking", limit: 20, windowMs: 60000 };
   if (path === "/api/challenges" || path.startsWith("/api/challenges/")) return { key: "challenges", limit: 60, windowMs: 60000 };
+  if (method === "POST" && /^\/api\/rooms\/[A-Z0-9]{12}\/socket-ticket$/i.test(path)) return { key: "ws-ticket", limit: 20, windowMs: 60000 };
   if (path === "/api/rooms" && method === "POST") return { key: "rooms", limit: 12, windowMs: 60000 };
   if (path === "/api/tournaments" && method === "POST") return { key: "tournaments", limit: 8, windowMs: 60000 };
   return null;
@@ -109,6 +110,15 @@ async function initDb() {
     );
     ALTER TABLE chess_rooms ADD COLUMN IF NOT EXISTS moves_json JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE chess_rooms ADD COLUMN IF NOT EXISTS game_number INTEGER NOT NULL DEFAULT 1;
+    CREATE TABLE IF NOT EXISTS websocket_tickets (
+      ticket_hash CHAR(64) PRIMARY KEY,
+      room_id VARCHAR(12) NOT NULL REFERENCES chess_rooms(id) ON DELETE CASCADE,
+      uid TEXT NOT NULL REFERENCES players(uid) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_websocket_tickets_expiry ON websocket_tickets(expires_at);
     CREATE TABLE IF NOT EXISTS games (
       id UUID PRIMARY KEY,
       room_id VARCHAR(12) NOT NULL REFERENCES chess_rooms(id) ON DELETE CASCADE,
@@ -547,6 +557,21 @@ const server = createServer(async (req,res) => {
       await pool.query("DELETE FROM matchmaking_queue WHERE uid=$1",[session.uid]);
       return send(res,200,{left:true},origin);
     }
+    const socketTicketMatch = url.pathname.match(/^\/api\/rooms\/([A-Z0-9]{12})\/socket-ticket$/i);
+    if (req.method === "POST" && socketTicketMatch) {
+      const roomId = socketTicketMatch[1].toUpperCase();
+      const room = await pool.query("SELECT status FROM chess_rooms WHERE id=$1", [roomId]);
+      if (!room.rowCount || room.rows[0].status === "finished")
+        return send(res, 404, { error: "Room not found or already finished." }, origin);
+      const ticket = randomBytes(32).toString("base64url");
+      const ticketHash = createHash("sha256").update(ticket).digest("hex");
+      await pool.query("DELETE FROM websocket_tickets WHERE expires_at<=NOW() OR consumed_at<=NOW()-INTERVAL '10 minutes'");
+      await pool.query(
+        "INSERT INTO websocket_tickets(ticket_hash,room_id,uid,expires_at) VALUES($1,$2,$3,NOW()+INTERVAL '30 seconds')",
+        [ticketHash, roomId, session.uid]
+      );
+      return send(res, 201, { ticket, expiresIn: 30 }, origin);
+    }
     if (req.method === "POST" && url.pathname === "/api/rooms") {
       const id = randomUUID().replaceAll("-","").slice(0,12).toUpperCase();
       const client = await pool.connect();
@@ -724,11 +749,12 @@ server.on("upgrade", async (request, socket, head) => {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); socket.destroy(); return;
   }
   const roomId = match[1].toUpperCase();
-  const session = verify(url.searchParams.get("session"));
-  if (!session) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); socket.destroy(); return; }
+  const ticket = url.searchParams.get("ticket") || "";
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(ticket)) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); socket.destroy(); return; }
   try {
     const client = await pool.connect();
     let seat;
+    let session;
     try {
       await client.query("BEGIN");
       const room = await client.query(
@@ -741,6 +767,25 @@ server.on("upgrade", async (request, socket, head) => {
         socket.destroy();
         return;
       }
+      const ticketHash = createHash("sha256").update(ticket).digest("hex");
+      const consumed = await client.query(
+        "UPDATE websocket_tickets SET consumed_at=NOW() WHERE ticket_hash=$1 AND room_id=$2 AND expires_at>NOW() AND consumed_at IS NULL RETURNING uid",
+        [ticketHash, roomId]
+      );
+      if (!consumed.rowCount) {
+        await client.query("ROLLBACK");
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      const player = await client.query("SELECT uid,username FROM players WHERE uid=$1", [consumed.rows[0].uid]);
+      if (!player.rowCount) {
+        await client.query("ROLLBACK");
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      session = { uid: player.rows[0].uid, username: player.rows[0].username };
       seat = await client.query(
         "SELECT color FROM chess_room_players WHERE room_id=$1 AND uid=$2",
         [roomId,session.uid]

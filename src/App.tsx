@@ -655,7 +655,7 @@ export default function App() {
     setChatMessages([]);
   }
 
-  function connectOnline(room: string, token: string, isReconnect = false) {
+  async function connectOnline(room: string, token: string, isReconnect = false) {
     if (!apiBase) {
       setEngineError("لم يتم ضبط عنوان خادم المباريات على Railway في إعدادات البناء.");
       return;
@@ -678,8 +678,25 @@ export default function App() {
       voiceRequestedRef.current = true;
       setVoiceStatus("عاد الاتصال؛ جارٍ إعادة تهيئة الصوت…");
     }
+    let ticket: string;
+    try {
+      const ticketResponse = await fetch(`${apiBase}/api/rooms/${encodeURIComponent(room)}/socket-ticket`, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token }
+      });
+      const ticketData = await ticketResponse.json() as { ticket?: string; error?: string };
+      if (!ticketResponse.ok || !ticketData.ticket) throw new Error(ticketData.error || "تعذر إنشاء تذكرة اتصال آمنة.");
+      ticket = ticketData.ticket;
+    } catch (error) {
+      if (reconnectTargetRef.current?.room === room && reconnectTargetRef.current?.token === token) {
+        setOnlineStatus("تعذر إنشاء اتصال آمن بالغرفة؛ حاول إعادة الاتصال.");
+        setEngineError(error instanceof Error ? error.message : "تعذر الاتصال بالغرفة.");
+      }
+      return;
+    }
+    if (reconnectTargetRef.current?.room !== room || reconnectTargetRef.current?.token !== token) return;
     const wsBase = apiBase.replace(/^http/, "ws");
-    const socket = new WebSocket(`${wsBase}/api/rooms/${room}?session=${encodeURIComponent(token)}`);
+    const socket = new WebSocket(`${wsBase}/api/rooms/${room}?ticket=${encodeURIComponent(ticket)}`);
     socketRef.current = socket;
     setActiveRoom(room);
     setRoomCode(room);
