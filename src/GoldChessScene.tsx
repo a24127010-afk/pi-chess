@@ -88,17 +88,17 @@ function makePiece(piece: GoldPiece) {
   const group = new THREE.Group();
   const light = piece.color === "w";
   const gold = new THREE.MeshPhysicalMaterial({
-    color: light ? 0xf1f4f8 : 0x111722,
+    color: light ? 0xf4c76a : 0x70400f,
     metalness: .96, roughness: light ? .2 : .29,
     clearcoat: .82, clearcoatRoughness: .14, envMapIntensity: 1.45
   });
   const bright = new THREE.MeshPhysicalMaterial({
-    color: light ? 0xffffff : 0x566273,
+    color: light ? 0xfff0b2 : 0xd69a38,
     metalness: .99, roughness: .15, clearcoat: 1,
     clearcoatRoughness: .1, envMapIntensity: 1.6
   });
   const dark = new THREE.MeshPhysicalMaterial({
-    color: light ? 0xaab5c3 : 0x03070d,
+    color: light ? 0xb87920 : 0x321b08,
     metalness: .93, roughness: .25, clearcoat: .7,
     clearcoatRoughness: .18, envMapIntensity: 1.3
   });

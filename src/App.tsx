@@ -24,7 +24,7 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   const gold = "gold-metal-" + uid;
   const edge = "gold-edge-" + uid;
   const shadow = "gold-shadow-" + uid;
-  const pieceStroke = light ? "#ffffff" : "#9aa7b8";
+  const pieceStroke = light ? "#fff0bd" : "#d69a38";
   const shapes: Record<ChessPieceType, ReactNode> = {
     k: <g className="sculpted-piece">
       <path d="M43 61 38 34 45 29 50 35 55 29 62 34 57 61 67 83 73 103H27L33 83Z" />
@@ -69,19 +69,19 @@ function ChessPieceArt({ type, color, className = "" }: { type: ChessPieceType; 
   return <svg className={"chess-piece-art " + (light ? "piece-light" : "piece-dark") + " " + className} viewBox="0 0 100 125" role="img" aria-label={(light ? "White " : "Black ") + ({k:"king",q:"queen",r:"rook",b:"bishop",n:"knight",p:"pawn"})[type]} focusable="false">
     <defs>
       <linearGradient id={gold} x1="0" y1="0" x2="1" y2="0.2">
-        <stop offset="0" stopColor={light ? "#8b95a4" : "#03060b"}/>
-        <stop offset=".12" stopColor={light ? "#d5dce5" : "#111722"}/>
-        <stop offset=".28" stopColor={light ? "#ffffff" : "#566273"}/>
-        <stop offset=".43" stopColor={light ? "#aab5c3" : "#080d14"}/>
-        <stop offset=".58" stopColor={light ? "#f3f5f8" : "#303b4b"}/>
-        <stop offset=".76" stopColor={light ? "#9aa7b8" : "#05090f"}/>
-        <stop offset=".9" stopColor={light ? "#e8edf3" : "#202a38"}/>
-        <stop offset="1" stopColor={light ? "#667386" : "#020407"}/>
+        <stop offset="0" stopColor={light ? "#8a5714" : "#2b1607"}/>
+        <stop offset=".12" stopColor={light ? "#c18a2b" : "#59300d"}/>
+        <stop offset=".28" stopColor={light ? "#fff0ad" : "#b97820"}/>
+        <stop offset=".43" stopColor={light ? "#bd8124" : "#4b280a"}/>
+        <stop offset=".58" stopColor={light ? "#ffe6a0" : "#d69a38"}/>
+        <stop offset=".76" stopColor={light ? "#a96c19" : "#60370e"}/>
+        <stop offset=".9" stopColor={light ? "#f6d47e" : "#a96b1b"}/>
+        <stop offset="1" stopColor={light ? "#70430e" : "#241306"}/>
       </linearGradient>
       <linearGradient id={edge} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={light ? "#ffffff" : "#748196"}/>
-        <stop offset=".35" stopColor={light ? "#c4ccd7" : "#263142"}/>
-        <stop offset="1" stopColor={light ? "#667386" : "#03060b"}/>
+        <stop offset="0" stopColor={light ? "#fff4ce" : "#e0ad53"}/>
+        <stop offset=".35" stopColor={light ? "#d69a38" : "#875016"}/>
+        <stop offset="1" stopColor={light ? "#70430e" : "#281506"}/>
       </linearGradient>
       <filter id={shadow} x="-45%" y="-35%" width="190%" height="195%">
         <feGaussianBlur in="SourceAlpha" stdDeviation="2.8" result="blur"/>
