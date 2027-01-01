@@ -9,6 +9,7 @@ import { calculateEloDelta } from "./elo.mjs";
 import { applyRailwayOnlineMove } from "./railway-move-validation.mjs";
 import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
 import { createRateLimiter, createRematchConsensus } from "./request-rate-limit.mjs";
+import { isApiReady } from "./readiness.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -17,6 +18,8 @@ const SESSION_SECRET = process.env.SESSION_SECRET;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "";
 const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 10, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const requestLimiter = createRateLimiter({ maxEntries: 12000 });
+// Do not report the API ready until the startup schema initialization has completed.
+let databaseSchemaReady = false;
 const rematchConsensus = createRematchConsensus({ maxRooms: 10000, ttlMs: 10 * 60 * 1000 });
 function requestRatePolicy(path, method) {
   if (method === "POST" && (path === "/api/auth/pi-signin" || path === "/api/auth/pi")) return { key: "auth", limit: 10, windowMs: 60000 };
@@ -191,12 +194,13 @@ const server = createServer(async (req,res) => {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       let database = false;
       if (pool) { try { await pool.query("SELECT 1"); database = true; } catch {} }
-      return send(res, database && SESSION_SECRET?.length >= 32 ? 200 : 503, {
-        service:"pi-chess-railway-api", status: database && SESSION_SECRET?.length >= 32 ? "online":"degraded",
-        checks:{database,sessionSecret:Boolean(SESSION_SECRET && SESSION_SECRET.length >= 32),runtime:"node"}
+      return send(res, isApiReady({ databaseConnected: database, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET }) ? 200 : 503, {
+        service:"pi-chess-railway-api", status: isApiReady({ databaseConnected: database, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET }) ? "online":"degraded",
+        checks:{database,schemaReady:databaseSchemaReady,sessionSecret:Boolean(SESSION_SECRET && SESSION_SECRET.length >= 32),runtime:"node"}
       }, origin);
     }
     if (!pool) return send(res,503,{error:"DATABASE_URL is not configured"},origin);
+    if (!isApiReady({ databaseConnected: true, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET })) return send(res,503,{error:"Service is not ready. Retry shortly."},origin);
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) return send(res,503,{error:"SESSION_SECRET must contain at least 32 characters"},origin);
 
     if ((req.method === "POST" || req.method === "GET") && url.pathname === "/api/admin/testnet/a2u") {
@@ -930,7 +934,7 @@ server.on("upgrade", async (request, socket, head) => {
 
 server.listen(PORT,"0.0.0.0",async()=>{
   console.log("Pi Chess Railway API listening on",PORT);
-  try { await initDb(); console.log("PostgreSQL schema ready"); }
-  catch (error) { console.error("PostgreSQL initialization failed:",error); }
+  try { await initDb(); databaseSchemaReady = Boolean(pool); console.log("PostgreSQL schema ready"); }
+  catch (error) { databaseSchemaReady = false; console.error("PostgreSQL initialization failed; API remains unready:",error); }
 });
 process.on("SIGTERM",async()=>{server.close();await pool?.end();process.exit(0);});
