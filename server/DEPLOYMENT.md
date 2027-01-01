@@ -3,7 +3,7 @@
 ## Required configuration
 
 1. Create a Cloudflare Worker deployment environment for `server/`.
-2. Under the existing `[vars]` section in `server/wrangler.toml`, add `ALLOWED_ORIGIN = "https://your-real-frontend-domain"` to the exact public frontend origin, including scheme and host. Do not use a wildcard. The Worker intentionally returns 503 until this is configured.
+2. For the Railway API, set `ALLOWED_ORIGINS` to a comma-separated list of exact browser origins (scheme + host only), for example `https://pichess-world.up.railway.app,https://your-approved-pi-sandbox-origin`. Do not use wildcards, paths, or trailing subpaths. The API and WebSocket upgrade now reject browser origins that are not an exact member of this allowlist. `ALLOWED_ORIGIN` remains supported as a single-origin compatibility setting. For the Cloudflare Worker, keep its existing exact `ALLOWED_ORIGIN` setting.
 3. For local development, copy `server/.dev.vars.example` to `server/.dev.vars` and replace the session secret. Use `http://localhost:5173` as the local allowed origin.
 4. Install the worker dependencies:
 
@@ -61,3 +61,11 @@ The migration creates Pioneer profiles, rating/statistics, completed-game record
 - Pi payments, wagering, paid entry, and cash prizes are disabled. Free tournament registration is supported; bracket generation and tournament rounds are not yet implemented.
 - Room state is temporary Durable Object storage and expires after 24 hours. Completed game summaries and ELO updates are persisted in D1 when the database binding is enabled.
 - Configure production origins and secrets before exposing the Worker publicly.
+
+
+## Railway origin security update
+
+- Configure `ALLOWED_ORIGINS` on the Railway API service before testing browser sign-in, room creation, or WebSocket play.
+- Add each explicitly approved Pi Browser/Sandbox web origin separately. Never use `*`.
+- Requests without an `Origin` header are not CORS-enabled; WebSocket upgrades require an exact allowed `Origin`.
+- CI runs `server/origin-policy.test.mjs` to verify exact matching and fail-closed behavior.
