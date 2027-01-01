@@ -9,6 +9,7 @@ import { calculateEloDelta } from "./elo.mjs";
 import { applyRailwayOnlineMove } from "./railway-move-validation.mjs";
 import { createTestnetPiClient, TESTNET_A2U_AMOUNT, TESTNET_A2U_MEMO } from "./pi-a2u.mjs";
 import { createRateLimiter, createRematchConsensus } from "./request-rate-limit.mjs";
+import { isApiReady } from "./readiness.mjs";
 
 const { Pool } = pg;
 const PORT = Number(process.env.PORT || 8080);
@@ -193,13 +194,13 @@ const server = createServer(async (req,res) => {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
       let database = false;
       if (pool) { try { await pool.query("SELECT 1"); database = true; } catch {} }
-      return send(res, database && databaseSchemaReady && SESSION_SECRET?.length >= 32 ? 200 : 503, {
+      return send(res, isApiReady({ databaseConnected: database, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET }) ? 200 : 503, {
         service:"pi-chess-railway-api", status: database && databaseSchemaReady && SESSION_SECRET?.length >= 32 ? "online":"degraded",
         checks:{database,schemaReady:databaseSchemaReady,sessionSecret:Boolean(SESSION_SECRET && SESSION_SECRET.length >= 32),runtime:"node"}
       }, origin);
     }
     if (!pool) return send(res,503,{error:"DATABASE_URL is not configured"},origin);
-    if (!databaseSchemaReady) return send(res,503,{error:"Database schema is not ready. Retry shortly."},origin);
+    if (!isApiReady({ databaseConnected: true, schemaReady: databaseSchemaReady, sessionSecret: SESSION_SECRET })) return send(res,503,{error:"Service is not ready. Retry shortly."},origin);
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) return send(res,503,{error:"SESSION_SECRET must contain at least 32 characters"},origin);
 
     if ((req.method === "POST" || req.method === "GET") && url.pathname === "/api/admin/testnet/a2u") {
